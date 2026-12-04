@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 232276,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "tractor-shovel.glb": "1bc67bcc36dc563baf7b5060e2a790f67a5a0b42fbdf17c18ab933fcc8a4aa53"
+      },
+      "part_bindings": {
+        "tractor-shovel.body@1": "332f0763e82056694baaa3fc668d17e28f9923d37e0ea072f5abe91697a5c752",
+        "tractor-shovel.wheel-back-left@1": "6d068518d9302bbd3783ea8887765c78503ed1cf45aadd25b816353382b96734",
+        "tractor-shovel.wheel-back-right@1": "fa76082a95e27f003619759cb3aecfc591cf09dcd9d0f846175e9241e5ef32d5",
+        "tractor-shovel.wheel-front-left@1": "753cb91e7b06b2bf3db3bf9dfa252fb0ab9c7f21a131396bfed521b933a21070",
+        "tractor-shovel.wheel-front-right@1": "01dc1875b6aa0424db3c6061cf92388e5f9b8a23269c1ee0c7672f6cd85b1467"
+      },
+      "sha256": "97d650f10c89a3ed66955bbd4214c23133a9c5efd1a3b94880fe017e4b1d5aff",
+      "signatures": {
+        "export": "97d650f10c89a3ed66955bbd4214c23133a9c5efd1a3b94880fe017e4b1d5aff",
+        "mount:Body": "318c9c0cf54d2d14a21b7c9ebd423e8aef6f83b489faf41fac979b289b9e96d3",
+        "mount:WheelFL": "9f00eff919480386853c14c8f04c7aca8c024044bc98649550974cc071c65fe8",
+        "mount:WheelFR": "0dce26b5021c8398a53e64e2af161478a99dcdb3a2a5cc18490922a17339edf0",
+        "mount:WheelRL": "89134bbad696932da891d66c29c0b5dd3514ddb68e79c0fdee11bac2df9ac2dd",
+        "mount:WheelRR": "9c25ecaf3f535df237a7eeb2c22a520e3a9b4dbdebc309bcd4cc0cb524741a74",
+        "part:Body": "3573123c5dfa242d2ea98d14e50f5b2104271f1b9f5303ee6f4a23a578198a18",
+        "part:WheelFL": "a00abc0eaa4531ef77fcf8bf8cdbaacda53e2b323eab5469d3d25eb3c98673e2",
+        "part:WheelFR": "36ff9aa1e1d9e0f6112e7123a74004263a9facecc31443b98a56b3105169ca03",
+        "part:WheelRL": "352faff7fb319c2be738d53a7fd90b6b98958b48d6c90ef6ea242c8422b40b32",
+        "part:WheelRR": "6544bc9a5d865082dc2f80d9597ff1dd349a9c540136ca71c8e3be2c0f1a3847"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "tractor-shovel.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "tractor-shovel.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "tractor-shovel.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor-shovel.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "tractor-shovel.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor-shovel.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "tractor-shovel.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor-shovel.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "tractor-shovel.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor-shovel.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "tractor-shovel",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "8b08dfe53c2cff16a4f476d8eacbe49eab4957fb5829e17271de417099a5c34d",
+  "dispositions": [],
+  "edition": "tractor-shovel",
+  "glb": ".botty-shop/exports/tractor-shovel.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339668538,
+  "receipt_id": "1a08d06a73441ac090b4e1015d792ca8ee1c92d0cb82f3a3bffd5b0a133e5b02",
+  "review_order": [
+    "fcf79775883d3bb1169784eb6cc644624ffe143e37a17f72cddebdeae4f82214"
+  ],
+  "sha256": "97d650f10c89a3ed66955bbd4214c23133a9c5efd1a3b94880fe017e4b1d5aff"
+}

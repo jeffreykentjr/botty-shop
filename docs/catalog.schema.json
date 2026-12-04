@@ -1,0 +1,386 @@
+{
+  "$defs": {
+    "Assembly": {
+      "additionalProperties": false,
+      "properties": {
+        "children": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Use"
+          },
+          "type": "object"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        }
+      },
+      "required": [
+        "kind",
+        "children"
+      ],
+      "type": "object"
+    },
+    "Finish": {
+      "additionalProperties": false,
+      "properties": {
+        "material": {
+          "type": "string"
+        },
+        "rgba": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "roles": {
+          "description": "Restrict this finish to materials on the named fitted occurrences.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "material",
+        "rgba"
+      ],
+      "type": "object"
+    },
+    "Forward": {
+      "enum": [
+        "-Z",
+        "+Z"
+      ],
+      "type": "string"
+    },
+    "Frame": {
+      "additionalProperties": false,
+      "properties": {
+        "rotation_xyzw": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "translation_m": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "translation_m",
+        "rotation_xyzw"
+      ],
+      "type": "object"
+    },
+    "Kind": {
+      "type": "string"
+    },
+    "Part": {
+      "additionalProperties": false,
+      "properties": {
+        "forward": {
+          "$ref": "#/$defs/Forward",
+          "default": "-Z",
+          "description": "Supplier forward direction in a Y-up source. Default is negative Z."
+        },
+        "interface_m": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "Supplier interface dimensions in meters, keyed by characteristic.",
+          "type": "object"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        }
+      },
+      "required": [
+        "kind",
+        "source"
+      ],
+      "type": "object"
+    },
+    "ReleasePolicy": {
+      "additionalProperties": false,
+      "description": "Inspection requirements and authorities that gate publication.",
+      "properties": {
+        "concessions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "required": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "requirements": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Requirement"
+          },
+          "type": "object"
+        },
+        "roles": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "required"
+      ],
+      "type": "object"
+    },
+    "Requirement": {
+      "additionalProperties": false,
+      "properties": {
+        "approver_role": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "camera": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fit_plan": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "independent": {
+          "default": false,
+          "type": "boolean"
+        },
+        "lighting": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "loaded": {
+          "default": false,
+          "type": "boolean"
+        },
+        "revision": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "requires": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "when": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "when",
+        "requires"
+      ],
+      "type": "object"
+    },
+    "Source": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "type": {
+              "const": "whole",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "file"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "node": {
+              "type": "string"
+            },
+            "type": {
+              "const": "subtree",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "file",
+            "node"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Trim": {
+      "additionalProperties": false,
+      "properties": {
+        "select": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "select"
+      ],
+      "type": "object"
+    },
+    "Use": {
+      "additionalProperties": false,
+      "properties": {
+        "frame": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Frame"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "part": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "part"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assemblies": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Assembly"
+      },
+      "default": {},
+      "type": "object"
+    },
+    "base": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "finishes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Finish"
+      },
+      "type": "object"
+    },
+    "parts": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Part"
+      },
+      "type": "object"
+    },
+    "pins": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "policy": {
+      "$ref": "#/$defs/ReleasePolicy",
+      "default": {
+        "required": []
+      }
+    },
+    "rules": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Rule"
+      },
+      "default": {},
+      "type": "object"
+    },
+    "schema_version": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "slots": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Kind"
+      },
+      "type": "object"
+    },
+    "trims": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Trim"
+      },
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "slots",
+    "parts",
+    "pins",
+    "base",
+    "trims",
+    "finishes"
+  ],
+  "title": "Catalog",
+  "type": "object"
+}

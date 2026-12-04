@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 120684,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "race-future.glb": "869e2a58d2c12de474e824aff137334491b8f234b97127cf23f1ea04e42deec6"
+      },
+      "part_bindings": {
+        "race-future.body@1": "4a219aac8811b0c28bcb1303a43cb15b4cdd8448aad29aed29a2e5a92826c595",
+        "race-future.wheel-back-left@1": "a6ead05851b507964e955f318af36a457e7e5214259569fbe496064a5be81fff",
+        "race-future.wheel-back-right@1": "7827b909c95c814788bb50001d69dc9d39767c72fb29f6329c3a241974e4b166",
+        "race-future.wheel-front-left@1": "873f882ff506ec87a655ceb5fb03698f415d7cd77e3931a30ba2ca4d4be9aaa4",
+        "race-future.wheel-front-right@1": "2ad8c84cf4553c49096961c9309abc612e26b506ce87506cb1d9e1ae12d7dc2b"
+      },
+      "sha256": "3bc7203a46885a75efe6985d02a6977bc995798f1bef92434f0e119df3d73417",
+      "signatures": {
+        "export": "3bc7203a46885a75efe6985d02a6977bc995798f1bef92434f0e119df3d73417",
+        "mount:Body": "0bc1443abac457fe5f227efdf8fd86d086fbd05045d6029369db4bbd867aa2ff",
+        "mount:WheelFL": "35bd80c8038da4fc8cc557481eacb33405ec1794772da72e04324d3939db47a2",
+        "mount:WheelFR": "ff262b94a312bcae3498c7433fd2ec0c8f92e2998cda4ccf4179dc22f3a709fa",
+        "mount:WheelRL": "c153bc7d34c57d80e03e610d016c5cb6db48adc53af78cf0c9817653b9b0f6bc",
+        "mount:WheelRR": "4167e0da2ae2e90252b78bdfd9f46daa6698fbdb3be9aa70bef3deb61d8d0b18",
+        "part:Body": "23e65d6f26c544af1853a02ed864175f57467b60d38fbb8ac3eb95668061ba32",
+        "part:WheelFL": "33e76b34a3e8025b0c06394400cf0410b0378c3afcc9cd9fa90077b71ef92a61",
+        "part:WheelFR": "44212f643e0330bc5b96eabee5099a656a7590fb7b4eded719484f16b176faf7",
+        "part:WheelRL": "33e76b34a3e8025b0c06394400cf0410b0378c3afcc9cd9fa90077b71ef92a61",
+        "part:WheelRR": "44212f643e0330bc5b96eabee5099a656a7590fb7b4eded719484f16b176faf7"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "race-future.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "race-future.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "race-future.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "race-future.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "race-future.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "race-future.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "race-future.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "race-future.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "race-future.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "race-future.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "race-future",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "4a3a517971399ad0ff432740cfc9f8a9cf35ed5e5de6b8030b6be2c06d58234d",
+  "dispositions": [],
+  "edition": "race-future",
+  "glb": ".botty-shop/exports/race-future.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339664860,
+  "receipt_id": "39fafe50f2568b9c05468e0b88a15a4e863ea05d77125584e65594294bd67e01",
+  "review_order": [
+    "71fbb02e45ba611629ccefa2256ced8c0fedb817d2881ccc969f44878144dc6d"
+  ],
+  "sha256": "3bc7203a46885a75efe6985d02a6977bc995798f1bef92434f0e119df3d73417"
+}

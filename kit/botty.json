@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "slots": {
+    "Body": "body",
+    "Front": "front",
+    "WheelFL": "wheel",
+    "WheelFR": "wheel",
+    "WheelRL": "wheel",
+    "WheelRR": "wheel"
+  },
+  "parts": {
+    "body.street@1": {
+      "kind": "body",
+      "source": {
+        "type": "subtree",
+        "file": "parts/street-v1.glb",
+        "node": "Body"
+      }
+    },
+    "nose.stock@1": {
+      "kind": "front",
+      "source": {
+        "type": "subtree",
+        "file": "parts/rally-v1.glb",
+        "node": "Front"
+      }
+    },
+    "wheel.fl@1": {
+      "kind": "wheel",
+      "source": {
+        "type": "subtree",
+        "file": "parts/rally-v1.glb",
+        "node": "WheelFL"
+      }
+    },
+    "wheel.fr@1": {
+      "kind": "wheel",
+      "source": {
+        "type": "subtree",
+        "file": "parts/rally-v1.glb",
+        "node": "WheelFR"
+      }
+    },
+    "wheel.rl@1": {
+      "kind": "wheel",
+      "source": {
+        "type": "subtree",
+        "file": "parts/rally-v1.glb",
+        "node": "WheelRL"
+      }
+    },
+    "wheel.rr@1": {
+      "kind": "wheel",
+      "source": {
+        "type": "subtree",
+        "file": "parts/rally-v1.glb",
+        "node": "WheelRR"
+      }
+    },
+    "body.rally@1": {
+      "kind": "body",
+      "source": {
+        "type": "subtree",
+        "file": "parts/rally-v1.glb",
+        "node": "Body"
+      }
+    },
+    "nose.sport@2": {
+      "kind": "front",
+      "source": {
+        "type": "subtree",
+        "file": "parts/rally-v2.glb",
+        "node": "Front"
+      }
+    }
+  },
+  "base": {
+    "Body": "body.street@1",
+    "Front": "nose.stock@1",
+    "WheelFL": "wheel.fl@1",
+    "WheelFR": "wheel.fr@1",
+    "WheelRL": "wheel.rl@1",
+    "WheelRR": "wheel.rr@1"
+  },
+  "trims": {
+    "street": {
+      "select": {}
+    },
+    "rally": {
+      "select": {
+        "Body": "body.rally@1"
+      }
+    }
+  },
+  "finishes": {
+    "ochre": {
+      "material": "BodyPaint",
+      "rgba": [
+        0.8,
+        0.34,
+        0.06,
+        1
+      ]
+    }
+  },
+  "pins": {
+    "parts/rally-v1.glb": "3c60f813af46c2ae7c0998624a4118bb73d5e15e5c0b7646ef8674f39f7659b9",
+    "parts/rally-v2.glb": "30cc62f2fb8d90ea5a8591e83271a212d9d6ba10aeeed673b57dc01f8b010a3d",
+    "parts/street-v1.glb": "f8c76a0f52e2e3eb54c03174fb96ace29f6aa16edbdfcb075e774c1b9e1d0502"
+  },
+  "policy": {
+    "required": [
+      "WheelFL.fit",
+      "car.engine"
+    ]
+  }
+}

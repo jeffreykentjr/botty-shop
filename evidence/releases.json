@@ -1,0 +1,1459 @@
+{
+  "editions": {
+    "street-v1": {
+      "bom": {
+        "file": {
+          "bytes": 587984,
+          "dependencies": {
+            "parts/rally-v1.glb": "3c60f813af46c2ae7c0998624a4118bb73d5e15e5c0b7646ef8674f39f7659b9",
+            "parts/street-v1.glb": "f8c76a0f52e2e3eb54c03174fb96ace29f6aa16edbdfcb075e774c1b9e1d0502"
+          },
+          "part_bindings": {
+            "body.street@1": "c2123333d7faed17c4a253d842c02a14510f4ab42fe7be3c0b6f32f4b6e21c1c",
+            "nose.stock@1": "9ad044d8dfc8c0c5840f1e8734b0f2c5742b8e44539f0d13012e48210c4d1ece",
+            "wheel.fl@1": "1bfabef2df18aab8ac824688787e6db0b00d2b353d78aadc3f2bbfdf68b8f3bc",
+            "wheel.fr@1": "2a7f6438af38e49b4ccaa80a9a1fc77f799e9ee0c008f2c399ba337241d3b037",
+            "wheel.rl@1": "76262857d6543e52fc63a7a0b7cd6f8385efa8f70cf43947c9460ef819c1af70",
+            "wheel.rr@1": "77093a2adbd4050225eb4f32791fea54d039963fd6fdac3c4a899cfa48615400"
+          },
+          "sha256": "a63978036ff4ed85642010a823964f6f6198cb7ee41fb1e2be4cad9ed0217d94",
+          "signatures": {
+            "export": "a63978036ff4ed85642010a823964f6f6198cb7ee41fb1e2be4cad9ed0217d94",
+            "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:Front": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:WheelFL": "7c8bc4bd931ae88eb99ca5a76f1ac9f897011a55f08ad1eff15e1daf5746ecb2",
+            "mount:WheelFR": "34467a413da01d8b97e8056b762fb9b4a2a3d0ea632fa92e80618bad6b2f233e",
+            "mount:WheelRL": "2646ee86fef97cd7d3e6155648f22206c1729b4655e9bd87639076eff0f4c370",
+            "mount:WheelRR": "787f9ae72cb9adb6448c4c8bc9e5f4f7036dd57c79516a95506477a0f7bfbc41",
+            "part:Body": "fb2aefa788c2a18eb82d404b1fe7a2989b99b3b73523c9d91ac995472e9d310f",
+            "part:Front": "c24b508351e4cfcb008c5100583cf36ac116ec696161a8f9e8846a2fdedf132c",
+            "part:WheelFL": "03f3dcf4e316ff784b50f74adf5e4a0a9d865b48a2a4710259a1d4a620d1026d",
+            "part:WheelFR": "39795ace7f26e9abcdd6886a2ace2f58f46ac6346a60322e7fe433f99a2fa6d1",
+            "part:WheelRL": "a6828417d090bc8f928cf4f05175bf29b5d981cb82b36d578044e97ef1622cfb",
+            "part:WheelRR": "f44503deb019486c56c17a8e38160ba8ed3290860361f4c83d5d6fba74678f94"
+          },
+          "validation": {
+            "errors": 0,
+            "tool": "Khronos glTF Validator",
+            "version": "2.0.0-dev.3.10",
+            "warnings": 0
+          }
+        },
+        "finish": null,
+        "frame": {
+          "forward": "-Z",
+          "from": "part-local",
+          "left": "-X",
+          "length": "metre",
+          "to": "chassis",
+          "up": "+Y"
+        },
+        "schema_version": 1,
+        "slots": {
+          "Body": {
+            "id": "body.street@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "body",
+              "source": {
+                "file": "parts/street-v1.glb",
+                "node": "Body",
+                "type": "subtree"
+              }
+            }
+          },
+          "Front": {
+            "id": "nose.stock@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "front",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Front",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFL": {
+            "id": "wheel.fl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFR": {
+            "id": "wheel.fr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFR",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRL": {
+            "id": "wheel.rl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRR": {
+            "id": "wheel.rr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRR",
+                "type": "subtree"
+              }
+            }
+          }
+        },
+        "trim": "street",
+        "work_order": {
+          "baseline": null,
+          "intent": "Retain the original street trim",
+          "preserve": []
+        }
+      },
+      "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+      "dispositions": [
+        {
+          "id": "c45a098dd0474a2074a086c8e8bc722029a968e124d47e9f0bf055663f4313de",
+          "scope": "car.engine",
+          "status": "accept"
+        },
+        {
+          "id": "f2802207774950689d1056e4cc8bd2a7868deaf0a9963c30559753350f5da685",
+          "scope": "WheelFL.fit",
+          "status": "accept"
+        }
+      ],
+      "edition": "street-v1",
+      "glb": ".botty-shop/exports/street-v1.glb",
+      "policy": {
+        "required": [
+          "WheelFL.fit",
+          "car.engine"
+        ]
+      },
+      "published_unix_ms": 1796424763375,
+      "receipt_id": "6d206090bcda824c8808b1031d8eb6e82156ec2ea4a648214328cadc427947e6",
+      "review_order": [
+        "0d1a444d07f38d908f434ee522a6445451084d5406a58ee5db36f3bca5396713",
+        "2cbac32e5a059eea849f0c37c22febee3310071e4b05bfb95c56a30c5e394e99",
+        "c45a098dd0474a2074a086c8e8bc722029a968e124d47e9f0bf055663f4313de",
+        "d3efe39bde54773cf2667ae6821e85e8ac9e7dae98d7121f7e202b3c2c509189",
+        "f2802207774950689d1056e4cc8bd2a7868deaf0a9963c30559753350f5da685"
+      ],
+      "sha256": "a63978036ff4ed85642010a823964f6f6198cb7ee41fb1e2be4cad9ed0217d94"
+    },
+    "rally-v1": {
+      "bom": {
+        "file": {
+          "bytes": 247572,
+          "dependencies": {
+            "parts/rally-v1.glb": "3c60f813af46c2ae7c0998624a4118bb73d5e15e5c0b7646ef8674f39f7659b9"
+          },
+          "part_bindings": {
+            "body.rally@1": "5b06d6f8d2c5c3f7dfcec259c6ffaa0e235bfee66e86dc63fc6878de91682356",
+            "nose.stock@1": "9ad044d8dfc8c0c5840f1e8734b0f2c5742b8e44539f0d13012e48210c4d1ece",
+            "wheel.fl@1": "1bfabef2df18aab8ac824688787e6db0b00d2b353d78aadc3f2bbfdf68b8f3bc",
+            "wheel.fr@1": "2a7f6438af38e49b4ccaa80a9a1fc77f799e9ee0c008f2c399ba337241d3b037",
+            "wheel.rl@1": "76262857d6543e52fc63a7a0b7cd6f8385efa8f70cf43947c9460ef819c1af70",
+            "wheel.rr@1": "77093a2adbd4050225eb4f32791fea54d039963fd6fdac3c4a899cfa48615400"
+          },
+          "sha256": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544",
+          "signatures": {
+            "export": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544",
+            "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:Front": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:WheelFL": "7c8bc4bd931ae88eb99ca5a76f1ac9f897011a55f08ad1eff15e1daf5746ecb2",
+            "mount:WheelFR": "34467a413da01d8b97e8056b762fb9b4a2a3d0ea632fa92e80618bad6b2f233e",
+            "mount:WheelRL": "2646ee86fef97cd7d3e6155648f22206c1729b4655e9bd87639076eff0f4c370",
+            "mount:WheelRR": "787f9ae72cb9adb6448c4c8bc9e5f4f7036dd57c79516a95506477a0f7bfbc41",
+            "part:Body": "135bbd36b78a6d1230f7f266bba44ff5db6d92075c48428625d69307eea7ffb5",
+            "part:Front": "c24b508351e4cfcb008c5100583cf36ac116ec696161a8f9e8846a2fdedf132c",
+            "part:WheelFL": "03f3dcf4e316ff784b50f74adf5e4a0a9d865b48a2a4710259a1d4a620d1026d",
+            "part:WheelFR": "39795ace7f26e9abcdd6886a2ace2f58f46ac6346a60322e7fe433f99a2fa6d1",
+            "part:WheelRL": "a6828417d090bc8f928cf4f05175bf29b5d981cb82b36d578044e97ef1622cfb",
+            "part:WheelRR": "f44503deb019486c56c17a8e38160ba8ed3290860361f4c83d5d6fba74678f94"
+          },
+          "validation": {
+            "errors": 0,
+            "tool": "Khronos glTF Validator",
+            "version": "2.0.0-dev.3.10",
+            "warnings": 0
+          }
+        },
+        "finish": null,
+        "frame": {
+          "forward": "-Z",
+          "from": "part-local",
+          "left": "-X",
+          "length": "metre",
+          "to": "chassis",
+          "up": "+Y"
+        },
+        "schema_version": 1,
+        "slots": {
+          "Body": {
+            "id": "body.rally@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "body",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Body",
+                "type": "subtree"
+              }
+            }
+          },
+          "Front": {
+            "id": "nose.stock@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "front",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Front",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFL": {
+            "id": "wheel.fl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFR": {
+            "id": "wheel.fr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFR",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRL": {
+            "id": "wheel.rl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRR": {
+            "id": "wheel.rr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRR",
+                "type": "subtree"
+              }
+            }
+          }
+        },
+        "trim": "rally",
+        "work_order": {
+          "baseline": null,
+          "intent": "Establish the stock rally edition",
+          "preserve": []
+        }
+      },
+      "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+      "dispositions": [
+        {
+          "id": "3880ba1309576cb608ea55b0e7a128605425f76bb68209a1f035e27cd37cc944",
+          "scope": "car.engine",
+          "status": "accept"
+        },
+        {
+          "id": "707a13e489444f0bb69d3292e0e4bd644b5e3ece36827a00749b5e54bd2a8ce6",
+          "scope": "WheelFL.fit",
+          "status": "accept"
+        }
+      ],
+      "edition": "rally-v1",
+      "glb": ".botty-shop/exports/rally-v1.glb",
+      "policy": {
+        "required": [
+          "WheelFL.fit",
+          "car.engine"
+        ]
+      },
+      "published_unix_ms": 1796424763427,
+      "receipt_id": "ff5eff63c05f7e6796f4af1c2a57763aaeb3cbe05666c1b76662552ea80e6fda",
+      "review_order": [
+        "2cbe3dc0995bb234143afaa094e59cd870f50a38631be9c6c66b3828506f015e",
+        "a234f609dc8ae04c0b287b9a5fb9fa600a854219ddb5a2dba675c3a292156582",
+        "3880ba1309576cb608ea55b0e7a128605425f76bb68209a1f035e27cd37cc944",
+        "89b3adaccad9a661442cda6d0fd5e13147ba005fb213f3fe057c54c61fad6af9",
+        "707a13e489444f0bb69d3292e0e4bd644b5e3ece36827a00749b5e54bd2a8ce6"
+      ],
+      "sha256": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544"
+    },
+    "rally-v2": {
+      "bom": {
+        "file": {
+          "bytes": 202444,
+          "dependencies": {
+            "parts/rally-v1.glb": "3c60f813af46c2ae7c0998624a4118bb73d5e15e5c0b7646ef8674f39f7659b9",
+            "parts/rally-v2.glb": "30cc62f2fb8d90ea5a8591e83271a212d9d6ba10aeeed673b57dc01f8b010a3d"
+          },
+          "part_bindings": {
+            "body.rally@1": "5b06d6f8d2c5c3f7dfcec259c6ffaa0e235bfee66e86dc63fc6878de91682356",
+            "nose.sport@2": "b2e612e775b7d23951c2f83b55a1147baedec165a4b1e8906cd2252a23479959",
+            "wheel.fl@1": "1bfabef2df18aab8ac824688787e6db0b00d2b353d78aadc3f2bbfdf68b8f3bc",
+            "wheel.fr@1": "2a7f6438af38e49b4ccaa80a9a1fc77f799e9ee0c008f2c399ba337241d3b037",
+            "wheel.rl@1": "76262857d6543e52fc63a7a0b7cd6f8385efa8f70cf43947c9460ef819c1af70",
+            "wheel.rr@1": "77093a2adbd4050225eb4f32791fea54d039963fd6fdac3c4a899cfa48615400"
+          },
+          "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
+          "signatures": {
+            "export": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
+            "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:Front": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:WheelFL": "7c8bc4bd931ae88eb99ca5a76f1ac9f897011a55f08ad1eff15e1daf5746ecb2",
+            "mount:WheelFR": "34467a413da01d8b97e8056b762fb9b4a2a3d0ea632fa92e80618bad6b2f233e",
+            "mount:WheelRL": "2646ee86fef97cd7d3e6155648f22206c1729b4655e9bd87639076eff0f4c370",
+            "mount:WheelRR": "787f9ae72cb9adb6448c4c8bc9e5f4f7036dd57c79516a95506477a0f7bfbc41",
+            "part:Body": "135bbd36b78a6d1230f7f266bba44ff5db6d92075c48428625d69307eea7ffb5",
+            "part:Front": "97d8299bbf4637772d624376f71549f17352a3733844149afb0b89e5e3844b63",
+            "part:WheelFL": "03f3dcf4e316ff784b50f74adf5e4a0a9d865b48a2a4710259a1d4a620d1026d",
+            "part:WheelFR": "39795ace7f26e9abcdd6886a2ace2f58f46ac6346a60322e7fe433f99a2fa6d1",
+            "part:WheelRL": "a6828417d090bc8f928cf4f05175bf29b5d981cb82b36d578044e97ef1622cfb",
+            "part:WheelRR": "f44503deb019486c56c17a8e38160ba8ed3290860361f4c83d5d6fba74678f94"
+          },
+          "validation": {
+            "errors": 0,
+            "tool": "Khronos glTF Validator",
+            "version": "2.0.0-dev.3.10",
+            "warnings": 0
+          }
+        },
+        "finish": null,
+        "frame": {
+          "forward": "-Z",
+          "from": "part-local",
+          "left": "-X",
+          "length": "metre",
+          "to": "chassis",
+          "up": "+Y"
+        },
+        "schema_version": 1,
+        "slots": {
+          "Body": {
+            "id": "body.rally@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "body",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Body",
+                "type": "subtree"
+              }
+            }
+          },
+          "Front": {
+            "id": "nose.sport@2",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "front",
+              "source": {
+                "file": "parts/rally-v2.glb",
+                "node": "Front",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFL": {
+            "id": "wheel.fl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFR": {
+            "id": "wheel.fr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFR",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRL": {
+            "id": "wheel.rl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRR": {
+            "id": "wheel.rr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRR",
+                "type": "subtree"
+              }
+            }
+          }
+        },
+        "trim": "rally",
+        "work_order": {
+          "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "intent": "Fit the revised nose and return the front wheel to the approved track width",
+          "preserve": [
+            "Body",
+            "WheelRR"
+          ]
+        }
+      },
+      "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+      "dispositions": [
+        {
+          "id": "d2d0d6b33e7e3cd9f63c4b38d2c5a62489fe45bfb07af00332d00ce5771041e0",
+          "scope": "car.engine",
+          "status": "accept"
+        },
+        {
+          "id": "244f7dd0568e89b2ebc52e112a47a6b9d3e6b6ebc75e6909617bde28fafc2531",
+          "scope": "WheelFL.fit",
+          "status": "accept"
+        }
+      ],
+      "edition": "rally-v2",
+      "glb": ".botty-shop/exports/rally-v2.glb",
+      "policy": {
+        "required": [
+          "WheelFL.fit",
+          "car.engine"
+        ]
+      },
+      "published_unix_ms": 1796424763504,
+      "receipt_id": "cdf67121875983cbfe1a6dfc8add1aad85ee061b95ce379f81e83344350f6704",
+      "review_order": [
+        "db5e138f3aa6048e98eb730e4d717988a1da5a0b37ba8505f6c0c0fc91b1ce5f",
+        "97acc9ede2b29a23f9dee7878d5b1aef4e8adafb3819aa45cdff1aa3f7998923",
+        "d2d0d6b33e7e3cd9f63c4b38d2c5a62489fe45bfb07af00332d00ce5771041e0",
+        "28c0ce0c28fc6e8af94929f11386a85ad3419aad4044f161964d9e462dd13ec0",
+        "244f7dd0568e89b2ebc52e112a47a6b9d3e6b6ebc75e6909617bde28fafc2531"
+      ],
+      "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723"
+    }
+  },
+  "history": {
+    "street-v1": {
+      "blockers": [],
+      "bom": {
+        "file": {
+          "bytes": 587984,
+          "dependencies": {
+            "parts/rally-v1.glb": "3c60f813af46c2ae7c0998624a4118bb73d5e15e5c0b7646ef8674f39f7659b9",
+            "parts/street-v1.glb": "f8c76a0f52e2e3eb54c03174fb96ace29f6aa16edbdfcb075e774c1b9e1d0502"
+          },
+          "part_bindings": {
+            "body.street@1": "c2123333d7faed17c4a253d842c02a14510f4ab42fe7be3c0b6f32f4b6e21c1c",
+            "nose.stock@1": "9ad044d8dfc8c0c5840f1e8734b0f2c5742b8e44539f0d13012e48210c4d1ece",
+            "wheel.fl@1": "1bfabef2df18aab8ac824688787e6db0b00d2b353d78aadc3f2bbfdf68b8f3bc",
+            "wheel.fr@1": "2a7f6438af38e49b4ccaa80a9a1fc77f799e9ee0c008f2c399ba337241d3b037",
+            "wheel.rl@1": "76262857d6543e52fc63a7a0b7cd6f8385efa8f70cf43947c9460ef819c1af70",
+            "wheel.rr@1": "77093a2adbd4050225eb4f32791fea54d039963fd6fdac3c4a899cfa48615400"
+          },
+          "sha256": "a63978036ff4ed85642010a823964f6f6198cb7ee41fb1e2be4cad9ed0217d94",
+          "signatures": {
+            "export": "a63978036ff4ed85642010a823964f6f6198cb7ee41fb1e2be4cad9ed0217d94",
+            "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:Front": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:WheelFL": "7c8bc4bd931ae88eb99ca5a76f1ac9f897011a55f08ad1eff15e1daf5746ecb2",
+            "mount:WheelFR": "34467a413da01d8b97e8056b762fb9b4a2a3d0ea632fa92e80618bad6b2f233e",
+            "mount:WheelRL": "2646ee86fef97cd7d3e6155648f22206c1729b4655e9bd87639076eff0f4c370",
+            "mount:WheelRR": "787f9ae72cb9adb6448c4c8bc9e5f4f7036dd57c79516a95506477a0f7bfbc41",
+            "part:Body": "fb2aefa788c2a18eb82d404b1fe7a2989b99b3b73523c9d91ac995472e9d310f",
+            "part:Front": "c24b508351e4cfcb008c5100583cf36ac116ec696161a8f9e8846a2fdedf132c",
+            "part:WheelFL": "03f3dcf4e316ff784b50f74adf5e4a0a9d865b48a2a4710259a1d4a620d1026d",
+            "part:WheelFR": "39795ace7f26e9abcdd6886a2ace2f58f46ac6346a60322e7fe433f99a2fa6d1",
+            "part:WheelRL": "a6828417d090bc8f928cf4f05175bf29b5d981cb82b36d578044e97ef1622cfb",
+            "part:WheelRR": "f44503deb019486c56c17a8e38160ba8ed3290860361f4c83d5d6fba74678f94"
+          },
+          "validation": {
+            "errors": 0,
+            "tool": "Khronos glTF Validator",
+            "version": "2.0.0-dev.3.10",
+            "warnings": 0
+          }
+        },
+        "finish": null,
+        "frame": {
+          "forward": "-Z",
+          "from": "part-local",
+          "left": "-X",
+          "length": "metre",
+          "to": "chassis",
+          "up": "+Y"
+        },
+        "schema_version": 1,
+        "slots": {
+          "Body": {
+            "id": "body.street@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "body",
+              "source": {
+                "file": "parts/street-v1.glb",
+                "node": "Body",
+                "type": "subtree"
+              }
+            }
+          },
+          "Front": {
+            "id": "nose.stock@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "front",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Front",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFL": {
+            "id": "wheel.fl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFR": {
+            "id": "wheel.fr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFR",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRL": {
+            "id": "wheel.rl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRR": {
+            "id": "wheel.rr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRR",
+                "type": "subtree"
+              }
+            }
+          }
+        },
+        "trim": "street",
+        "work_order": {
+          "baseline": null,
+          "intent": "Retain the original street trim",
+          "preserve": []
+        }
+      },
+      "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+      "current": [
+        {
+          "id": "c45a098dd0474a2074a086c8e8bc722029a968e124d47e9f0bf055663f4313de",
+          "scope": "car.engine",
+          "status": "accept"
+        },
+        {
+          "id": "f2802207774950689d1056e4cc8bd2a7868deaf0a9963c30559753350f5da685",
+          "scope": "WheelFL.fit",
+          "status": "accept"
+        }
+      ],
+      "order": [
+        "0d1a444d07f38d908f434ee522a6445451084d5406a58ee5db36f3bca5396713",
+        "2cbac32e5a059eea849f0c37c22febee3310071e4b05bfb95c56a30c5e394e99",
+        "c45a098dd0474a2074a086c8e8bc722029a968e124d47e9f0bf055663f4313de",
+        "d3efe39bde54773cf2667ae6821e85e8ac9e7dae98d7121f7e202b3c2c509189",
+        "f2802207774950689d1056e4cc8bd2a7868deaf0a9963c30559753350f5da685"
+      ],
+      "records": {
+        "0d1a444d07f38d908f434ee522a6445451084d5406a58ee5db36f3bca5396713": {
+          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+          "parent": "",
+          "recorded_unix_ms": 1796424762737,
+          "type": "proposal"
+        },
+        "2cbac32e5a059eea849f0c37c22febee3310071e4b05bfb95c56a30c5e394e99": {
+          "attachment": {
+            "file": "inspections/street-v1-engines.json",
+            "sha256": "46eede13944ca1fab3ff38454ab34575bd103a98d66f0a0f984a634d927623e2"
+          },
+          "camera": "front-left",
+          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+          "lighting": "inspection studio",
+          "method": "import and wheel motion",
+          "note": "Both engines loaded the delivery and exercised four wheel bindings.",
+          "observer": "engine rehearsal",
+          "parent": "0d1a444d07f38d908f434ee522a6445451084d5406a58ee5db36f3bca5396713",
+          "recorded_unix_ms": 1796424763335,
+          "scope": "car.engine",
+          "type": "observation"
+        },
+        "c45a098dd0474a2074a086c8e8bc722029a968e124d47e9f0bf055663f4313de": {
+          "author": "showcase maker",
+          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+          "note": "Four bound wheels.",
+          "parent": "2cbac32e5a059eea849f0c37c22febee3310071e4b05bfb95c56a30c5e394e99",
+          "recorded_unix_ms": 1796424763339,
+          "scope": "car.engine",
+          "supersedes": null,
+          "support": [
+            "2cbac32e5a059eea849f0c37c22febee3310071e4b05bfb95c56a30c5e394e99"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "d3efe39bde54773cf2667ae6821e85e8ac9e7dae98d7121f7e202b3c2c509189": {
+          "attachment": {
+            "file": "inspections/godot-street-v1.png",
+            "sha256": "3f6e3dab28e07a5b6dba327f141dd9d1a0ac17fcb84038f53e19641c4469d65a"
+          },
+          "camera": "front-left",
+          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official)",
+          "lighting": "inspection studio",
+          "method": "compare axle centers and inspect wheel arch",
+          "note": "Front hubs match the intended track width.",
+          "observer": "fit inspector",
+          "parent": "c45a098dd0474a2074a086c8e8bc722029a968e124d47e9f0bf055663f4313de",
+          "recorded_unix_ms": 1796424763347,
+          "scope": "WheelFL.fit",
+          "type": "observation"
+        },
+        "f2802207774950689d1056e4cc8bd2a7868deaf0a9963c30559753350f5da685": {
+          "author": "showcase maker",
+          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+          "note": "Front hubs match the intended track width.",
+          "parent": "d3efe39bde54773cf2667ae6821e85e8ac9e7dae98d7121f7e202b3c2c509189",
+          "recorded_unix_ms": 1796424763359,
+          "scope": "WheelFL.fit",
+          "supersedes": null,
+          "support": [
+            "d3efe39bde54773cf2667ae6821e85e8ac9e7dae98d7121f7e202b3c2c509189"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        }
+      }
+    },
+    "rally-v1": {
+      "blockers": [],
+      "bom": {
+        "file": {
+          "bytes": 247572,
+          "dependencies": {
+            "parts/rally-v1.glb": "3c60f813af46c2ae7c0998624a4118bb73d5e15e5c0b7646ef8674f39f7659b9"
+          },
+          "part_bindings": {
+            "body.rally@1": "5b06d6f8d2c5c3f7dfcec259c6ffaa0e235bfee66e86dc63fc6878de91682356",
+            "nose.stock@1": "9ad044d8dfc8c0c5840f1e8734b0f2c5742b8e44539f0d13012e48210c4d1ece",
+            "wheel.fl@1": "1bfabef2df18aab8ac824688787e6db0b00d2b353d78aadc3f2bbfdf68b8f3bc",
+            "wheel.fr@1": "2a7f6438af38e49b4ccaa80a9a1fc77f799e9ee0c008f2c399ba337241d3b037",
+            "wheel.rl@1": "76262857d6543e52fc63a7a0b7cd6f8385efa8f70cf43947c9460ef819c1af70",
+            "wheel.rr@1": "77093a2adbd4050225eb4f32791fea54d039963fd6fdac3c4a899cfa48615400"
+          },
+          "sha256": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544",
+          "signatures": {
+            "export": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544",
+            "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:Front": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:WheelFL": "7c8bc4bd931ae88eb99ca5a76f1ac9f897011a55f08ad1eff15e1daf5746ecb2",
+            "mount:WheelFR": "34467a413da01d8b97e8056b762fb9b4a2a3d0ea632fa92e80618bad6b2f233e",
+            "mount:WheelRL": "2646ee86fef97cd7d3e6155648f22206c1729b4655e9bd87639076eff0f4c370",
+            "mount:WheelRR": "787f9ae72cb9adb6448c4c8bc9e5f4f7036dd57c79516a95506477a0f7bfbc41",
+            "part:Body": "135bbd36b78a6d1230f7f266bba44ff5db6d92075c48428625d69307eea7ffb5",
+            "part:Front": "c24b508351e4cfcb008c5100583cf36ac116ec696161a8f9e8846a2fdedf132c",
+            "part:WheelFL": "03f3dcf4e316ff784b50f74adf5e4a0a9d865b48a2a4710259a1d4a620d1026d",
+            "part:WheelFR": "39795ace7f26e9abcdd6886a2ace2f58f46ac6346a60322e7fe433f99a2fa6d1",
+            "part:WheelRL": "a6828417d090bc8f928cf4f05175bf29b5d981cb82b36d578044e97ef1622cfb",
+            "part:WheelRR": "f44503deb019486c56c17a8e38160ba8ed3290860361f4c83d5d6fba74678f94"
+          },
+          "validation": {
+            "errors": 0,
+            "tool": "Khronos glTF Validator",
+            "version": "2.0.0-dev.3.10",
+            "warnings": 0
+          }
+        },
+        "finish": null,
+        "frame": {
+          "forward": "-Z",
+          "from": "part-local",
+          "left": "-X",
+          "length": "metre",
+          "to": "chassis",
+          "up": "+Y"
+        },
+        "schema_version": 1,
+        "slots": {
+          "Body": {
+            "id": "body.rally@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "body",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Body",
+                "type": "subtree"
+              }
+            }
+          },
+          "Front": {
+            "id": "nose.stock@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "front",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Front",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFL": {
+            "id": "wheel.fl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFR": {
+            "id": "wheel.fr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFR",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRL": {
+            "id": "wheel.rl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRR": {
+            "id": "wheel.rr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRR",
+                "type": "subtree"
+              }
+            }
+          }
+        },
+        "trim": "rally",
+        "work_order": {
+          "baseline": null,
+          "intent": "Establish the stock rally edition",
+          "preserve": []
+        }
+      },
+      "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+      "current": [
+        {
+          "id": "3880ba1309576cb608ea55b0e7a128605425f76bb68209a1f035e27cd37cc944",
+          "scope": "car.engine",
+          "status": "accept"
+        },
+        {
+          "id": "707a13e489444f0bb69d3292e0e4bd644b5e3ece36827a00749b5e54bd2a8ce6",
+          "scope": "WheelFL.fit",
+          "status": "accept"
+        }
+      ],
+      "order": [
+        "2cbe3dc0995bb234143afaa094e59cd870f50a38631be9c6c66b3828506f015e",
+        "a234f609dc8ae04c0b287b9a5fb9fa600a854219ddb5a2dba675c3a292156582",
+        "3880ba1309576cb608ea55b0e7a128605425f76bb68209a1f035e27cd37cc944",
+        "89b3adaccad9a661442cda6d0fd5e13147ba005fb213f3fe057c54c61fad6af9",
+        "707a13e489444f0bb69d3292e0e4bd644b5e3ece36827a00749b5e54bd2a8ce6"
+      ],
+      "records": {
+        "2cbe3dc0995bb234143afaa094e59cd870f50a38631be9c6c66b3828506f015e": {
+          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "parent": "",
+          "recorded_unix_ms": 1796424762920,
+          "type": "proposal"
+        },
+        "3880ba1309576cb608ea55b0e7a128605425f76bb68209a1f035e27cd37cc944": {
+          "author": "showcase maker",
+          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "note": "Four bound wheels.",
+          "parent": "a234f609dc8ae04c0b287b9a5fb9fa600a854219ddb5a2dba675c3a292156582",
+          "recorded_unix_ms": 1796424763396,
+          "scope": "car.engine",
+          "supersedes": null,
+          "support": [
+            "a234f609dc8ae04c0b287b9a5fb9fa600a854219ddb5a2dba675c3a292156582"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "707a13e489444f0bb69d3292e0e4bd644b5e3ece36827a00749b5e54bd2a8ce6": {
+          "author": "showcase maker",
+          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "note": "Front hubs match the intended track width.",
+          "parent": "89b3adaccad9a661442cda6d0fd5e13147ba005fb213f3fe057c54c61fad6af9",
+          "recorded_unix_ms": 1796424763416,
+          "scope": "WheelFL.fit",
+          "supersedes": null,
+          "support": [
+            "89b3adaccad9a661442cda6d0fd5e13147ba005fb213f3fe057c54c61fad6af9"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "89b3adaccad9a661442cda6d0fd5e13147ba005fb213f3fe057c54c61fad6af9": {
+          "attachment": {
+            "file": "inspections/godot-rally-v1.png",
+            "sha256": "be73683b3f08f72d38085209f76c366b71b0b592fd9ea366395db0e61e0a3177"
+          },
+          "camera": "front-left",
+          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official)",
+          "lighting": "inspection studio",
+          "method": "compare axle centers and inspect wheel arch",
+          "note": "Front hubs match the intended track width.",
+          "observer": "fit inspector",
+          "parent": "3880ba1309576cb608ea55b0e7a128605425f76bb68209a1f035e27cd37cc944",
+          "recorded_unix_ms": 1796424763404,
+          "scope": "WheelFL.fit",
+          "type": "observation"
+        },
+        "a234f609dc8ae04c0b287b9a5fb9fa600a854219ddb5a2dba675c3a292156582": {
+          "attachment": {
+            "file": "inspections/rally-v1-engines.json",
+            "sha256": "a35fc7f9212018c4bbbe1ac6f23abce86d67621c7757fb6d7ba639eb01447b54"
+          },
+          "camera": "front-left",
+          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+          "lighting": "inspection studio",
+          "method": "import and wheel motion",
+          "note": "Both engines loaded the delivery and exercised four wheel bindings.",
+          "observer": "engine rehearsal",
+          "parent": "2cbe3dc0995bb234143afaa094e59cd870f50a38631be9c6c66b3828506f015e",
+          "recorded_unix_ms": 1796424763392,
+          "scope": "car.engine",
+          "type": "observation"
+        }
+      }
+    },
+    "rally-offset": {
+      "blockers": [
+        "fcf5a393bafeb61c7f58364c41fb842f89cdd6df3b43974bbe013e663b9a9ca3"
+      ],
+      "bom": {
+        "file": {
+          "bytes": 202400,
+          "dependencies": {
+            "parts/rally-v1.glb": "3c60f813af46c2ae7c0998624a4118bb73d5e15e5c0b7646ef8674f39f7659b9",
+            "parts/rally-v2.glb": "30cc62f2fb8d90ea5a8591e83271a212d9d6ba10aeeed673b57dc01f8b010a3d"
+          },
+          "part_bindings": {
+            "body.rally@1": "5b06d6f8d2c5c3f7dfcec259c6ffaa0e235bfee66e86dc63fc6878de91682356",
+            "nose.sport@2": "b2e612e775b7d23951c2f83b55a1147baedec165a4b1e8906cd2252a23479959",
+            "wheel.fl@1": "1bfabef2df18aab8ac824688787e6db0b00d2b353d78aadc3f2bbfdf68b8f3bc",
+            "wheel.fr@1": "2a7f6438af38e49b4ccaa80a9a1fc77f799e9ee0c008f2c399ba337241d3b037",
+            "wheel.rl@1": "76262857d6543e52fc63a7a0b7cd6f8385efa8f70cf43947c9460ef819c1af70",
+            "wheel.rr@1": "77093a2adbd4050225eb4f32791fea54d039963fd6fdac3c4a899cfa48615400"
+          },
+          "sha256": "9a7293583454724ea609d7765d5dfe8b0fe07f53f9c8abccf983ad06f00b06c8",
+          "signatures": {
+            "export": "9a7293583454724ea609d7765d5dfe8b0fe07f53f9c8abccf983ad06f00b06c8",
+            "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:Front": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:WheelFL": "2b309d9ca295807e2284e7193774353aa1700f4110348eb8ac19f814b18e52ea",
+            "mount:WheelFR": "34467a413da01d8b97e8056b762fb9b4a2a3d0ea632fa92e80618bad6b2f233e",
+            "mount:WheelRL": "2646ee86fef97cd7d3e6155648f22206c1729b4655e9bd87639076eff0f4c370",
+            "mount:WheelRR": "787f9ae72cb9adb6448c4c8bc9e5f4f7036dd57c79516a95506477a0f7bfbc41",
+            "part:Body": "135bbd36b78a6d1230f7f266bba44ff5db6d92075c48428625d69307eea7ffb5",
+            "part:Front": "97d8299bbf4637772d624376f71549f17352a3733844149afb0b89e5e3844b63",
+            "part:WheelFL": "03f3dcf4e316ff784b50f74adf5e4a0a9d865b48a2a4710259a1d4a620d1026d",
+            "part:WheelFR": "39795ace7f26e9abcdd6886a2ace2f58f46ac6346a60322e7fe433f99a2fa6d1",
+            "part:WheelRL": "a6828417d090bc8f928cf4f05175bf29b5d981cb82b36d578044e97ef1622cfb",
+            "part:WheelRR": "f44503deb019486c56c17a8e38160ba8ed3290860361f4c83d5d6fba74678f94"
+          },
+          "validation": {
+            "errors": 0,
+            "tool": "Khronos glTF Validator",
+            "version": "2.0.0-dev.3.10",
+            "warnings": 0
+          }
+        },
+        "finish": null,
+        "frame": {
+          "forward": "-Z",
+          "from": "part-local",
+          "left": "-X",
+          "length": "metre",
+          "to": "chassis",
+          "up": "+Y"
+        },
+        "schema_version": 1,
+        "slots": {
+          "Body": {
+            "id": "body.rally@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "body",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Body",
+                "type": "subtree"
+              }
+            }
+          },
+          "Front": {
+            "id": "nose.sport@2",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "front",
+              "source": {
+                "file": "parts/rally-v2.glb",
+                "node": "Front",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFL": {
+            "id": "wheel.fl@1",
+            "mount_m": [
+              -1.537,
+              0.42,
+              -1.47
+            ],
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFR": {
+            "id": "wheel.fr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFR",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRL": {
+            "id": "wheel.rl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRR": {
+            "id": "wheel.rr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRR",
+                "type": "subtree"
+              }
+            }
+          }
+        },
+        "trim": "rally",
+        "work_order": {
+          "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "intent": "Trial fit the replacement front",
+          "preserve": [
+            "Body",
+            "WheelRR"
+          ]
+        }
+      },
+      "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+      "current": [
+        {
+          "id": "35cfc6f7c76fae28896a11701b8085a09d2ce62d4dcf1379e8b8dbd465f2d430",
+          "scope": "car.engine",
+          "status": "accept"
+        },
+        {
+          "id": "fcf5a393bafeb61c7f58364c41fb842f89cdd6df3b43974bbe013e663b9a9ca3",
+          "scope": "WheelFL.fit",
+          "status": "reject"
+        }
+      ],
+      "order": [
+        "912750ecdb37ba84747c11123042bedbd1e54d226c722f22ba826814c960e9a0",
+        "a485a4f5a15c1ea251752b069731059e68634818bbe55b28a9b7b04bc4acbd55",
+        "35cfc6f7c76fae28896a11701b8085a09d2ce62d4dcf1379e8b8dbd465f2d430",
+        "9808ea6c786445502874832787847fa83421183a239aedcebb888aa756ff6cb1",
+        "fcf5a393bafeb61c7f58364c41fb842f89cdd6df3b43974bbe013e663b9a9ca3"
+      ],
+      "records": {
+        "35cfc6f7c76fae28896a11701b8085a09d2ce62d4dcf1379e8b8dbd465f2d430": {
+          "author": "showcase maker",
+          "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+          "note": "Four bound wheels.",
+          "parent": "a485a4f5a15c1ea251752b069731059e68634818bbe55b28a9b7b04bc4acbd55",
+          "recorded_unix_ms": 1796424763444,
+          "scope": "car.engine",
+          "supersedes": null,
+          "support": [
+            "a485a4f5a15c1ea251752b069731059e68634818bbe55b28a9b7b04bc4acbd55"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "912750ecdb37ba84747c11123042bedbd1e54d226c722f22ba826814c960e9a0": {
+          "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+          "parent": "",
+          "recorded_unix_ms": 1796424763104,
+          "type": "proposal"
+        },
+        "9808ea6c786445502874832787847fa83421183a239aedcebb888aa756ff6cb1": {
+          "attachment": {
+            "file": "inspections/godot-rally-offset.png",
+            "sha256": "2151772c5878309abdc77033a02f9b105b480ead2f9c4e4aeab3e6c6c161a7a0"
+          },
+          "camera": "front-left",
+          "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official)",
+          "lighting": "inspection studio",
+          "method": "compare axle centers and inspect wheel arch",
+          "note": "Front-left hub is 550 mm outboard.",
+          "observer": "fit inspector",
+          "parent": "35cfc6f7c76fae28896a11701b8085a09d2ce62d4dcf1379e8b8dbd465f2d430",
+          "recorded_unix_ms": 1796424763451,
+          "scope": "WheelFL.fit",
+          "type": "observation"
+        },
+        "a485a4f5a15c1ea251752b069731059e68634818bbe55b28a9b7b04bc4acbd55": {
+          "attachment": {
+            "file": "inspections/rally-offset-engines.json",
+            "sha256": "5ef2e46b926ccfe432a1d90f1c66f7e5ebf451f6a2b0cd91ada7f57c97e7efdf"
+          },
+          "camera": "front-left",
+          "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+          "lighting": "inspection studio",
+          "method": "import and wheel motion",
+          "note": "Both engines loaded the delivery and exercised four wheel bindings.",
+          "observer": "engine rehearsal",
+          "parent": "912750ecdb37ba84747c11123042bedbd1e54d226c722f22ba826814c960e9a0",
+          "recorded_unix_ms": 1796424763439,
+          "scope": "car.engine",
+          "type": "observation"
+        },
+        "fcf5a393bafeb61c7f58364c41fb842f89cdd6df3b43974bbe013e663b9a9ca3": {
+          "author": "showcase maker",
+          "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+          "note": "Front-left hub is 550 mm outboard.",
+          "parent": "9808ea6c786445502874832787847fa83421183a239aedcebb888aa756ff6cb1",
+          "recorded_unix_ms": 1796424763462,
+          "scope": "WheelFL.fit",
+          "supersedes": null,
+          "support": [
+            "9808ea6c786445502874832787847fa83421183a239aedcebb888aa756ff6cb1"
+          ],
+          "type": "ruling",
+          "verdict": "reject"
+        }
+      }
+    },
+    "rally-v2": {
+      "blockers": [],
+      "bom": {
+        "file": {
+          "bytes": 202444,
+          "dependencies": {
+            "parts/rally-v1.glb": "3c60f813af46c2ae7c0998624a4118bb73d5e15e5c0b7646ef8674f39f7659b9",
+            "parts/rally-v2.glb": "30cc62f2fb8d90ea5a8591e83271a212d9d6ba10aeeed673b57dc01f8b010a3d"
+          },
+          "part_bindings": {
+            "body.rally@1": "5b06d6f8d2c5c3f7dfcec259c6ffaa0e235bfee66e86dc63fc6878de91682356",
+            "nose.sport@2": "b2e612e775b7d23951c2f83b55a1147baedec165a4b1e8906cd2252a23479959",
+            "wheel.fl@1": "1bfabef2df18aab8ac824688787e6db0b00d2b353d78aadc3f2bbfdf68b8f3bc",
+            "wheel.fr@1": "2a7f6438af38e49b4ccaa80a9a1fc77f799e9ee0c008f2c399ba337241d3b037",
+            "wheel.rl@1": "76262857d6543e52fc63a7a0b7cd6f8385efa8f70cf43947c9460ef819c1af70",
+            "wheel.rr@1": "77093a2adbd4050225eb4f32791fea54d039963fd6fdac3c4a899cfa48615400"
+          },
+          "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
+          "signatures": {
+            "export": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
+            "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:Front": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+            "mount:WheelFL": "7c8bc4bd931ae88eb99ca5a76f1ac9f897011a55f08ad1eff15e1daf5746ecb2",
+            "mount:WheelFR": "34467a413da01d8b97e8056b762fb9b4a2a3d0ea632fa92e80618bad6b2f233e",
+            "mount:WheelRL": "2646ee86fef97cd7d3e6155648f22206c1729b4655e9bd87639076eff0f4c370",
+            "mount:WheelRR": "787f9ae72cb9adb6448c4c8bc9e5f4f7036dd57c79516a95506477a0f7bfbc41",
+            "part:Body": "135bbd36b78a6d1230f7f266bba44ff5db6d92075c48428625d69307eea7ffb5",
+            "part:Front": "97d8299bbf4637772d624376f71549f17352a3733844149afb0b89e5e3844b63",
+            "part:WheelFL": "03f3dcf4e316ff784b50f74adf5e4a0a9d865b48a2a4710259a1d4a620d1026d",
+            "part:WheelFR": "39795ace7f26e9abcdd6886a2ace2f58f46ac6346a60322e7fe433f99a2fa6d1",
+            "part:WheelRL": "a6828417d090bc8f928cf4f05175bf29b5d981cb82b36d578044e97ef1622cfb",
+            "part:WheelRR": "f44503deb019486c56c17a8e38160ba8ed3290860361f4c83d5d6fba74678f94"
+          },
+          "validation": {
+            "errors": 0,
+            "tool": "Khronos glTF Validator",
+            "version": "2.0.0-dev.3.10",
+            "warnings": 0
+          }
+        },
+        "finish": null,
+        "frame": {
+          "forward": "-Z",
+          "from": "part-local",
+          "left": "-X",
+          "length": "metre",
+          "to": "chassis",
+          "up": "+Y"
+        },
+        "schema_version": 1,
+        "slots": {
+          "Body": {
+            "id": "body.rally@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "body",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "Body",
+                "type": "subtree"
+              }
+            }
+          },
+          "Front": {
+            "id": "nose.sport@2",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "front",
+              "source": {
+                "file": "parts/rally-v2.glb",
+                "node": "Front",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFL": {
+            "id": "wheel.fl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelFR": {
+            "id": "wheel.fr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelFR",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRL": {
+            "id": "wheel.rl@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRL",
+                "type": "subtree"
+              }
+            }
+          },
+          "WheelRR": {
+            "id": "wheel.rr@1",
+            "mount_m": null,
+            "part": {
+              "forward": "-Z",
+              "kind": "wheel",
+              "source": {
+                "file": "parts/rally-v1.glb",
+                "node": "WheelRR",
+                "type": "subtree"
+              }
+            }
+          }
+        },
+        "trim": "rally",
+        "work_order": {
+          "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "intent": "Fit the revised nose and return the front wheel to the approved track width",
+          "preserve": [
+            "Body",
+            "WheelRR"
+          ]
+        }
+      },
+      "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+      "current": [
+        {
+          "id": "d2d0d6b33e7e3cd9f63c4b38d2c5a62489fe45bfb07af00332d00ce5771041e0",
+          "scope": "car.engine",
+          "status": "accept"
+        },
+        {
+          "id": "244f7dd0568e89b2ebc52e112a47a6b9d3e6b6ebc75e6909617bde28fafc2531",
+          "scope": "WheelFL.fit",
+          "status": "accept"
+        }
+      ],
+      "order": [
+        "db5e138f3aa6048e98eb730e4d717988a1da5a0b37ba8505f6c0c0fc91b1ce5f",
+        "97acc9ede2b29a23f9dee7878d5b1aef4e8adafb3819aa45cdff1aa3f7998923",
+        "d2d0d6b33e7e3cd9f63c4b38d2c5a62489fe45bfb07af00332d00ce5771041e0",
+        "28c0ce0c28fc6e8af94929f11386a85ad3419aad4044f161964d9e462dd13ec0",
+        "244f7dd0568e89b2ebc52e112a47a6b9d3e6b6ebc75e6909617bde28fafc2531"
+      ],
+      "records": {
+        "244f7dd0568e89b2ebc52e112a47a6b9d3e6b6ebc75e6909617bde28fafc2531": {
+          "author": "showcase maker",
+          "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+          "note": "Front hubs match the intended track width.",
+          "parent": "28c0ce0c28fc6e8af94929f11386a85ad3419aad4044f161964d9e462dd13ec0",
+          "recorded_unix_ms": 1796424763494,
+          "scope": "WheelFL.fit",
+          "supersedes": null,
+          "support": [
+            "28c0ce0c28fc6e8af94929f11386a85ad3419aad4044f161964d9e462dd13ec0"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "28c0ce0c28fc6e8af94929f11386a85ad3419aad4044f161964d9e462dd13ec0": {
+          "attachment": {
+            "file": "inspections/godot-rally-v2.png",
+            "sha256": "383bc2f6e522baac2fff123cc800711e06d2b864f9f086f9ddcad71d46a0efa8"
+          },
+          "camera": "front-left",
+          "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official)",
+          "lighting": "inspection studio",
+          "method": "compare axle centers and inspect wheel arch",
+          "note": "Front hubs match the intended track width.",
+          "observer": "fit inspector",
+          "parent": "d2d0d6b33e7e3cd9f63c4b38d2c5a62489fe45bfb07af00332d00ce5771041e0",
+          "recorded_unix_ms": 1796424763484,
+          "scope": "WheelFL.fit",
+          "type": "observation"
+        },
+        "97acc9ede2b29a23f9dee7878d5b1aef4e8adafb3819aa45cdff1aa3f7998923": {
+          "attachment": {
+            "file": "inspections/rally-v2-engines.json",
+            "sha256": "282fc380c844f0c4ae1ae5862a92703e624dfe1dec759e0eae582f627a45ab53"
+          },
+          "camera": "front-left",
+          "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+          "lighting": "inspection studio",
+          "method": "import and wheel motion",
+          "note": "Both engines loaded the delivery and exercised four wheel bindings.",
+          "observer": "engine rehearsal",
+          "parent": "db5e138f3aa6048e98eb730e4d717988a1da5a0b37ba8505f6c0c0fc91b1ce5f",
+          "recorded_unix_ms": 1796424763472,
+          "scope": "car.engine",
+          "type": "observation"
+        },
+        "d2d0d6b33e7e3cd9f63c4b38d2c5a62489fe45bfb07af00332d00ce5771041e0": {
+          "author": "showcase maker",
+          "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+          "note": "Four bound wheels.",
+          "parent": "97acc9ede2b29a23f9dee7878d5b1aef4e8adafb3819aa45cdff1aa3f7998923",
+          "recorded_unix_ms": 1796424763476,
+          "scope": "car.engine",
+          "supersedes": null,
+          "support": [
+            "97acc9ede2b29a23f9dee7878d5b1aef4e8adafb3819aa45cdff1aa3f7998923"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "db5e138f3aa6048e98eb730e4d717988a1da5a0b37ba8505f6c0c0fc91b1ce5f": {
+          "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+          "parent": "",
+          "recorded_unix_ms": 1796424763287,
+          "type": "proposal"
+        }
+      }
+    }
+  }
+}

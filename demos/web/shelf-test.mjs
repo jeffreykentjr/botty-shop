@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {createInterface} from 'node:readline';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+const root=fileURLToPath(new URL('../../',import.meta.url));
+const server=spawn('python3',['tools/drive.py','--port','0'],{cwd:root,stdio:['ignore','pipe','inherit']});
+let browser;
+try{
+  const [line]=await once(createInterface({input:server.stdout}),'line');
+  const url=line.split(' ')[1];
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'chromium-browser',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const page=await browser.newPage({viewport:{width:1080,height:650}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(new URL('/shelf',url).href);
+  await page.waitForSelector('.card');
+  assert.equal(await page.locator('.card').count(),120);
+  await page.selectOption('#car','panel-van');await page.selectOption('#kind','cargo');
+  await page.fill('#query','ladder');assert.equal(await page.locator('.card').count(),2);
+  await page.getByRole('link',{name:'Extension Ladder · Racks & cargo',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#trial')?.textContent.includes('Equipment__Cargo=cargo.extension-ladder@1'));
+  await page.reload();await page.waitForSelector('#trial:visible');
+  assert.equal(await page.locator('#drive').getAttribute('href'),'/?edition=panel-van');
+  await page.locator('#spread').fill('45');
+  await page.locator('#spread').dispatchEvent('input');
+  if(process.env.CAPTURE_SHELF)await page.locator('canvas').screenshot({path:root+'book/src/figures/van-exploded.png'});
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('link',{name:'Parts shelf'}).click();await page.waitForSelector('.card');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.deepEqual(errors,[]);
+  console.log('All 120 shelf designs, mounted preview, reload, exploded view and mobile width checked.');
+}finally{await browser?.close();server.kill();}

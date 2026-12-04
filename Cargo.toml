@@ -1,0 +1,26 @@
+[package]
+name = "botty-shop"
+version = "0.1.0"
+edition = "2024"
+description = "Local workbench for composing and releasing rigid game cars"
+license = "MIT"
+include = [
+    "/src/**", "/tests/release_guard.rs", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/README.md",
+    "/geometry/worker.mjs", "/geometry/NOTICES.txt", "/kit/botty.json",
+    "/kit/inspection/metre.glb", "/kit/parts/*.glb", "/kit/ASSET-LICENSE.txt", "/skills/botty-shop/SKILL.md",
+]
+repository = "https://github.com/jeffreykentjr/botty-shop"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+hex = "0.4"
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

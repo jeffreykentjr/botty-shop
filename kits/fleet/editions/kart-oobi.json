@@ -1,0 +1,150 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 200620,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "kart-oobi.glb": "85237abd12e6e2c0ff258efdfba9a7c198cf24d0aa9591947c642bae2493bbe8"
+      },
+      "part_bindings": {
+        "kart-oobi.character@1": "9531aaa98887e9dbe892e5e30fa8373961263a913a26b27752b17f6978d7a1af",
+        "kart-oobi.kart-oobi@1": "dd30fecbc2d112a5b249d0d1f4fece19ba3d112d4bc2ff9ca12f4cddb343645a",
+        "kart-oobi.wheel-back-left@1": "411f242e876afce7a04852ef8be1fda8ad0bc43c2d0b5dbf6f0996a10167c4cb",
+        "kart-oobi.wheel-back-right@1": "57c308ce34f6a1247d31782412b3025fe0e0bd0bf268f8ad87d96ee43fb4061c",
+        "kart-oobi.wheel-front-left@1": "47f1ae5d0df6fb7b6defe2439784604f7fcbf40beea5d02877da2b26ab9e8c8f",
+        "kart-oobi.wheel-front-right@1": "333f0d20583772388d0da3d71cf0bc6383a2289fef7c3c7350687b1372277cad"
+      },
+      "sha256": "16020292543ff521d5b0320f55455eddbb3bd2a10af320484ca994c80241ba0a",
+      "signatures": {
+        "export": "16020292543ff521d5b0320f55455eddbb3bd2a10af320484ca994c80241ba0a",
+        "mount:Body": "318c9c0cf54d2d14a21b7c9ebd423e8aef6f83b489faf41fac979b289b9e96d3",
+        "mount:Character": "3fcc3bcfe1bda46eaca2d469f50cfb095006ef6fb0134043525c9c772a2aca63",
+        "mount:WheelFL": "51046a54c4c443fc8632c2ee8d18045ea6ec75a7fccfd4c7a6002adef30bc79d",
+        "mount:WheelFR": "5d21161fb2eb259150863085b0555dbb3bdcafba11da590cee61e50010d820d5",
+        "mount:WheelRL": "dd1a27683003a2ecbc657dfb22b2f8bc6011579f56ffa8feb4289fde15487c8b",
+        "mount:WheelRR": "0615d6bfc770f30fe27040fb2c4fb2241d53077b9daabce7e2e37a0048587960",
+        "part:Body": "51a207784239ee921bebc3d39b339d590c3679af4e3fffe996d8447fe1289b74",
+        "part:Character": "e42cbf1bfa71b0e09ec66809b5cba6799b581bd9072564fae99a31a6f9d9be73",
+        "part:WheelFL": "208e3a0f43a9aaac7793f7c4b650a4cf5e18391a5442e8ece9e19b4c88ba87bc",
+        "part:WheelFR": "3d0770187479c92e42cfe285ad376511edc928616afb36b798ab810961dfdfae",
+        "part:WheelRL": "208e3a0f43a9aaac7793f7c4b650a4cf5e18391a5442e8ece9e19b4c88ba87bc",
+        "part:WheelRR": "3d0770187479c92e42cfe285ad376511edc928616afb36b798ab810961dfdfae"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "kart-oobi.kart-oobi@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "kart-oobi.glb",
+            "node": "kart-oobi",
+            "type": "subtree"
+          }
+        }
+      },
+      "Character": {
+        "id": "kart-oobi.character@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "character",
+          "source": {
+            "file": "kart-oobi.glb",
+            "node": "character",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "kart-oobi.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "kart-oobi.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "kart-oobi.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "kart-oobi.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "kart-oobi.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "kart-oobi.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "kart-oobi.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "kart-oobi.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "kart-oobi",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "6d4c963c954e4f63b2411f81c5d7e653256fc283543cc6abff67aa44a17f2e90",
+  "dispositions": [],
+  "edition": "kart-oobi",
+  "glb": ".botty-shop/exports/kart-oobi.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339662047,
+  "receipt_id": "a36fea6ae8fa11a65e60663f9e51045f7e8d47ef7456c3597910120c52afbc27",
+  "review_order": [
+    "c05b36f50719c35d1a7169ab2596d3fa4e52a7c0b5242748c6162fa9090f9c12"
+  ],
+  "sha256": "16020292543ff521d5b0320f55455eddbb3bd2a10af320484ca994c80241ba0a"
+}

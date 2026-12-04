@@ -1,0 +1,41 @@
+{
+  "Compact and street": {
+    "city coupe": ["city-coupe"],
+    "sports hatch": ["hatchback-sports"],
+    "microvan": ["parcel-mini"],
+    "three-door": ["town-three"]
+  },
+  "Saloon and estate": {
+    "club saloon": ["club-saloon"],
+    "longroof": ["longroof"],
+    "saloon": ["sedan", "sedan-sports", "taxi", "police"],
+    "touring estate": ["touring-estate"]
+  },
+  "Sports and GT": {
+    "barchetta": ["barchetta"],
+    "coast GT": ["coast-gt"],
+    "endurance GT": ["endurance-gt"],
+    "street special": ["street-v1"]
+  },
+  "Rally and off-road": {
+    "rally special": ["rally-v1", "rally-v2"],
+    "sport utility": ["suv", "suv-luxury"],
+    "tractor": ["tractor", "tractor-police", "tractor-shovel"],
+    "trail pickup": ["trail-pickup"]
+  },
+  "Utility and van": {
+    "box delivery": ["delivery", "ambulance"],
+    "flat delivery": ["delivery-flat"],
+    "fire engine": ["firetruck"],
+    "panel van": ["panel-van"],
+    "refuse truck": ["garbage-truck"],
+    "lorry": ["truck", "truck-flat"],
+    "van": ["van"]
+  },
+  "Open-wheel and kart": {
+    "club racer": ["race", "club-racer"],
+    "character kart": ["kart-oobi", "kart-oodi", "kart-ooli", "kart-oopi", "kart-oozi"],
+    "futuristic racer": ["race-future"],
+    "single-seater sprint": ["paddock-sprint"]
+  }
+}

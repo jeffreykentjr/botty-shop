@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 145644,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "delivery-flat.glb": "2973152df7699767692ce890b3a0845a11333a52a23aa74b86a12ed443254c1b"
+      },
+      "part_bindings": {
+        "delivery-flat.body@1": "4b7955c7e522cbe341851075a5d5b4a109d5236e6475db63f4ae5e36c1cb0368",
+        "delivery-flat.wheel-back-left@1": "a98362acd32a2f7010e8c33ad5a3be853613bc7aeb9c0b7c0a7ec99b94292064",
+        "delivery-flat.wheel-back-right@1": "79e28b20ddf4b1dc1bd03e9e5d7fa969440b00ba661058ab3f321ae63fb18c73",
+        "delivery-flat.wheel-front-left@1": "8d8888ddb36bf66cf7c9d9f712cc89e791a5fd648bd793f8c900426685c8f4a5",
+        "delivery-flat.wheel-front-right@1": "f4feca464759d799042b3732f801c5f813465ef6c4b7c64de7c227f0321c8038"
+      },
+      "sha256": "e350cc2572ca94b086983657cfc9e429b689744e37a02726347501b7cedabd95",
+      "signatures": {
+        "export": "e350cc2572ca94b086983657cfc9e429b689744e37a02726347501b7cedabd95",
+        "mount:Body": "d8f79ba643b8f7e4a163f94af334072009294f92ff8eb31608f789fd394bb19b",
+        "mount:WheelFL": "9a9c33e42fa3a6c7a5dff387e848339291e6f4d7f2a5eeee10452923e427deb1",
+        "mount:WheelFR": "22e0028e2cb7b611dac41f1e03484cec987c3720c1ed644af6cb4a2f2e5b385b",
+        "mount:WheelRL": "1333db2318fe5ade99b667653470fcd58129195fb6633dc448e0aea1bc951d75",
+        "mount:WheelRR": "d4c63219bbb5ddb8ec92fa348c63a024984dd1d6959f789895553279caed044b",
+        "part:Body": "77585f5fb6f7651eb6bc5bf9ca6e55f866e783a3f3c086512eb8647478af6f82",
+        "part:WheelFL": "52a78c1404d536c4f4e258bc20092239365a73f29dacf9f0789155c9ea0d0281",
+        "part:WheelFR": "ac55aac825dea67d0df8bc1c3234238762f92252e11522dd8103b8a4a2930ea0",
+        "part:WheelRL": "52a78c1404d536c4f4e258bc20092239365a73f29dacf9f0789155c9ea0d0281",
+        "part:WheelRR": "ac55aac825dea67d0df8bc1c3234238762f92252e11522dd8103b8a4a2930ea0"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "delivery-flat.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "delivery-flat.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "delivery-flat.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "delivery-flat.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "delivery-flat.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "delivery-flat.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "delivery-flat.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "delivery-flat.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "delivery-flat.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "delivery-flat.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "delivery-flat",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "bc0fdc3c640a2793bdea5ca34b90ca9f96b4c37f607cc17e496028f87d8f29f5",
+  "dispositions": [],
+  "edition": "delivery-flat",
+  "glb": ".botty-shop/exports/delivery-flat.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339660437,
+  "receipt_id": "35fe437a2220dc7d848d4ab3530a65ab19ef8157672bec59ab217a31b3c5b80e",
+  "review_order": [
+    "72edfa3a251c180b8130f76871689099718667109a27a1860c8fd8395c1f5399"
+  ],
+  "sha256": "e350cc2572ca94b086983657cfc9e429b689744e37a02726347501b7cedabd95"
+}

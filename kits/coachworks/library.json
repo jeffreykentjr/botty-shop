@@ -1,0 +1,1560 @@
+{
+  "license": "MIT",
+  "frame": {
+    "units": "meter",
+    "up": "+Y",
+    "forward": "-Z"
+  },
+  "designs": {
+    "town-three": {
+      "family": "Compacts",
+      "wheelbase_m": 2,
+      "front_z_m": -1.48,
+      "rear_z_m": 1.48,
+      "cargo_y_m": 1.5,
+      "cargo_z_m": -0.09000000000000002
+    },
+    "parcel-mini": {
+      "family": "Compacts",
+      "wheelbase_m": 1.92,
+      "front_z_m": -1.41,
+      "rear_z_m": 1.41,
+      "cargo_y_m": 1.76,
+      "cargo_z_m": -0.09500000000000003
+    },
+    "city-coupe": {
+      "family": "Compacts",
+      "wheelbase_m": 2.12,
+      "front_z_m": -1.56,
+      "rear_z_m": 1.56,
+      "cargo_y_m": 1.34,
+      "cargo_z_m": -0.06999999999999999
+    },
+    "touring-estate": {
+      "family": "Saloons",
+      "wheelbase_m": 2.48,
+      "front_z_m": -1.85,
+      "rear_z_m": 1.85,
+      "cargo_y_m": 1.53,
+      "cargo_z_m": 0.35
+    },
+    "club-saloon": {
+      "family": "Saloons",
+      "wheelbase_m": 2.5,
+      "front_z_m": -1.87,
+      "rear_z_m": 1.87,
+      "cargo_y_m": 1.45,
+      "cargo_z_m": 0.04500000000000001
+    },
+    "longroof": {
+      "family": "Saloons",
+      "wheelbase_m": 2.72,
+      "front_z_m": -2.02,
+      "rear_z_m": 2.02,
+      "cargo_y_m": 1.47,
+      "cargo_z_m": 0.44999999999999996
+    },
+    "coast-gt": {
+      "family": "Competition",
+      "wheelbase_m": 2.32,
+      "front_z_m": -1.82,
+      "rear_z_m": 1.82,
+      "cargo_y_m": 1.3,
+      "cargo_z_m": 0.04500000000000001
+    },
+    "panel-van": {
+      "family": "Utility",
+      "wheelbase_m": 2.54,
+      "front_z_m": -1.92,
+      "rear_z_m": 1.92,
+      "cargo_y_m": 1.98,
+      "cargo_z_m": 0.19499999999999995
+    },
+    "trail-pickup": {
+      "family": "Off-road",
+      "wheelbase_m": 2.62,
+      "front_z_m": -1.97,
+      "rear_z_m": 1.97,
+      "cargo_y_m": 1.63,
+      "cargo_z_m": -0.225
+    },
+    "paddock-sprint": {
+      "family": "Karts",
+      "wheelbase_m": 2.24,
+      "front_z_m": -1.67,
+      "rear_z_m": 1.67,
+      "cargo_y_m": 0.776,
+      "cargo_z_m": 1.01
+    },
+    "endurance-gt": {
+      "family": "Competition",
+      "wheelbase_m": 2.6,
+      "front_z_m": -1.94,
+      "rear_z_m": 1.94,
+      "cargo_y_m": 0.776,
+      "cargo_z_m": 1.01
+    },
+    "barchetta": {
+      "family": "Competition",
+      "wheelbase_m": 2.44,
+      "front_z_m": -1.81,
+      "rear_z_m": 1.81,
+      "cargo_y_m": 0.776,
+      "cargo_z_m": 1.01
+    }
+  },
+  "parts": {
+    "rim.tri-star@1": {
+      "name": "tri-star",
+      "kind": "rim",
+      "file": "parts/rim-tri-star.glb",
+      "sha256": "732f3f8a85a5c1c32567d6427a6f9980c0fa47131816a216dbcb6ad4819aa8f1",
+      "dimensions_m": [
+        0.22611,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.clover@1": {
+      "name": "clover",
+      "kind": "rim",
+      "file": "parts/rim-clover.glb",
+      "sha256": "f9855a1418d50e469386bfd7b429453bc549677dd802e76df2b36d942d697375",
+      "dimensions_m": [
+        0.22609,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.pentagon@1": {
+      "name": "pentagon",
+      "kind": "rim",
+      "file": "parts/rim-pentagon.glb",
+      "sha256": "45ad017611a5b2d6648062f52214a5d46c27c99b98e78b5da26450489da9b759",
+      "dimensions_m": [
+        0.22408,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.touring-six@1": {
+      "name": "touring-six",
+      "kind": "rim",
+      "file": "parts/rim-touring-six.glb",
+      "sha256": "7a4621577d8f28414c2894baa99e5fc9ea053026f022a28917fb3710fbfe9ec7",
+      "dimensions_m": [
+        0.22611,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.twin-fork@1": {
+      "name": "twin-fork",
+      "kind": "rim",
+      "file": "parts/rim-twin-fork.glb",
+      "sha256": "25f15d9bfb297a320e6e078aeb8bb9f1e15877a40845c946ef96b4010ca3976a",
+      "dimensions_m": [
+        0.22612,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.split-eight@1": {
+      "name": "split-eight",
+      "kind": "rim",
+      "file": "parts/rim-split-eight.glb",
+      "sha256": "9b5a0b70751d50fb082ec5f9853d06e546663121eb1fdad2a63484e369c8b8c2",
+      "dimensions_m": [
+        0.22603,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.mesh-cross@1": {
+      "name": "mesh-cross",
+      "kind": "rim",
+      "file": "parts/rim-mesh-cross.glb",
+      "sha256": "8c3d21f3308622e461905b355e75c7fa872b61c13286e6bffc13af620ce52c37",
+      "dimensions_m": [
+        0.22612,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.basket@1": {
+      "name": "basket",
+      "kind": "rim",
+      "file": "parts/rim-basket.glb",
+      "sha256": "97b4a3427fe48d57c5d163ee132f84a8c763628cfbbb45d80f3d636a4e820f88",
+      "dimensions_m": [
+        0.22615,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.turbine@1": {
+      "name": "turbine",
+      "kind": "rim",
+      "file": "parts/rim-turbine.glb",
+      "sha256": "bedffbba5ba44594219c185de18c5bafd1f636c30a1a6430a64df873252e3bce",
+      "dimensions_m": [
+        0.22609,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.fan-disc@1": {
+      "name": "fan-disc",
+      "kind": "rim",
+      "file": "parts/rim-fan-disc.glb",
+      "sha256": "84472c6f0c5d345d5e1799fa4988e750b8c59a65b7c27d21c589096d7aa28133",
+      "dimensions_m": [
+        0.29145,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.sunburst@1": {
+      "name": "sunburst",
+      "kind": "rim",
+      "file": "parts/rim-sunburst.glb",
+      "sha256": "25f136560dae4cb467ef93f99dfafc5d8cd61ffc1c7c2a2a1790f1258aa1b8a2",
+      "dimensions_m": [
+        0.22613,
+        0.52,
+        0.52
+      ]
+    },
+    "rim.rally-slot@1": {
+      "name": "rally-slot",
+      "kind": "rim",
+      "file": "parts/rim-rally-slot.glb",
+      "sha256": "1529e71121ee78fc6f187aa1af661d529b245834ed8a1e7a11850050640cdf8f",
+      "dimensions_m": [
+        0.22519,
+        0.52,
+        0.52
+      ]
+    },
+    "tire.slick@1": {
+      "name": "slick",
+      "kind": "tire",
+      "file": "parts/tire-slick.glb",
+      "sha256": "d5f4ad027baf70e44466d59929ecdb3b81b0a3efa9055f08fdc35c98f8dda62b",
+      "dimensions_m": [
+        0.264,
+        0.812,
+        0.812
+      ]
+    },
+    "tire.three-rib@1": {
+      "name": "three-rib",
+      "kind": "tire",
+      "file": "parts/tire-three-rib.glb",
+      "sha256": "840618cc645862012dca4361578fb4368dac42234aa1001b16163fb820ec4899",
+      "dimensions_m": [
+        0.264,
+        0.828,
+        0.828
+      ]
+    },
+    "tire.center-rib@1": {
+      "name": "center-rib",
+      "kind": "tire",
+      "file": "parts/tire-center-rib.glb",
+      "sha256": "63801f8a4bc7e8acfe2d54899ffe1f73c6fd30445e966499665105f1ff764963",
+      "dimensions_m": [
+        0.264,
+        0.828,
+        0.828
+      ]
+    },
+    "tire.grooved-road@1": {
+      "name": "grooved-road",
+      "kind": "tire",
+      "file": "parts/tire-grooved-road.glb",
+      "sha256": "c1c101937988a3470446fcb03a8b2544da79b988ff4eb30b3996763609b5aaea",
+      "dimensions_m": [
+        0.264,
+        0.828,
+        0.828
+      ]
+    },
+    "tire.block-trial@1": {
+      "name": "block-trial",
+      "kind": "tire",
+      "file": "parts/tire-block-trial.glb",
+      "sha256": "dc32584bbb5b5bc7a60a9dd953fb02c7562284ac689189fc4e464160080cd15c",
+      "dimensions_m": [
+        0.264,
+        0.844,
+        0.844
+      ]
+    },
+    "tire.stagger-block@1": {
+      "name": "stagger-block",
+      "kind": "tire",
+      "file": "parts/tire-stagger-block.glb",
+      "sha256": "a80403ea6240d80716fd6ae949441bb38a59db3cebd7f9677dd462666d489eb2",
+      "dimensions_m": [
+        0.264,
+        0.83811,
+        0.84176
+      ]
+    },
+    "tire.chevron@1": {
+      "name": "chevron",
+      "kind": "tire",
+      "file": "parts/tire-chevron.glb",
+      "sha256": "8b210215ef042b1c2bf6e0c879886665ba05a6e52bd40ba4247a215ceb84cb58",
+      "dimensions_m": [
+        0.26569,
+        0.84014,
+        0.84472
+      ]
+    },
+    "tire.herringbone@1": {
+      "name": "herringbone",
+      "kind": "tire",
+      "file": "parts/tire-herringbone.glb",
+      "sha256": "6c7f66e80c0301294e93723606ea8044c05f905be440b136170f6bf154b4c502",
+      "dimensions_m": [
+        0.26568,
+        0.84385,
+        0.844
+      ]
+    },
+    "tire.diamond@1": {
+      "name": "diamond",
+      "kind": "tire",
+      "file": "parts/tire-diamond.glb",
+      "sha256": "56652b984fb97662e60ba0defac41af5337ecd8f669f0b858609f085170a2ef1",
+      "dimensions_m": [
+        0.264,
+        0.85223,
+        0.85554
+      ]
+    },
+    "tire.studded@1": {
+      "name": "studded",
+      "kind": "tire",
+      "file": "parts/tire-studded.glb",
+      "sha256": "0a88ae31bb31d6b5c4669b052efd41e24f2d9bda6fc6865ed36ec927db87b1dc",
+      "dimensions_m": [
+        0.264,
+        0.83,
+        0.83
+      ]
+    },
+    "tire.paddle@1": {
+      "name": "paddle",
+      "kind": "tire",
+      "file": "parts/tire-paddle.glb",
+      "sha256": "03f8fd8251c24c5e6fd6ab35d6de99f8e62e8ea057f1046b20ba2fbbe42da2b5",
+      "dimensions_m": [
+        0.264,
+        0.84385,
+        0.844
+      ]
+    },
+    "tire.shoulder-lug@1": {
+      "name": "shoulder-lug",
+      "kind": "tire",
+      "file": "parts/tire-shoulder-lug.glb",
+      "sha256": "a648855582f1c59397eaf0d46da346c271fcf4bc3cf6a0c94b4f396aa315ad0c",
+      "dimensions_m": [
+        0.28753,
+        0.84385,
+        0.844
+      ]
+    },
+    "axle.beam@1": {
+      "name": "beam",
+      "kind": "axle",
+      "file": "parts/axle-beam.glb",
+      "sha256": "a0fdc5cd989ce7ac6f25f6c096e2d1190adc24958be72ab046ec16f55d8956ba",
+      "dimensions_m": [
+        1.66,
+        0.1807,
+        0.19
+      ]
+    },
+    "axle.trussed-beam@1": {
+      "name": "trussed-beam",
+      "kind": "axle",
+      "file": "parts/axle-trussed-beam.glb",
+      "sha256": "b82b2269cb1ec00231caf927b2fc30780df2109740e5a58e76469c269d7a7f3d",
+      "dimensions_m": [
+        1.67281,
+        0.33452,
+        0.19
+      ]
+    },
+    "axle.portal@1": {
+      "name": "portal",
+      "kind": "axle",
+      "file": "parts/axle-portal.glb",
+      "sha256": "17a583ccd7618fb6b29bd572f089d39ecd2dcc5a68ed5e1e5f7f822bf8147406",
+      "dimensions_m": [
+        1.68185,
+        0.33035,
+        0.19
+      ]
+    },
+    "axle.boxed-portal@1": {
+      "name": "boxed-portal",
+      "kind": "axle",
+      "file": "parts/axle-boxed-portal.glb",
+      "sha256": "d2b51b5eb7688398df2487d62ab39b9dac02e2cb07b76160b1c739683e8d46ae",
+      "dimensions_m": [
+        1.68185,
+        0.40395,
+        0.19
+      ]
+    },
+    "axle.wishbone@1": {
+      "name": "wishbone",
+      "kind": "axle",
+      "file": "parts/axle-wishbone.glb",
+      "sha256": "e5e9e558a2e994be49b43e29366c005b3f61e92d97027584f0c163610e6860ac",
+      "dimensions_m": [
+        1.67331,
+        0.27035,
+        0.48679
+      ]
+    },
+    "axle.twin-wishbone@1": {
+      "name": "twin-wishbone",
+      "kind": "axle",
+      "file": "parts/axle-twin-wishbone.glb",
+      "sha256": "b0cef314647e4028141c0f01990a8907a72285d6b7a60154d1adba357c2d1f12",
+      "dimensions_m": [
+        1.67763,
+        0.30885,
+        0.48679
+      ]
+    },
+    "axle.trailing-arm@1": {
+      "name": "trailing-arm",
+      "kind": "axle",
+      "file": "parts/axle-trailing-arm.glb",
+      "sha256": "33cb93a27d2755102a121a3aa6cffad7cb206a2f7b3457d72f19f5a437fa25ec",
+      "dimensions_m": [
+        1.67186,
+        0.26035,
+        0.45403
+      ]
+    },
+    "axle.semi-trailing@1": {
+      "name": "semi-trailing",
+      "kind": "axle",
+      "file": "parts/axle-semi-trailing.glb",
+      "sha256": "7a32f500be3f10d1c4405bc8f4fc963159dfc055bf8cfb01583d8be7f30f3168",
+      "dimensions_m": [
+        1.67186,
+        0.26035,
+        0.45852
+      ]
+    },
+    "axle.swing-axle@1": {
+      "name": "swing-axle",
+      "kind": "axle",
+      "file": "parts/axle-swing-axle.glb",
+      "sha256": "25723945c2e7ccea3b331433d77a6333f5c13365935234dc574ddb2b79c4e750",
+      "dimensions_m": [
+        1.67763,
+        0.30035,
+        0.22074
+      ]
+    },
+    "axle.split-swing@1": {
+      "name": "split-swing",
+      "kind": "axle",
+      "file": "parts/axle-split-swing.glb",
+      "sha256": "67bf2fb9532525efd39d154b780bbcaac3082c62e8e11121b021cc99c3b2efa1",
+      "dimensions_m": [
+        1.68459,
+        0.35035,
+        0.22074
+      ]
+    },
+    "axle.de-dion@1": {
+      "name": "de-dion",
+      "kind": "axle",
+      "file": "parts/axle-de-dion.glb",
+      "sha256": "e595968b58153cd35a558b8b7a0597133be12df804b829642c24fa01bb765727",
+      "dimensions_m": [
+        1.67186,
+        0.26035,
+        0.43
+      ]
+    },
+    "axle.braced-de-dion@1": {
+      "name": "braced-de-dion",
+      "kind": "axle",
+      "file": "parts/axle-braced-de-dion.glb",
+      "sha256": "fa78d732191f18f5f61605d351ff52c35284d1503d11315a4fd6bad5bfd8088c",
+      "dimensions_m": [
+        1.67794,
+        0.30035,
+        0.43
+      ]
+    },
+    "axle.four-link@1": {
+      "name": "four-link",
+      "kind": "axle",
+      "file": "parts/axle-four-link.glb",
+      "sha256": "4350d7d7929397000cde87a4f0976e19799dd8a7b7f41a62d5c752254c275fc6",
+      "dimensions_m": [
+        1.67186,
+        0.26035,
+        0.66571
+      ]
+    },
+    "axle.triangulated@1": {
+      "name": "triangulated",
+      "kind": "axle",
+      "file": "parts/axle-triangulated.glb",
+      "sha256": "40077922e6ca802b158bf2621b8d7b78a3c64039f4672c5a263d292d3c3a17b4",
+      "dimensions_m": [
+        1.67763,
+        0.30035,
+        0.67908
+      ]
+    },
+    "axle.leaf-spring@1": {
+      "name": "leaf-spring",
+      "kind": "axle",
+      "file": "parts/axle-leaf-spring.glb",
+      "sha256": "760d8c922be47db46ad0beb30622ff608e003d4bd6ea6612bf86ce6a02fcdefa",
+      "dimensions_m": [
+        1.67186,
+        0.26035,
+        0.73445
+      ]
+    },
+    "axle.double-leaf@1": {
+      "name": "double-leaf",
+      "kind": "axle",
+      "file": "parts/axle-double-leaf.glb",
+      "sha256": "8bcef5dc46ace388584d4cba88bc5d39fdd9a35ca052876c43ed0fa03eded6c5",
+      "dimensions_m": [
+        1.67476,
+        0.28757,
+        0.73445
+      ]
+    },
+    "front.slat-grille@1": {
+      "name": "slat-grille",
+      "kind": "front",
+      "file": "parts/front-slat-grille.glb",
+      "sha256": "96caf3187fd5590c2b352813fd2fc2d48f1b3e1f8114e923f75a9c8572e244e2",
+      "dimensions_m": [
+        1.45,
+        0.28,
+        0.173
+      ]
+    },
+    "front.split-grille@1": {
+      "name": "split-grille",
+      "kind": "front",
+      "file": "parts/front-split-grille.glb",
+      "sha256": "56cfaf2e6a423a53c6a772ab907705c99eec51f78554a288f2ecdd1705017e0f",
+      "dimensions_m": [
+        1.45,
+        0.28,
+        0.173
+      ]
+    },
+    "front.waterfall@1": {
+      "name": "waterfall",
+      "kind": "front",
+      "file": "parts/front-waterfall.glb",
+      "sha256": "eeaa271963c9871a7fe76e6ff3b1073237ebb3ffa77b7899b61737932c9cc40e",
+      "dimensions_m": [
+        1.45,
+        0.28,
+        0.1925
+      ]
+    },
+    "front.twin-waterfall@1": {
+      "name": "twin-waterfall",
+      "kind": "front",
+      "file": "parts/front-twin-waterfall.glb",
+      "sha256": "219d2685a32a4b3a7f09476a23521e1e73fc062047da3924568f22b6cb7ebe25",
+      "dimensions_m": [
+        1.45,
+        0.28,
+        0.1925
+      ]
+    },
+    "front.eggcrate@1": {
+      "name": "eggcrate",
+      "kind": "front",
+      "file": "parts/front-eggcrate.glb",
+      "sha256": "e2a71b70fe54797642243e0d00d5822838f45ae1dd6fc3293ebfbf7ee6bd97ec",
+      "dimensions_m": [
+        1.45,
+        0.28,
+        0.1925
+      ]
+    },
+    "front.crosshatch@1": {
+      "name": "crosshatch",
+      "kind": "front",
+      "file": "parts/front-crosshatch.glb",
+      "sha256": "c74231e466887a4f39e7ae8eca306d6e3995d4596aed46e2f33d3b8a84daffae",
+      "dimensions_m": [
+        1.45,
+        0.28,
+        0.1925
+      ]
+    },
+    "front.billet@1": {
+      "name": "billet",
+      "kind": "front",
+      "file": "parts/front-billet.glb",
+      "sha256": "a7c8f0ce83893c2a80bbf52ecc7742a30092ecbbd53b9d2d200bab8b4a3e66ea",
+      "dimensions_m": [
+        1.45,
+        0.28,
+        0.173
+      ]
+    },
+    "front.recessed-billet@1": {
+      "name": "recessed-billet",
+      "kind": "front",
+      "file": "parts/front-recessed-billet.glb",
+      "sha256": "d40bb6f84f7355c4a0ef272ce2a61af00b586f6bcb58f993fce20e61ab67b0fa",
+      "dimensions_m": [
+        1.45,
+        0.28,
+        0.1875
+      ]
+    },
+    "front.bumperette@1": {
+      "name": "bumperette",
+      "kind": "front",
+      "file": "parts/front-bumperette.glb",
+      "sha256": "b99bc47cb79cd81be290b6667cf1a1657c380f9f7541946aa2b5572ca6e97e69",
+      "dimensions_m": [
+        1.33,
+        0.18,
+        0.235
+      ]
+    },
+    "front.overrider@1": {
+      "name": "overrider",
+      "kind": "front",
+      "file": "parts/front-overrider.glb",
+      "sha256": "82db40c4b8c9be213938baba4f5f2dec30589a086118f0e631459d6950972a0f",
+      "dimensions_m": [
+        1.18,
+        0.29,
+        0.235
+      ]
+    },
+    "front.towel-rail@1": {
+      "name": "towel-rail",
+      "kind": "front",
+      "file": "parts/front-towel-rail.glb",
+      "sha256": "5ada886881d6a55ad867346ec2b437480d7c1beffcaee4aca22a9e8753226c7e",
+      "dimensions_m": [
+        1.6,
+        0.09,
+        0.225
+      ]
+    },
+    "front.double-rail@1": {
+      "name": "double-rail",
+      "kind": "front",
+      "file": "parts/front-double-rail.glb",
+      "sha256": "c610ffdf61651c1626cc34c00f1a873273e02840c1462bb47de83af9fdc4b19d",
+      "dimensions_m": [
+        1.6,
+        0.25,
+        0.225
+      ]
+    },
+    "front.bull-bar@1": {
+      "name": "bull-bar",
+      "kind": "front",
+      "file": "parts/front-bull-bar.glb",
+      "sha256": "808fb9ede796b672f374e150effe711fd135b5cdbc2cfdb0548f68e285e2a47c",
+      "dimensions_m": [
+        1.6,
+        0.49,
+        0.255
+      ]
+    },
+    "front.hoop-guard@1": {
+      "name": "hoop-guard",
+      "kind": "front",
+      "file": "parts/front-hoop-guard.glb",
+      "sha256": "35561ba62ef34444ce39dbb5cb4a49bf9852d5408e5c7ad1d1815adc6a97332e",
+      "dimensions_m": [
+        1.6,
+        0.49,
+        0.255
+      ]
+    },
+    "front.brush-guard@1": {
+      "name": "brush-guard",
+      "kind": "front",
+      "file": "parts/front-brush-guard.glb",
+      "sha256": "1bc951a81a7e1452e19aa743bcd1c0929f635d4caba8d7d057164b908d875208",
+      "dimensions_m": [
+        1.61,
+        0.49,
+        0.255
+      ]
+    },
+    "front.loop-guard@1": {
+      "name": "loop-guard",
+      "kind": "front",
+      "file": "parts/front-loop-guard.glb",
+      "sha256": "b2c420b61b06bd354b3a0aea3299ad53a31269c7887eabd0c21cb16612fa141d",
+      "dimensions_m": [
+        1.61,
+        0.49,
+        0.255
+      ]
+    },
+    "front.chin-spoiler@1": {
+      "name": "chin-spoiler",
+      "kind": "front",
+      "file": "parts/front-chin-spoiler.glb",
+      "sha256": "10f8ed3530ec5940e541344c598d70f8d50f9ae4021951f09e1d6c7361534ebb",
+      "dimensions_m": [
+        1.64,
+        0.1475,
+        0.285
+      ]
+    },
+    "front.splitter@1": {
+      "name": "splitter",
+      "kind": "front",
+      "file": "parts/front-splitter.glb",
+      "sha256": "72c1919ff3b5c80b2795c03b864d7269cd178e96de5ba0890904a9ef6a261771",
+      "dimensions_m": [
+        1.64,
+        0.2569,
+        0.42
+      ]
+    },
+    "front.canard@1": {
+      "name": "canard",
+      "kind": "front",
+      "file": "parts/front-canard.glb",
+      "sha256": "771dd88f8a90afa3653f2a8ada1fc2290efb55225c3ad2b6e6caa1f390615fc9",
+      "dimensions_m": [
+        1.6971,
+        0.25453,
+        0.26571
+      ]
+    },
+    "front.skid-plate@1": {
+      "name": "skid-plate",
+      "kind": "front",
+      "file": "parts/front-skid-plate.glb",
+      "sha256": "de80b647443e488c5055bb6d533503f2989d6ff007fece37329eb26096cdd699",
+      "dimensions_m": [
+        1.64,
+        0.13363,
+        0.25584
+      ]
+    },
+    "lamp.spot-pair@1": {
+      "name": "spot-pair",
+      "kind": "lamp",
+      "file": "parts/lamp-spot-pair.glb",
+      "sha256": "3dadd43e2b7aae64c477908402110764dab5f96d5d3d766defdaaeaa6e475c2e",
+      "dimensions_m": [
+        1.2,
+        0.27,
+        0.155
+      ]
+    },
+    "lamp.spot-trio@1": {
+      "name": "spot-trio",
+      "kind": "lamp",
+      "file": "parts/lamp-spot-trio.glb",
+      "sha256": "89d418370ef7ab3c1a1fe958d0351e17284c2e95bc6f62550bcfb9d0eee9b162",
+      "dimensions_m": [
+        1.2,
+        0.27,
+        0.155
+      ]
+    },
+    "lamp.spot-quad@1": {
+      "name": "spot-quad",
+      "kind": "lamp",
+      "file": "parts/lamp-spot-quad.glb",
+      "sha256": "3ad2958bc60944c40f6c5b919d866c364243281ecfe408980d12862acd476426",
+      "dimensions_m": [
+        1.2,
+        0.27,
+        0.155
+      ]
+    },
+    "lamp.six-spot@1": {
+      "name": "six-spot",
+      "kind": "lamp",
+      "file": "parts/lamp-six-spot.glb",
+      "sha256": "ef8dee3649ed94207dcaf3e4edc12f3461baccb251e531064c26182587d2400d",
+      "dimensions_m": [
+        1.2,
+        0.27,
+        0.155
+      ]
+    },
+    "lamp.square-fogs@1": {
+      "name": "square-fogs",
+      "kind": "lamp",
+      "file": "parts/lamp-square-fogs.glb",
+      "sha256": "a7976eeaa8e48856c1401fc128cce9951cdd68ba271be7a54acd0d9ba32302dd",
+      "dimensions_m": [
+        1.23,
+        0.26,
+        0.1525
+      ]
+    },
+    "lamp.square-trio@1": {
+      "name": "square-trio",
+      "kind": "lamp",
+      "file": "parts/lamp-square-trio.glb",
+      "sha256": "d58513713c0e928f702b02e3e452baa4d33b2c045c4ab153e69be1d8bd1ba395",
+      "dimensions_m": [
+        1.23,
+        0.26,
+        0.1525
+      ]
+    },
+    "lamp.stacked-fogs@1": {
+      "name": "stacked-fogs",
+      "kind": "lamp",
+      "file": "parts/lamp-stacked-fogs.glb",
+      "sha256": "d05cd41b74a3211aa9d7bf7d65544fe7be2de1d05e2c6dcdb11988edb5b7d94e",
+      "dimensions_m": [
+        1.18,
+        0.405,
+        0.1525
+      ]
+    },
+    "lamp.corner-spots@1": {
+      "name": "corner-spots",
+      "kind": "lamp",
+      "file": "parts/lamp-corner-spots.glb",
+      "sha256": "c3309ab940a19a0f4ff954cd0331b1facc4064cd56e277611fa00134db1f0f19",
+      "dimensions_m": [
+        1.15,
+        0.415,
+        0.155
+      ]
+    },
+    "lamp.strip@1": {
+      "name": "strip",
+      "kind": "lamp",
+      "file": "parts/lamp-strip.glb",
+      "sha256": "1b10b0cac3ad99fda0e3c02c0c340739a433a5bbdcaf9f32ea0ac193a04ec46a",
+      "dimensions_m": [
+        1.13,
+        0.2185,
+        0.1525
+      ]
+    },
+    "lamp.split-strip@1": {
+      "name": "split-strip",
+      "kind": "lamp",
+      "file": "parts/lamp-split-strip.glb",
+      "sha256": "d616f1ca318e861f63a10b5c952f64ac12ab7da206b14ade5a1527272ece7d17",
+      "dimensions_m": [
+        1.13,
+        0.2185,
+        0.1525
+      ]
+    },
+    "lamp.twin-strip@1": {
+      "name": "twin-strip",
+      "kind": "lamp",
+      "file": "parts/lamp-twin-strip.glb",
+      "sha256": "a7b15f7c69f01fd9149b2241ba32a210336ed72a23f029362a2017b0a6130152",
+      "dimensions_m": [
+        1.13,
+        0.3235,
+        0.1525
+      ]
+    },
+    "lamp.stepped-strip@1": {
+      "name": "stepped-strip",
+      "kind": "lamp",
+      "file": "parts/lamp-stepped-strip.glb",
+      "sha256": "bca37802e262019b8a887284bb853d9885de2c4cad756e9850f758f005a13b11",
+      "dimensions_m": [
+        1.13,
+        0.2935,
+        0.1525
+      ]
+    },
+    "lamp.cage-pair@1": {
+      "name": "cage-pair",
+      "kind": "lamp",
+      "file": "parts/lamp-cage-pair.glb",
+      "sha256": "afdd667d5b88333e29412bfdc59574cfe12e5be87a6db2d1adfa9ebe3aed401a",
+      "dimensions_m": [
+        1.2,
+        0.27,
+        0.1755
+      ]
+    },
+    "lamp.hooded-pair@1": {
+      "name": "hooded-pair",
+      "kind": "lamp",
+      "file": "parts/lamp-hooded-pair.glb",
+      "sha256": "0e1944b6aaeb749949b61987e8a222816232de332deb22becee03279d87149fe",
+      "dimensions_m": [
+        1.2,
+        0.2735,
+        0.208
+      ]
+    },
+    "lamp.beacon@1": {
+      "name": "beacon",
+      "kind": "lamp",
+      "file": "parts/lamp-beacon.glb",
+      "sha256": "5b97b6b50dcc060cec7eeb36912c1adab259a8a33e653df72738f97cfa343c49",
+      "dimensions_m": [
+        0.28,
+        0.3,
+        0.24
+      ]
+    },
+    "lamp.twin-beacon@1": {
+      "name": "twin-beacon",
+      "kind": "lamp",
+      "file": "parts/lamp-twin-beacon.glb",
+      "sha256": "9e32d91ae8a1ff498a4989c79f8d5ca3b099e1a1c1059eb29a95493193bffef4",
+      "dimensions_m": [
+        1.22,
+        0.3,
+        0.24
+      ]
+    },
+    "wing.ducktail@1": {
+      "name": "ducktail",
+      "kind": "wing",
+      "file": "parts/wing-ducktail.glb",
+      "sha256": "a4abbce24d19310fc87189e51a736bcfeaf35ca009b74ac2379e7ee96fde077b",
+      "dimensions_m": [
+        1.4,
+        0.07,
+        0.31
+      ]
+    },
+    "wing.stepped-tail@1": {
+      "name": "stepped-tail",
+      "kind": "wing",
+      "file": "parts/wing-stepped-tail.glb",
+      "sha256": "ca88c8e5418c28204f9e097fc0de17b9049c866037ba6d4c8252b0a511f9cc94",
+      "dimensions_m": [
+        1.4,
+        0.132,
+        0.31
+      ]
+    },
+    "wing.lip@1": {
+      "name": "lip",
+      "kind": "wing",
+      "file": "parts/wing-lip.glb",
+      "sha256": "af0a36887788ab9da4e04c9ed089bfc411115f68b5544646841a8bc04c3c4e59",
+      "dimensions_m": [
+        1.4,
+        0.116,
+        0.31
+      ]
+    },
+    "wing.gurney@1": {
+      "name": "gurney",
+      "kind": "wing",
+      "file": "parts/wing-gurney.glb",
+      "sha256": "163bfc2de481b6868b01bd70e730ac9451028e1cd821c1eb95d58b38190ed3d3",
+      "dimensions_m": [
+        1.46,
+        0.168,
+        0.31
+      ]
+    },
+    "wing.club-wing@1": {
+      "name": "club-wing",
+      "kind": "wing",
+      "file": "parts/wing-club-wing.glb",
+      "sha256": "a2e4c5d13f35708a3ec016fe4ee5be650ceb414cc74f281c879e14c9b4d3b2bd",
+      "dimensions_m": [
+        1.62,
+        0.29187,
+        0.32
+      ]
+    },
+    "wing.swan-neck@1": {
+      "name": "swan-neck",
+      "kind": "wing",
+      "file": "parts/wing-swan-neck.glb",
+      "sha256": "55e9f384224a3be422a0659cd45de2d3880f84860cc55ed017584a43b3c1ec4d",
+      "dimensions_m": [
+        1.62,
+        0.30364,
+        0.32615
+      ]
+    },
+    "wing.twin-plane@1": {
+      "name": "twin-plane",
+      "kind": "wing",
+      "file": "parts/wing-twin-plane.glb",
+      "sha256": "d854b17e3d5736e12d603fcc81dee8ea40959412c83da14093b17c5890a6ff61",
+      "dimensions_m": [
+        1.625,
+        0.38371,
+        0.37
+      ]
+    },
+    "wing.endplate@1": {
+      "name": "endplate",
+      "kind": "wing",
+      "file": "parts/wing-endplate.glb",
+      "sha256": "e4b5994f605231d16fdfdcb8fedfb19c92d7378c567f965e7b5471776d454458",
+      "dimensions_m": [
+        1.625,
+        0.31487,
+        0.37
+      ]
+    },
+    "wing.pedestal@1": {
+      "name": "pedestal",
+      "kind": "wing",
+      "file": "parts/wing-pedestal.glb",
+      "sha256": "a6a0788639520bd5e909a72e9efd784be0bc8fb436bc45cd8b22897dc6ea2a95",
+      "dimensions_m": [
+        1.62,
+        0.29721,
+        0.32
+      ]
+    },
+    "wing.bridge-wing@1": {
+      "name": "bridge-wing",
+      "kind": "wing",
+      "file": "parts/wing-bridge-wing.glb",
+      "sha256": "20a8dbe9ca03ca1b1810aafae13c1aefd6b51a2092d3a6299f1db376792fdb1b",
+      "dimensions_m": [
+        1.62,
+        0.29187,
+        0.32
+      ]
+    },
+    "wing.center-fin@1": {
+      "name": "center-fin",
+      "kind": "wing",
+      "file": "parts/wing-center-fin.glb",
+      "sha256": "e9dfc0b44d58248b380c5d8b4ba61dc50346d19108560b9e72db85e52c4be4cd",
+      "dimensions_m": [
+        1.62,
+        0.49487,
+        0.32
+      ]
+    },
+    "wing.triple-fin@1": {
+      "name": "triple-fin",
+      "kind": "wing",
+      "file": "parts/wing-triple-fin.glb",
+      "sha256": "7b868dedbd25852d09448a2809790dae1d3a30916d3b83308a86b6870829be60",
+      "dimensions_m": [
+        1.62,
+        0.49487,
+        0.32
+      ]
+    },
+    "wing.swept-wing@1": {
+      "name": "swept-wing",
+      "kind": "wing",
+      "file": "parts/wing-swept-wing.glb",
+      "sha256": "d260fd2e458dd053be3c19a6ed7a54c2e90a7ca0e9959fc7cb3f76651bb83909",
+      "dimensions_m": [
+        1.6832,
+        0.26058,
+        0.50917
+      ]
+    },
+    "wing.gull-wing@1": {
+      "name": "gull-wing",
+      "kind": "wing",
+      "file": "parts/wing-gull-wing.glb",
+      "sha256": "c79c4b6cb883abf015336061936f6e2e4ca3df941d534f41994c8be4df847ade",
+      "dimensions_m": [
+        1.64175,
+        0.31884,
+        0.27313
+      ]
+    },
+    "wing.v-tail@1": {
+      "name": "v-tail",
+      "kind": "wing",
+      "file": "parts/wing-v-tail.glb",
+      "sha256": "9cd9e01e7b8b5a94d88c3001bd1777fa6c56431400de6f18bf9410a6a78f052e",
+      "dimensions_m": [
+        1.6015,
+        0.56132,
+        0.27313
+      ]
+    },
+    "wing.split-wing@1": {
+      "name": "split-wing",
+      "kind": "wing",
+      "file": "parts/wing-split-wing.glb",
+      "sha256": "41229edac92d2cfbc94b1945757ddebead516338e450a7f4aab0103e6d3394d3",
+      "dimensions_m": [
+        1.65,
+        0.26058,
+        0.27313
+      ]
+    },
+    "cargo.oak-crate@1": {
+      "name": "oak-crate",
+      "kind": "cargo",
+      "file": "parts/cargo-oak-crate.glb",
+      "sha256": "9d388eb44e5adfbd4c6691bb64d79ce56b8b5f22a4b73f255bcbd64b589f0690",
+      "dimensions_m": [
+        0.98,
+        0.4595,
+        0.63
+      ]
+    },
+    "cargo.slatted-crate@1": {
+      "name": "slatted-crate",
+      "kind": "cargo",
+      "file": "parts/cargo-slatted-crate.glb",
+      "sha256": "a058a04a374259d0a946b60036e4d2d37d4153bac35a86493b1a3a30b3cff338",
+      "dimensions_m": [
+        0.98,
+        0.5295,
+        0.63
+      ]
+    },
+    "cargo.tool-chest@1": {
+      "name": "tool-chest",
+      "kind": "cargo",
+      "file": "parts/cargo-tool-chest.glb",
+      "sha256": "6c71a86bc9d19da38fbcc9e352005d41ceb4a550b36d260c76e1723adcc0f509",
+      "dimensions_m": [
+        0.98,
+        0.3695,
+        0.63
+      ]
+    },
+    "cargo.drawer-chest@1": {
+      "name": "drawer-chest",
+      "kind": "cargo",
+      "file": "parts/cargo-drawer-chest.glb",
+      "sha256": "d365709732488a6e2b414e34d89fa4a4af21435c77c6995aff32937bbfed043a",
+      "dimensions_m": [
+        0.98,
+        0.5395,
+        0.63
+      ]
+    },
+    "cargo.steamer-trunk@1": {
+      "name": "steamer-trunk",
+      "kind": "cargo",
+      "file": "parts/cargo-steamer-trunk.glb",
+      "sha256": "80b2805fda53e5400f79791a5b17149be27eb5a2eb1263c11d8b25ec8c5fb90e",
+      "dimensions_m": [
+        0.98,
+        0.4795,
+        0.63
+      ]
+    },
+    "cargo.travel-case@1": {
+      "name": "travel-case",
+      "kind": "cargo",
+      "file": "parts/cargo-travel-case.glb",
+      "sha256": "ca695394cb7c87ca65c7a8acc44f50daa3808fa2a840306cbf957af8328b72a8",
+      "dimensions_m": [
+        0.98,
+        0.2995,
+        0.63
+      ]
+    },
+    "cargo.canvas-roll@1": {
+      "name": "canvas-roll",
+      "kind": "cargo",
+      "file": "parts/cargo-canvas-roll.glb",
+      "sha256": "5d5e3b9ca6c9a995fc63cff5db27cf33e3145bda28d5ea2b4041148d6df62644",
+      "dimensions_m": [
+        0.98,
+        0.5219,
+        0.7
+      ]
+    },
+    "cargo.twin-roll@1": {
+      "name": "twin-roll",
+      "kind": "cargo",
+      "file": "parts/cargo-twin-roll.glb",
+      "sha256": "1867e58552b54057706a64caba429ce12cd6df7fa6970f22e895712c52afdd89",
+      "dimensions_m": [
+        0.98,
+        0.32905,
+        0.7
+      ]
+    },
+    "cargo.bedroll-stack@1": {
+      "name": "bedroll-stack",
+      "kind": "cargo",
+      "file": "parts/cargo-bedroll-stack.glb",
+      "sha256": "70f826dd56375aa290839dcfcba63e97c0e72733da7bc0dc810d265a58de04a7",
+      "dimensions_m": [
+        0.98,
+        0.55855,
+        0.7
+      ]
+    },
+    "cargo.drum@1": {
+      "name": "drum",
+      "kind": "cargo",
+      "file": "parts/cargo-drum.glb",
+      "sha256": "c5308a0cddc73cc667458454e16dd42fa19d11701a055fe0d8a1c72ee056b76e",
+      "dimensions_m": [
+        0.98,
+        0.48,
+        0.63
+      ]
+    },
+    "cargo.twin-drums@1": {
+      "name": "twin-drums",
+      "kind": "cargo",
+      "file": "parts/cargo-twin-drums.glb",
+      "sha256": "edeee3963e3de7c94ee977008ff94ec7dbf7acda6de25f6cd30028b080ed1b58",
+      "dimensions_m": [
+        0.98,
+        0.48,
+        0.63
+      ]
+    },
+    "cargo.hose-reel@1": {
+      "name": "hose-reel",
+      "kind": "cargo",
+      "file": "parts/cargo-hose-reel.glb",
+      "sha256": "c909fefeabfd77f5a625c367f119259c7658db60911f1ae196b7a5bdedb0c1ed",
+      "dimensions_m": [
+        0.98,
+        0.5888,
+        0.63
+      ]
+    },
+    "cargo.ladder@1": {
+      "name": "ladder",
+      "kind": "cargo",
+      "file": "parts/cargo-ladder.glb",
+      "sha256": "22de5bd0070441aa1c04e1f5acddba238e71a844feecf3c832066b484cb38da9",
+      "dimensions_m": [
+        0.98,
+        0.128,
+        1.25
+      ]
+    },
+    "cargo.extension-ladder@1": {
+      "name": "extension-ladder",
+      "kind": "cargo",
+      "file": "parts/cargo-extension-ladder.glb",
+      "sha256": "8a1a1f036059e23d04d5a4a5e20b2286d603e9337c04a8064d0d2a3bc7791b84",
+      "dimensions_m": [
+        0.98,
+        0.1825,
+        1.355
+      ]
+    },
+    "cargo.ski-pair@1": {
+      "name": "ski-pair",
+      "kind": "cargo",
+      "file": "parts/cargo-ski-pair.glb",
+      "sha256": "f48f4364527a32e3a4b6d08a506184f206f4fb592a7c134c687b6d8bf0bd3a6c",
+      "dimensions_m": [
+        0.98,
+        0.128,
+        1.25
+      ]
+    },
+    "cargo.board-stack@1": {
+      "name": "board-stack",
+      "kind": "cargo",
+      "file": "parts/cargo-board-stack.glb",
+      "sha256": "0fa5f230d8c7574eec31aab61b0be5ad576c578ac235c485ba9474c3096a7dc0",
+      "dimensions_m": [
+        0.98,
+        0.191,
+        1.255
+      ]
+    },
+    "cargo.pallet@1": {
+      "name": "pallet",
+      "kind": "cargo",
+      "file": "parts/cargo-pallet.glb",
+      "sha256": "3ad568f1fd3d4e1318fdf8baa271f9efb88e48add46100e1041a9d114483d161",
+      "dimensions_m": [
+        0.98,
+        0.1175,
+        0.76
+      ]
+    },
+    "cargo.double-pallet@1": {
+      "name": "double-pallet",
+      "kind": "cargo",
+      "file": "parts/cargo-double-pallet.glb",
+      "sha256": "4df5f8d71ecdcd87f3afb2e7a4e92a98126eb9a07f367cdce54f337038cf57e2",
+      "dimensions_m": [
+        0.98,
+        0.2375,
+        0.76
+      ]
+    },
+    "cargo.open-basket@1": {
+      "name": "open-basket",
+      "kind": "cargo",
+      "file": "parts/cargo-open-basket.glb",
+      "sha256": "968176b808255624e4d35fa7e37373598f41fa3b3f4bdb2088a1883286991c15",
+      "dimensions_m": [
+        0.98,
+        0.3075,
+        0.775
+      ]
+    },
+    "cargo.mesh-basket@1": {
+      "name": "mesh-basket",
+      "kind": "cargo",
+      "file": "parts/cargo-mesh-basket.glb",
+      "sha256": "af9b13dc36fec0f4801c9209381bd9e8ceb488827696a4ef7701eb9362ea2391",
+      "dimensions_m": [
+        0.98,
+        0.3075,
+        0.775
+      ]
+    },
+    "cargo.expedition-basket@1": {
+      "name": "expedition-basket",
+      "kind": "cargo",
+      "file": "parts/cargo-expedition-basket.glb",
+      "sha256": "5b862cfe034a5b9b6efda96d2d2c8c2d05223670d4707bfafad9efdc409e81ef",
+      "dimensions_m": [
+        0.98,
+        0.3075,
+        0.775
+      ]
+    },
+    "cargo.pipe-carrier@1": {
+      "name": "pipe-carrier",
+      "kind": "cargo",
+      "file": "parts/cargo-pipe-carrier.glb",
+      "sha256": "37928c4825c7b0882d5dbfb74730e8b8b6318b26b0325bad7e72f7ddb2835aec",
+      "dimensions_m": [
+        0.98,
+        0.209,
+        1.24
+      ]
+    },
+    "cargo.timber-bundle@1": {
+      "name": "timber-bundle",
+      "kind": "cargo",
+      "file": "parts/cargo-timber-bundle.glb",
+      "sha256": "dcf1d9ed06f302e6e2efb273e0b99ab821e37ba088eb5fd1cbf0d0142eecbf35",
+      "dimensions_m": [
+        0.98,
+        0.355,
+        1.22
+      ]
+    },
+    "cargo.jerry-pair@1": {
+      "name": "jerry-pair",
+      "kind": "cargo",
+      "file": "parts/cargo-jerry-pair.glb",
+      "sha256": "d83073cae6ab5fb0cc93f3660b9971d45d43342ace2b0c345d215452b7c68873",
+      "dimensions_m": [
+        0.98,
+        0.5405,
+        0.63
+      ]
+    },
+    "cargo.cooler@1": {
+      "name": "cooler",
+      "kind": "cargo",
+      "file": "parts/cargo-cooler.glb",
+      "sha256": "cb0d695ee93dfb8d49dc37c5340d7f50b8e88ac267938d827765b53ecdf75d67",
+      "dimensions_m": [
+        0.98,
+        0.445,
+        0.63
+      ]
+    },
+    "cargo.picnic-hamper@1": {
+      "name": "picnic-hamper",
+      "kind": "cargo",
+      "file": "parts/cargo-picnic-hamper.glb",
+      "sha256": "bf5cd349575d2aa36cbebb25a27f1cb85ac8ad992363266cc04280c6514b7459",
+      "dimensions_m": [
+        0.98,
+        0.4395,
+        0.63
+      ]
+    },
+    "cargo.survey-tripod@1": {
+      "name": "survey-tripod",
+      "kind": "cargo",
+      "file": "parts/cargo-survey-tripod.glb",
+      "sha256": "cf37a8ccb2af63a27f8c2c3cb7359cfb7632968e1cb6631f2618b150807d8ee6",
+      "dimensions_m": [
+        0.98,
+        0.69,
+        0.63
+      ]
+    },
+    "cargo.spare-wheel@1": {
+      "name": "spare-wheel",
+      "kind": "cargo",
+      "file": "parts/cargo-spare-wheel.glb",
+      "sha256": "5178c4cf280e9ef12092b23dcb6650e5aaf963ceac27eb0daa4383959c0af4b5",
+      "dimensions_m": [
+        0.98,
+        0.264,
+        0.68
+      ]
+    },
+    "body.town-three@1": {
+      "name": "town-three",
+      "kind": "body",
+      "file": "parts/body-town-three.glb",
+      "sha256": "8f916b9a56a09fbdaff158a0b01b4d79cf89af342c8bd692f0b64cabde41e658",
+      "dimensions_m": [
+        1.74,
+        1.095,
+        2.96
+      ]
+    },
+    "body.parcel-mini@1": {
+      "name": "parcel-mini",
+      "kind": "body",
+      "file": "parts/body-parcel-mini.glb",
+      "sha256": "329e01d7b15aa7662c103da206c144590687c1523b8e03d085ec359e0d4277f1",
+      "dimensions_m": [
+        1.74,
+        1.355,
+        2.868
+      ]
+    },
+    "body.city-coupe@1": {
+      "name": "city-coupe",
+      "kind": "body",
+      "file": "parts/body-city-coupe.glb",
+      "sha256": "4607a39888ed669a44f2b789581f9dbf062b81e423c6251d3ccf4ead95a31474",
+      "dimensions_m": [
+        1.74,
+        0.935,
+        3.12
+      ]
+    },
+    "body.touring-estate@1": {
+      "name": "touring-estate",
+      "kind": "body",
+      "file": "parts/body-touring-estate.glb",
+      "sha256": "ece77ed3037ae2e6f5c5bbb9145999f8feb87ef1cafff698bbe14c6fe716ced3",
+      "dimensions_m": [
+        1.74,
+        1.125,
+        3.7025
+      ]
+    },
+    "body.club-saloon@1": {
+      "name": "club-saloon",
+      "kind": "body",
+      "file": "parts/body-club-saloon.glb",
+      "sha256": "5f1b0d5a0bb88f02639727f775d549180954d35edff2e808015c4ad0e4a25940",
+      "dimensions_m": [
+        1.74,
+        1.045,
+        3.74
+      ]
+    },
+    "body.longroof@1": {
+      "name": "longroof",
+      "kind": "body",
+      "file": "parts/body-longroof.glb",
+      "sha256": "7b885f0d2f82ccae45b869de3c1390f47ba0afce72b85ea2c9b819ec11ba1e78",
+      "dimensions_m": [
+        1.74,
+        1.065,
+        4.0425
+      ]
+    },
+    "body.coast-gt@1": {
+      "name": "coast-gt",
+      "kind": "body",
+      "file": "parts/body-coast-gt.glb",
+      "sha256": "5b4e6902ac6ccc7768f7bd8f865ab7e82decccda40bf7ab055e0f897de90ed1a",
+      "dimensions_m": [
+        1.74,
+        0.895,
+        3.64
+      ]
+    },
+    "body.panel-van@1": {
+      "name": "panel-van",
+      "kind": "body",
+      "file": "parts/body-panel-van.glb",
+      "sha256": "c41411b093a91061d69db9d21b85f610a4f100efb47f96671276c8a014b8962a",
+      "dimensions_m": [
+        1.74,
+        1.575,
+        3.8425
+      ]
+    },
+    "body.trail-pickup@1": {
+      "name": "trail-pickup",
+      "kind": "body",
+      "file": "parts/body-trail-pickup.glb",
+      "sha256": "a1e139a1fc755ae183ac0f827e30228b45c0b26e4f0210d0cc5cef94d590cf0c",
+      "dimensions_m": [
+        1.74,
+        1.225,
+        3.94
+      ]
+    },
+    "body.paddock-sprint@1": {
+      "name": "paddock-sprint",
+      "kind": "body",
+      "file": "parts/body-paddock-sprint.glb",
+      "sha256": "525460ac901ca426cd01edd55f293b6ab1400c94fdcb7ad7959ca7499ebb16eb",
+      "dimensions_m": [
+        1.08,
+        0.735,
+        3.34
+      ]
+    },
+    "body.endurance-gt@1": {
+      "name": "endurance-gt",
+      "kind": "body",
+      "file": "parts/body-endurance-gt.glb",
+      "sha256": "d8393dd62851d964ab929cdf70b3389c43e1beecdb1aa5f6d4f4c85f4f4faa8e",
+      "dimensions_m": [
+        1.98,
+        0.8525,
+        3.88
+      ]
+    },
+    "body.barchetta@1": {
+      "name": "barchetta",
+      "kind": "body",
+      "file": "parts/body-barchetta.glb",
+      "sha256": "258e37891f4c6b20f786175b359cf261f6839aaba4591d264f9f906ef1b3ab63",
+      "dimensions_m": [
+        1.98,
+        0.735,
+        3.62
+      ]
+    }
+  }
+}

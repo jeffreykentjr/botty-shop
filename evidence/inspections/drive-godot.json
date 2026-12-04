@@ -1,0 +1,10 @@
+{
+  "capture_sha256": "e1a32e90c17513ece779f9ba3ab3707853c9d2630e0e0861483538f53eb2e49b",
+  "distance_m": 1.36573135852814,
+  "edition": "rally-v2",
+  "glb_sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
+  "godot": "4.7.2-stable (official)",
+  "local_paint_materials": 1,
+  "spin_rad": -3.90308407550407,
+  "wheel_count": 4
+}

@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 142444,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "police.glb": "a617b880594f56239b7ac4cf6fd4d74ebdae3ba6c5d842e77c76a5906eff352a"
+      },
+      "part_bindings": {
+        "police.body@1": "ce53fc8a92611c385b563a37876c91b13c12009f98996d015c2dcdcb380b930a",
+        "police.wheel-back-left@1": "3751dd31e85d03cc52af4389d4d58753501d6fc734ad4995af64cd289108d838",
+        "police.wheel-back-right@1": "57b7f861e1c242b785982a1cec5689ca95e0a9d9b95c6cf24a0e857e4f5ed975",
+        "police.wheel-front-left@1": "cb18ec1c0e82d9c1095107ca1831941c242120355f46c8d347fde6ebdcb8b321",
+        "police.wheel-front-right@1": "c437d2f9b9b6217322ad8957ac254774e1844d9d8ac5b9b27953eed19eb0c637"
+      },
+      "sha256": "097d4f78df9953580042889eb74fe429763822c568fb7869715886365073bbdd",
+      "signatures": {
+        "export": "097d4f78df9953580042889eb74fe429763822c568fb7869715886365073bbdd",
+        "mount:Body": "12f4ec616754b63e299d9933b99e13f95f35ea4f0ff317124268a72c6f867b13",
+        "mount:WheelFL": "3c53e369e059876baefd978c8c3783ddb9dc45515a3154ebe50b3b322b2402a3",
+        "mount:WheelFR": "7cf7fd64ffa47a2756d538d9d122c632dd01c5ee5190e49e616799b7821b1fdd",
+        "mount:WheelRL": "116de0f749f32889ee9e5b260d6a38e9476d2fc977690a409caa2ac9d7f67e44",
+        "mount:WheelRR": "5635968e2bacc64813e0a52e66e7480511bcc37efe7d28b339ef9664f450b71b",
+        "part:Body": "ca3d5292b953def9142e1e5ca9a3f538e16bb405df0c39af0b95cebef8d6f8ad",
+        "part:WheelFL": "05e41b49aa1e4ca83966dae7fba2707e7f3dfd1e67455362cb35cd46341fdbbd",
+        "part:WheelFR": "df1f50f3c5fa88caaceba758eeca4f4e2a196621fb5a5006ac796ca0d3e63356",
+        "part:WheelRL": "05e41b49aa1e4ca83966dae7fba2707e7f3dfd1e67455362cb35cd46341fdbbd",
+        "part:WheelRR": "df1f50f3c5fa88caaceba758eeca4f4e2a196621fb5a5006ac796ca0d3e63356"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "police.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "police.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "police.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "police.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "police.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "police.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "police.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "police.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "police.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "police.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "police",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "e26ab0a4a50e1dce4089d556c99ef88d3cf3485b1e77f7390db784054e6e2387",
+  "dispositions": [],
+  "edition": "police",
+  "glb": ".botty-shop/exports/police.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339664100,
+  "receipt_id": "4de8fdf27f8fa6b39427459da340e56c9bdaf65ff83bebc4ae7730c59ee2af60",
+  "review_order": [
+    "f8608bf7f04231ee32eb930e41a0e92c55f38e72343dd83aa4a3f0b4c2960542"
+  ],
+  "sha256": "097d4f78df9953580042889eb74fe429763822c568fb7869715886365073bbdd"
+}

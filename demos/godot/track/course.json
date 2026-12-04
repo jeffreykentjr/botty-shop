@@ -1,0 +1,249 @@
+[
+  {
+    "id": "cone-1",
+    "kind": "cone",
+    "position": [
+      -2,
+      0.42,
+      17
+    ],
+    "size": [
+      0.64,
+      0.84,
+      0.64
+    ]
+  },
+  {
+    "id": "cone-2",
+    "kind": "cone",
+    "position": [
+      2,
+      0.42,
+      10
+    ],
+    "size": [
+      0.64,
+      0.84,
+      0.64
+    ]
+  },
+  {
+    "id": "cone-3",
+    "kind": "cone",
+    "position": [
+      -2,
+      0.42,
+      3
+    ],
+    "size": [
+      0.64,
+      0.84,
+      0.64
+    ]
+  },
+  {
+    "id": "cone-4",
+    "kind": "cone",
+    "position": [
+      2,
+      0.42,
+      -4
+    ],
+    "size": [
+      0.64,
+      0.84,
+      0.64
+    ]
+  },
+  {
+    "id": "cone-5",
+    "kind": "cone",
+    "position": [
+      -2,
+      0.42,
+      -11
+    ],
+    "size": [
+      0.64,
+      0.84,
+      0.64
+    ]
+  },
+  {
+    "id": "cone-6",
+    "kind": "cone",
+    "position": [
+      2,
+      0.42,
+      -18
+    ],
+    "size": [
+      0.64,
+      0.84,
+      0.64
+    ]
+  },
+  {
+    "id": "building-1",
+    "kind": "building",
+    "position": [
+      26,
+      1.0,
+      36
+    ],
+    "size": [
+      4,
+      2,
+      5
+    ]
+  },
+  {
+    "id": "building-2",
+    "kind": "building",
+    "position": [
+      32,
+      1.5,
+      26
+    ],
+    "size": [
+      4,
+      3,
+      5
+    ]
+  },
+  {
+    "id": "building-3",
+    "kind": "building",
+    "position": [
+      26,
+      2.0,
+      16
+    ],
+    "size": [
+      4,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "building-4",
+    "kind": "building",
+    "position": [
+      32,
+      1.0,
+      6
+    ],
+    "size": [
+      4,
+      2,
+      5
+    ]
+  },
+  {
+    "id": "building-5",
+    "kind": "building",
+    "position": [
+      26,
+      1.5,
+      -4
+    ],
+    "size": [
+      4,
+      3,
+      5
+    ]
+  },
+  {
+    "id": "building-6",
+    "kind": "building",
+    "position": [
+      32,
+      2.0,
+      -14
+    ],
+    "size": [
+      4,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "building-7",
+    "kind": "building",
+    "position": [
+      26,
+      1.0,
+      -24
+    ],
+    "size": [
+      4,
+      2,
+      5
+    ]
+  },
+  {
+    "id": "building-8",
+    "kind": "building",
+    "position": [
+      32,
+      1.5,
+      -34
+    ],
+    "size": [
+      4,
+      3,
+      5
+    ]
+  },
+  {
+    "id": "barrier",
+    "kind": "barrier",
+    "position": [
+      0,
+      0.5,
+      -40
+    ],
+    "size": [
+      16,
+      1,
+      0.12
+    ]
+  },
+  {
+    "id": "parked",
+    "kind": "car",
+    "position": [
+      10,
+      0,
+      16
+    ]
+  },
+  {
+    "id": "gate-left",
+    "kind": "barrier",
+    "position": [
+      15.875,
+      0.45,
+      26
+    ],
+    "size": [
+      1,
+      0.9,
+      0.32
+    ]
+  },
+  {
+    "id": "gate-right",
+    "kind": "barrier",
+    "position": [
+      18.125,
+      0.45,
+      26
+    ],
+    "size": [
+      1,
+      0.9,
+      0.32
+    ]
+  }
+]

@@ -1,0 +1,496 @@
+{
+  "bom": {
+    "assemblies": {
+      "Equipment": "equipment.endurance-gt@1",
+      "WheelFL": "wheel.endurance-gt-fl@1",
+      "WheelFR": "wheel.endurance-gt-fr@1",
+      "WheelRL": "wheel.endurance-gt-rl@1",
+      "WheelRR": "wheel.endurance-gt-rr@1"
+    },
+    "file": {
+      "bytes": 171168,
+      "dependencies": {
+        "parts/axle-de-dion.glb": "e595968b58153cd35a558b8b7a0597133be12df804b829642c24fa01bb765727",
+        "parts/body-endurance-gt.glb": "d8393dd62851d964ab929cdf70b3389c43e1beecdb1aa5f6d4f4c85f4f4faa8e",
+        "parts/cargo-twin-drums.glb": "edeee3963e3de7c94ee977008ff94ec7dbf7acda6de25f6cd30028b080ed1b58",
+        "parts/front-towel-rail.glb": "5ada886881d6a55ad867346ec2b437480d7c1beffcaee4aca22a9e8753226c7e",
+        "parts/lamp-twin-strip.glb": "a7b15f7c69f01fd9149b2241ba32a210336ed72a23f029362a2017b0a6130152",
+        "parts/rim-sunburst.glb": "25f136560dae4cb467ef93f99dfafc5d8cd61ffc1c7c2a2a1790f1258aa1b8a2",
+        "parts/tire-paddle.glb": "03f8fd8251c24c5e6fd6ab35d6de99f8e62e8ea057f1046b20ba2fbbe42da2b5",
+        "parts/wing-center-fin.glb": "e9dfc0b44d58248b380c5d8b4ba61dc50346d19108560b9e72db85e52c4be4cd"
+      },
+      "part_bindings": {
+        "axle.de-dion@1": "fd8379e426bffddd893bcc878e2a0e25aac8f82705b24860ab2277a87f33b9cb",
+        "body.endurance-gt@1": "4a3d51911b56349f49c437616c4f3bee3d31f0f926bbbf4b990bcec49c7843f1",
+        "cargo.twin-drums@1": "3f08d891be95bc0c2d2d03feca9ed7ced9db68acacd5d6599bff0433f68a7682",
+        "front.towel-rail@1": "82948390537edf409e624e0b450dcfe4335943155b85bd570d0b78af81b41b6d",
+        "lamp.twin-strip@1": "5aa79b3d0d8e856f6bbea2b57bbcd843d842004a568867b59dd4cd52302b548d",
+        "rim.sunburst@1": "e4dc4745f0a6d3b0ab128dc2f83819f2f2a896cc1fa6cc48bd369d6b90a43489",
+        "tire.paddle@1": "4fbcf6f0de7572926e2013d53dd439221794ab3e2200ed452cde46bc6cf23665",
+        "wing.center-fin@1": "f342f5c20c67c1caa5db2a231bf746613b7a76b5a5ef3722c775b4607debca9a"
+      },
+      "sha256": "76388f1889dd6a20b337121d0f00af052cbf584825318cb357bd44abdf94357e",
+      "signatures": {
+        "export": "76388f1889dd6a20b337121d0f00af052cbf584825318cb357bd44abdf94357e",
+        "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+        "mount:Equipment__Cargo": "ca50312f46551b4183e82493beb3a1dbcaae20b12d9295d49e7348c98c7dfcb9",
+        "mount:Equipment__Front": "827389a9978dea53871f317dd470c109946125b53567da391d840d348aea5d6e",
+        "mount:Equipment__FrontAxle": "77620194a83c61806b18549edea55eb1a2c64012dd90c3b4af1cc66cd115cbf4",
+        "mount:Equipment__Lamp": "228cdf73ac91e4463de0d532d470f76d34108a78e6a0f25a9339b1c59a6173e2",
+        "mount:Equipment__RearAxle": "2369bfcff1cb68064871c4f7d30934fc3fc0a78ee7956d384566725696e312eb",
+        "mount:Equipment__Wing": "0018ecc1a95a5d175ccb40337e9c46adb67ac35804d730554e99fdcd0b16b710",
+        "mount:WheelFL__Rim": "1f21cff6fdb992fe499c377ccffef66a6b226d285df0bad66c46e7ac7af36877",
+        "mount:WheelFL__Tire": "1f21cff6fdb992fe499c377ccffef66a6b226d285df0bad66c46e7ac7af36877",
+        "mount:WheelFR__Rim": "342137efe0e475d722e555bcac4c9c9a6ec8a020a3d88747fdd7ef338b68a901",
+        "mount:WheelFR__Tire": "342137efe0e475d722e555bcac4c9c9a6ec8a020a3d88747fdd7ef338b68a901",
+        "mount:WheelRL__Rim": "0519b355576eb7663d3e8fff32a4660a61dd4dfe7e10acaf71c51585d907dc33",
+        "mount:WheelRL__Tire": "0519b355576eb7663d3e8fff32a4660a61dd4dfe7e10acaf71c51585d907dc33",
+        "mount:WheelRR__Rim": "a4457f12fe5e1e079fb40dcca9d58e0f31154d513d1749e99d97de94a4b56707",
+        "mount:WheelRR__Tire": "a4457f12fe5e1e079fb40dcca9d58e0f31154d513d1749e99d97de94a4b56707",
+        "part:Body": "fcb93d18b2a07a4e6def46803ab0f373b7ef1a07ac282866430cf23273b29469",
+        "part:Equipment__Cargo": "eec7c89791f183d29fdf58389d490cd6d02e284da3f5727d421bcdb76f79d55b",
+        "part:Equipment__Front": "d6b806ab0d1dc51f129a6914c82278e7bcf32ab1ab3aa9cb350475f8d69a767d",
+        "part:Equipment__FrontAxle": "5d67bd474c1557c21ceb84e2fd76f9fdd05caebd7a5435ed5391d0804b94e59c",
+        "part:Equipment__Lamp": "bbc7c06f4f78056eb830e937ad2fdb0197910d6f4562ffe37fab254fa7f572ed",
+        "part:Equipment__RearAxle": "5d67bd474c1557c21ceb84e2fd76f9fdd05caebd7a5435ed5391d0804b94e59c",
+        "part:Equipment__Wing": "4f9677e8f7b8935c02ca64c806481c15d40786b13a1f0c6a23f867a019264702",
+        "part:WheelFL__Rim": "16d5a46ab0c0bc7f7a05b1913e7d14ff1aa3960e615adad2242ef8d32815b47e",
+        "part:WheelFL__Tire": "eb1b826066ed3b2c83319c5b551d83d8037ee41dc79ba7e6df0b92d659820401",
+        "part:WheelFR__Rim": "16d5a46ab0c0bc7f7a05b1913e7d14ff1aa3960e615adad2242ef8d32815b47e",
+        "part:WheelFR__Tire": "eb1b826066ed3b2c83319c5b551d83d8037ee41dc79ba7e6df0b92d659820401",
+        "part:WheelRL__Rim": "16d5a46ab0c0bc7f7a05b1913e7d14ff1aa3960e615adad2242ef8d32815b47e",
+        "part:WheelRL__Tire": "eb1b826066ed3b2c83319c5b551d83d8037ee41dc79ba7e6df0b92d659820401",
+        "part:WheelRR__Rim": "16d5a46ab0c0bc7f7a05b1913e7d14ff1aa3960e615adad2242ef8d32815b47e",
+        "part:WheelRR__Tire": "eb1b826066ed3b2c83319c5b551d83d8037ee41dc79ba7e6df0b92d659820401"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "rules": {},
+    "schema_version": 2,
+    "slots": {
+      "Body": {
+        "id": "body.endurance-gt@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "body",
+          "source": {
+            "file": "parts/body-endurance-gt.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Cargo": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.776,
+              1.01
+            ]
+          }
+        ],
+        "id": "cargo.twin-drums@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "cargo",
+          "source": {
+            "file": "parts/cargo-twin-drums.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Front": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.61,
+              -1.94
+            ]
+          }
+        ],
+        "id": "front.towel-rail@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "front",
+          "source": {
+            "file": "parts/front-towel-rail.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__FrontAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              -1.3
+            ]
+          }
+        ],
+        "id": "axle.de-dion@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-de-dion.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Lamp": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              -1.65
+            ]
+          }
+        ],
+        "id": "lamp.twin-strip@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "lamp",
+          "source": {
+            "file": "parts/lamp-twin-strip.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__RearAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              1.3
+            ]
+          }
+        ],
+        "id": "axle.de-dion@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-de-dion.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Wing": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              1.7
+            ]
+          }
+        ],
+        "id": "wing.center-fin@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "wing",
+          "source": {
+            "file": "parts/wing-center-fin.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.3
+            ]
+          }
+        ],
+        "id": "rim.sunburst@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-sunburst.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.3
+            ]
+          }
+        ],
+        "id": "tire.paddle@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-paddle.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.3
+            ]
+          }
+        ],
+        "id": "rim.sunburst@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-sunburst.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.3
+            ]
+          }
+        ],
+        "id": "tire.paddle@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-paddle.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.3
+            ]
+          }
+        ],
+        "id": "rim.sunburst@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-sunburst.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.3
+            ]
+          }
+        ],
+        "id": "tire.paddle@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-paddle.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.3
+            ]
+          }
+        ],
+        "id": "rim.sunburst@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-sunburst.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.3
+            ]
+          }
+        ],
+        "id": "tire.paddle@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-paddle.glb",
+            "type": "whole"
+          }
+        }
+      }
+    },
+    "trim": "endurance-gt",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "0c6915bdf817f439d3596d8eecdc70238cb72693dee642e415a30c424bd18272",
+  "dispositions": [],
+  "edition": "endurance-gt",
+  "glb": ".botty-shop/exports/endurance-gt.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796424637765,
+  "receipt_id": "92419ddfa4e9a279fc9c36e59278e92e38517ac762bb02e505c82f7a360690ef",
+  "review_order": [
+    "504bf465de1441dc62a4ba360e8de8c7b9d86e0b42c7f4df8bffaf53106c5699"
+  ],
+  "sha256": "76388f1889dd6a20b337121d0f00af052cbf584825318cb357bd44abdf94357e"
+}

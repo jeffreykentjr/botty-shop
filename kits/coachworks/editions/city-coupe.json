@@ -1,0 +1,496 @@
+{
+  "bom": {
+    "assemblies": {
+      "Equipment": "equipment.city-coupe@1",
+      "WheelFL": "wheel.city-coupe-fl@1",
+      "WheelFR": "wheel.city-coupe-fr@1",
+      "WheelRL": "wheel.city-coupe-rl@1",
+      "WheelRR": "wheel.city-coupe-rr@1"
+    },
+    "file": {
+      "bytes": 147632,
+      "dependencies": {
+        "parts/axle-portal.glb": "17a583ccd7618fb6b29bd572f089d39ecd2dcc5a68ed5e1e5f7f822bf8147406",
+        "parts/body-city-coupe.glb": "4607a39888ed669a44f2b789581f9dbf062b81e423c6251d3ccf4ead95a31474",
+        "parts/cargo-tool-chest.glb": "6c71a86bc9d19da38fbcc9e352005d41ceb4a550b36d260c76e1723adcc0f509",
+        "parts/front-waterfall.glb": "eeaa271963c9871a7fe76e6ff3b1073237ebb3ffa77b7899b61737932c9cc40e",
+        "parts/lamp-spot-quad.glb": "3ad2958bc60944c40f6c5b919d866c364243281ecfe408980d12862acd476426",
+        "parts/rim-pentagon.glb": "45ad017611a5b2d6648062f52214a5d46c27c99b98e78b5da26450489da9b759",
+        "parts/tire-center-rib.glb": "63801f8a4bc7e8acfe2d54899ffe1f73c6fd30445e966499665105f1ff764963",
+        "parts/wing-lip.glb": "af0a36887788ab9da4e04c9ed089bfc411115f68b5544646841a8bc04c3c4e59"
+      },
+      "part_bindings": {
+        "axle.portal@1": "4333b60b9ac6f6a66e3fdbf48064dad746977f4715d3aa513ac2880939e94fc1",
+        "body.city-coupe@1": "8229b2d529ef611becafd3eb9933c65529fe3447e85cab34724e809321edcc61",
+        "cargo.tool-chest@1": "0fc0587e720db94cbdea7f471114c8c2e320d6dba18469316e207229285ea723",
+        "front.waterfall@1": "102c96efd86592ad58e47274ca8e95204e57f8ccfc643cdf13b8efeeebf8a0fb",
+        "lamp.spot-quad@1": "7f2993cd8f8d0ed442527096f637840b2e97573f3c11dd79ee29e6213547f95b",
+        "rim.pentagon@1": "e5360dc0eb6c02fc345084f041e5fcef6267e0810be5631f4200b0837cf37325",
+        "tire.center-rib@1": "875580f00850adada01fbc61c7a6be8deecb71e1246559d085a4602e97806085",
+        "wing.lip@1": "4e2ab3de06fa198b9a3aff1fe07d99b3c043dce3e153ecf44191912713bc9562"
+      },
+      "sha256": "1ffb6deb1c28bd64d81d3f4894409ee8f79cffdf58041b1242f5a14393ca8a9c",
+      "signatures": {
+        "export": "1ffb6deb1c28bd64d81d3f4894409ee8f79cffdf58041b1242f5a14393ca8a9c",
+        "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+        "mount:Equipment__Cargo": "7317f8a9637c81a8b61ae57cc9c0c6a899b6b9d71e3ffad1cb8abc80ceeebe16",
+        "mount:Equipment__Front": "bcadc6bed85e694075528a6b32be8620aba7ac19699bdb09bd7894a19f0453ae",
+        "mount:Equipment__FrontAxle": "39b2fce2d21534b545467c2d34a33c2f24afe2dd5c41b325b1d2dd0b983b34b7",
+        "mount:Equipment__Lamp": "ce6b2d704d57a7015ee5c7f24256af2d53f9e8a552d0d8cc88f6cd99cefb15c2",
+        "mount:Equipment__RearAxle": "1aad01ab61a216ce7da1acec0bc1e0a778431bc3658900f4d7f1c1ae219c0229",
+        "mount:Equipment__Wing": "2584c0b820e675d44f2990efe78c3b70c93367751c9f07c4ee590aa72e4a1482",
+        "mount:WheelFL__Rim": "6186a1d429d8ffbe4d0ffcc6fd2330d11af3cc7aa34c7b173fd094ba8f43a72f",
+        "mount:WheelFL__Tire": "6186a1d429d8ffbe4d0ffcc6fd2330d11af3cc7aa34c7b173fd094ba8f43a72f",
+        "mount:WheelFR__Rim": "11cae26f3379fbb46759aadcc5e4525089081ef2cf97e9e8e40ce4d716b3b9d3",
+        "mount:WheelFR__Tire": "11cae26f3379fbb46759aadcc5e4525089081ef2cf97e9e8e40ce4d716b3b9d3",
+        "mount:WheelRL__Rim": "59e4c4682c5b386e93347f27b72a6b055245070f18a04ef83437fe2e526e1b86",
+        "mount:WheelRL__Tire": "59e4c4682c5b386e93347f27b72a6b055245070f18a04ef83437fe2e526e1b86",
+        "mount:WheelRR__Rim": "89e3040a81f8c0988f2179d21cf7262191074d23512af520eb2e2ca947b8045b",
+        "mount:WheelRR__Tire": "89e3040a81f8c0988f2179d21cf7262191074d23512af520eb2e2ca947b8045b",
+        "part:Body": "acf6a3c2bbb2efa9fbf6a58f374dc2f67e2f660c9f19dde765501703e304fa19",
+        "part:Equipment__Cargo": "831a37946ccc54b8d2eba60e923d62c2747eb8f1b170baffc5808a6e345e5183",
+        "part:Equipment__Front": "b8b9d836eb76b458eb04caf3b5c18fb994f4df221dcf4499174113b8d6c5c8c8",
+        "part:Equipment__FrontAxle": "66b7326439126d8633671275932c9b85467036b78c6469800cf4a33477664be4",
+        "part:Equipment__Lamp": "63d590ba27059b79974b42ae04f63bb9d0a66a75d783be4ef4efccd84620a788",
+        "part:Equipment__RearAxle": "66b7326439126d8633671275932c9b85467036b78c6469800cf4a33477664be4",
+        "part:Equipment__Wing": "3fc799848a8cfee7b1c119a4ff46d1f2bc2f66ae8eb229de5b1fa38e68f80575",
+        "part:WheelFL__Rim": "d1d583dece8f00285151184fc24f7c97f90dece52834d6fedeac7bd13590805e",
+        "part:WheelFL__Tire": "9fb8987b421c69f4eb4bc74bf94e943634bd284b655013b8f0423857a7bd0b0f",
+        "part:WheelFR__Rim": "d1d583dece8f00285151184fc24f7c97f90dece52834d6fedeac7bd13590805e",
+        "part:WheelFR__Tire": "9fb8987b421c69f4eb4bc74bf94e943634bd284b655013b8f0423857a7bd0b0f",
+        "part:WheelRL__Rim": "d1d583dece8f00285151184fc24f7c97f90dece52834d6fedeac7bd13590805e",
+        "part:WheelRL__Tire": "9fb8987b421c69f4eb4bc74bf94e943634bd284b655013b8f0423857a7bd0b0f",
+        "part:WheelRR__Rim": "d1d583dece8f00285151184fc24f7c97f90dece52834d6fedeac7bd13590805e",
+        "part:WheelRR__Tire": "9fb8987b421c69f4eb4bc74bf94e943634bd284b655013b8f0423857a7bd0b0f"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "rules": {},
+    "schema_version": 2,
+    "slots": {
+      "Body": {
+        "id": "body.city-coupe@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "body",
+          "source": {
+            "file": "parts/body-city-coupe.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Cargo": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              1.34,
+              -0.06999999999999999
+            ]
+          }
+        ],
+        "id": "cargo.tool-chest@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "cargo",
+          "source": {
+            "file": "parts/cargo-tool-chest.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Front": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.61,
+              -1.56
+            ]
+          }
+        ],
+        "id": "front.waterfall@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "front",
+          "source": {
+            "file": "parts/front-waterfall.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__FrontAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              -1.06
+            ]
+          }
+        ],
+        "id": "axle.portal@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-portal.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Lamp": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              -1.27
+            ]
+          }
+        ],
+        "id": "lamp.spot-quad@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "lamp",
+          "source": {
+            "file": "parts/lamp-spot-quad.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__RearAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              1.06
+            ]
+          }
+        ],
+        "id": "axle.portal@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-portal.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Wing": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              1.32
+            ]
+          }
+        ],
+        "id": "wing.lip@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "wing",
+          "source": {
+            "file": "parts/wing-lip.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.06
+            ]
+          }
+        ],
+        "id": "rim.pentagon@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-pentagon.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.06
+            ]
+          }
+        ],
+        "id": "tire.center-rib@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-center-rib.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.06
+            ]
+          }
+        ],
+        "id": "rim.pentagon@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-pentagon.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.06
+            ]
+          }
+        ],
+        "id": "tire.center-rib@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-center-rib.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.06
+            ]
+          }
+        ],
+        "id": "rim.pentagon@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-pentagon.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.06
+            ]
+          }
+        ],
+        "id": "tire.center-rib@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-center-rib.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.06
+            ]
+          }
+        ],
+        "id": "rim.pentagon@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-pentagon.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.06
+            ]
+          }
+        ],
+        "id": "tire.center-rib@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-center-rib.glb",
+            "type": "whole"
+          }
+        }
+      }
+    },
+    "trim": "city-coupe",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "b54d7d58261773cbac2fe4d81c19ea95ac8961065d26e9067b47831cdc56dca1",
+  "dispositions": [],
+  "edition": "city-coupe",
+  "glb": ".botty-shop/exports/city-coupe.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796424636014,
+  "receipt_id": "a6564a1a54a8ead1d3f26ddbee4a9d2416c57680a03a80a522a017b08ceb66ab",
+  "review_order": [
+    "95c825f61370e2097eb857bc1fe16e5b9388cc86822b839ad30936f41b2675bf"
+  ],
+  "sha256": "1ffb6deb1c28bd64d81d3f4894409ee8f79cffdf58041b1242f5a14393ca8a9c"
+}

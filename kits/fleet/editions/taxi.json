@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 123140,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "taxi.glb": "3803539718ffd3b84b515dbce8ed6b489f1ff5be58edb1903d2c5db5c584bdc7"
+      },
+      "part_bindings": {
+        "taxi.body@1": "b0b0862c7bd1aae13b0ba6884a220e168b94e4edcb23f681e8b74ea4881be6a5",
+        "taxi.wheel-back-left@1": "1eb4856287d8b842f2df0e67e6ae94128392a540d5722fa65e02586b2581e414",
+        "taxi.wheel-back-right@1": "50d1cb2c38252a95aa04e2526ecfe1b12117d1e532fcaebaeb3a3b59d5bfdd64",
+        "taxi.wheel-front-left@1": "411a18ff909c981b667f9f672834fb4346b82623ab90f3a4b1a4887830562ea7",
+        "taxi.wheel-front-right@1": "25fe79504186abdeca7937e5a4e879c2e9efd5b62ac62a79254a36381f5839ff"
+      },
+      "sha256": "572c531b761a4eebacf0be17cb421a8f91175a2663dfcb717214fd68023fec65",
+      "signatures": {
+        "export": "572c531b761a4eebacf0be17cb421a8f91175a2663dfcb717214fd68023fec65",
+        "mount:Body": "d8f79ba643b8f7e4a163f94af334072009294f92ff8eb31608f789fd394bb19b",
+        "mount:WheelFL": "c639110f20d049c67334cae73f02ddff002780f4eb3a7ab492327d900feb46b0",
+        "mount:WheelFR": "c553e9821c99b03129610756c743f573710f5a83a1250ea62e30591e918d0a2d",
+        "mount:WheelRL": "0aa2a53d0de41397231503cb74f8cc6ea9f5f3a0cdf5f78abda2a65845ce8641",
+        "mount:WheelRR": "58af813add7b63d087b047da5578ac90b215d3ad019512f463336a954492bc33",
+        "part:Body": "ebaaae283f53d332446565731f8f5128ab26bcd268dcdf41dca7bd48473ea8a9",
+        "part:WheelFL": "371204df40f22c2a5488a34800280001b1aacb0e82c87c5d9308c6a4438f5ca6",
+        "part:WheelFR": "4798db34c33dcc4be6eb8b1a9318868f0470ed7545e69e4ab033885822bf79cc",
+        "part:WheelRL": "371204df40f22c2a5488a34800280001b1aacb0e82c87c5d9308c6a4438f5ca6",
+        "part:WheelRR": "4798db34c33dcc4be6eb8b1a9318868f0470ed7545e69e4ab033885822bf79cc"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "taxi.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "taxi.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "taxi.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "taxi.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "taxi.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "taxi.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "taxi.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "taxi.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "taxi.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "taxi.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "taxi",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "8010370d72d97b5ed968f713e01d481f028d1b2cbb4835970d44bb80437a1659",
+  "dispositions": [],
+  "edition": "taxi",
+  "glb": ".botty-shop/exports/taxi.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339666951,
+  "receipt_id": "295e7ce9df5d66c2284b77cf5b1b8ecf7741b7d3189103f7e7656a46dea8c57b",
+  "review_order": [
+    "5ff29fb73aad7fef8e7a651bd3f0ad104790f965b5d09755b3d7da8c52d1ebd7"
+  ],
+  "sha256": "572c531b761a4eebacf0be17cb421a8f91175a2663dfcb717214fd68023fec65"
+}

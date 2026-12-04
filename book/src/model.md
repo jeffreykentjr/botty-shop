@@ -1,0 +1,172 @@
+# Core model
+
+Part revisions and occurrences define what a car is made of. Release candidates and editions record what was built and what shipped, and each candidate's review chain records what people observed and decided. Every later chapter queries these records; [the terms table](intro.md#standard-terms) maps them to PLM/QMS vocabulary.
+
+<svg role="img" aria-label="A part revision is fitted at an occurrence; resolved occurrences form a release candidate with its GLB; publishing binds an edition name to a release record. Each candidate has a review chain of observations, decisions and withdrawals, which the release record freezes." viewBox="0 0 760 240" width="100%" style="max-width:760px;font-family:sans-serif">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4d6b63"/></marker></defs>
+<rect x="0" y="0" width="760" height="240" rx="8" fill="#fbf8f2"/>
+<g stroke="#4d6b63" stroke-width="1.5" fill="#e2ece6">
+<rect x="10" y="20" width="170" height="74" rx="6"/>
+<rect x="200" y="20" width="170" height="74" rx="6"/>
+<rect x="390" y="20" width="170" height="74" rx="6"/>
+<rect x="580" y="20" width="170" height="74" rx="6" fill="#f3dfb4"/>
+<rect x="200" y="150" width="550" height="70" rx="6"/>
+</g>
+<g fill="#1f3b35" text-anchor="middle">
+<text x="95" y="48" font-size="15" font-weight="bold">Part revision</text>
+<text x="95" y="72" font-size="12">nose.sport@2</text>
+<text x="285" y="48" font-size="15" font-weight="bold">Occurrence</text>
+<text x="285" y="72" font-size="12">Front, mount frame</text>
+<text x="475" y="48" font-size="15" font-weight="bold">Release candidate</text>
+<text x="475" y="72" font-size="12">resolved BOM + GLB digest</text>
+<text x="665" y="48" font-size="15" font-weight="bold">Edition</text>
+<text x="665" y="72" font-size="12">rally-v2 → release record</text>
+<text x="475" y="178" font-size="15" font-weight="bold">Review chain for one candidate</text>
+<text x="475" y="202" font-size="12">proposal → observation → inspection decision → withdrawal …</text>
+</g>
+<g stroke="#4d6b63" stroke-width="1.5" marker-end="url(#arrow)">
+<line x1="180" y1="57" x2="198" y2="57"/>
+<line x1="370" y1="57" x2="388" y2="57"/>
+<line x1="560" y1="57" x2="578" y2="57"/>
+<line x1="475" y1="150" x2="475" y2="96"/>
+<line x1="665" y1="150" x2="665" y2="96"/>
+</g>
+<g fill="#4d6b63" font-size="11">
+<text x="482" y="128">reviews</text>
+<text x="672" y="128">frozen at publish</text>
+</g>
+</svg>
+
+## Part revisions
+
+A part revision such as `nose.sport@2` binds one node subtree, or a whole scene, of a source GLB. The catalog pins each source file's SHA-256. From the starter kit's `botty.json`:
+
+```json
+"nose.sport@2": {
+  "kind": "front",
+  "source": { "type": "subtree", "file": "parts/rally-v2.glb", "node": "Front" }
+},
+"pins": {
+  "parts/rally-v2.glb": "30cc62f2fb8d90ea5a8591e83271a212d9d6ba10aeeed673b57dc01f8b010a3d"
+}
+```
+
+The first proposal that uses a revision fingerprints its geometry, and the ID means those bytes from then on. Editing the source under the same ID fails preflight with `source-rebind`; a source file that no longer matches its pin fails with `stale-pin`. A changed mesh, node selection or supplier frame needs a new revision.
+
+## Occurrences and the variant BOM
+
+An occurrence is one installed position on the chassis. The starter kit has six slots: `Body`, `Front` and four wheels, each with a part kind. Nested assemblies join path levels with `__`: `FrontAxle__Left` is the left front wheel, `Equipment__Cargo` the roof fitting on a Coachworks van. An occurrence can carry its own mount frame in chassis space; the trial Rally moved its front-left wheel this way without a new wheel revision.
+
+The catalog's `base` selects a revision for every occurrence, and a trim overrides some of them (`rally` selects `body.rally@1`). Resolution applies base, trim, then change order. Preflight then checks part kinds, source pins, mount frames, finish targets and option rules, and reports every violation with a code, path and detail before any geometry is composed.
+
+## Change orders
+
+`propose` issues a change order: trim, changed selections and mounts, baseline candidate, preserved occurrences and a one-line intent. The BOM stores it as `work_order`. Preflight refuses it if a preserved occurrence differs from the baseline. See [Change control](change.md).
+
+## Release candidates
+
+A release candidate is a resolved BOM plus its composed GLB. Its ID is the SHA-256 of the BOM JSON, which records the GLB digest, a signature per part and mount, and the Khronos validator report. The same resolution yields the same ID in any project. An abridged Rally v2 BOM:
+
+```json
+{
+  "trim": "rally",
+  "work_order": {
+    "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+    "intent": "Fit the revised nose and return the front wheel to the approved track width",
+    "preserve": ["Body", "WheelRR"]
+  },
+  "slots": {
+    "Front": {
+      "id": "nose.sport@2",
+      "mount_m": null,
+      "part": { "kind": "front", "forward": "-Z",
+                "source": { "type": "subtree", "file": "parts/rally-v2.glb", "node": "Front" } }
+    }
+  },
+  "file": {
+    "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
+    "signatures": {
+      "part:Front": "97d8299bbf4637772d624376f71549f17352a3733844149afb0b89e5e3844b63",
+      "mount:WheelFL": "7c8bc4bd931ae88eb99ca5a76f1ac9f897011a55f08ad1eff15e1daf5746ecb2"
+    },
+    "validation": { "tool": "Khronos glTF Validator", "errors": 0, "warnings": 0 }
+  }
+}
+```
+
+Per-occurrence signatures let `compare` report that only `part:Front` changed between Rally v1 and v2, and let a change order prove it preserved `Body` and `WheelRR`.
+
+## The review chain
+
+Each candidate has an append-only chain of review events: proposal, observation, inspection decision (type `ruling`) and withdrawal. Each event names its parent and is identified by its content digest. Rally v2's chain from the demo (event IDs include the record time, so yours differ):
+
+```sh
+botty-shop history rally-v2 | jq -c '.order as $o | [$o[] as $k | .records[$k] | {type, scope, verdict, parent: .parent[0:7]}]'
+```
+
+```json
+[{"type":"proposal","scope":null,"verdict":null,"parent":""},
+ {"type":"observation","scope":"car.engine","verdict":null,"parent":"20719cf"},
+ {"type":"ruling","scope":"car.engine","verdict":"accept","parent":"5189a26"},
+ {"type":"observation","scope":"WheelFL.fit","verdict":null,"parent":"932b308"},
+ {"type":"ruling","scope":"WheelFL.fit","verdict":"accept","parent":"5b59fc5"}]
+```
+
+An observation records observer, method and conditions. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file.
+
+```sh
+botty-shop history rally-v2 | jq '.order[1] as $k | .records[$k]'
+```
+
+```json
+{
+  "attachment": {
+    "file": "inspections/rally-v2-engines.json",
+    "sha256": "282fc380c844f0c4ae1ae5862a92703e624dfe1dec759e0eae582f627a45ab53"
+  },
+  "camera": "front-left",
+  "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+  "depends_on": ["export"],
+  "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+  "lighting": "inspection studio",
+  "method": "import and wheel motion",
+  "note": "Both engines loaded the delivery and exercised four wheel bindings.",
+  "observer": "engine rehearsal",
+  "parent": "20719cfa7cbbf1e29f1d9ec61eaccc15e1529dd70861c1b03f5ffbbc9cabae52",
+  "recorded_unix_ms": 1796424793658,
+  "scope": "car.engine",
+  "type": "observation"
+}
+```
+
+A decision cites observations and stands while at least one is [live](release.md#live-evidence). The rule is pure functions in `src/policy.rs`, checked by the [Kani and Verus proofs](verification.md).
+
+## Editions and release records
+
+`publish CANDIDATE NAME` binds an edition name to a release record once. The record freezes the BOM, GLB digest, release policy, review order and every decision's disposition. The GLB is exported to `.botty-shop/exports/NAME.glb`.
+
+Republishing the same candidate under the same name restores the export byte for byte; a different candidate under that name is refused. `history NAME` returns the frozen record under `at_release` beside the chain's current state, so an edition can show accept at release and `needs-review` today.
+
+## Where the records live
+
+A project is a directory with `botty.json`, the source parts and a hidden `.botty-shop/` store:
+
+| Path | Contents |
+| --- | --- |
+| `ledger.sqlite` | Every record, in one `records(collection, key, value)` table |
+| `objects/` | Candidate GLBs, named by SHA-256 |
+| `attachments/` | Evidence files, named by SHA-256 |
+| `inspection/` | GLBs materialized by `stage` |
+| `exports/` | Released GLBs by edition name |
+
+A fresh ledger has `candidates`, `events`, `heads`, `editions`, `releases`, `parts` and `part-interfaces`; `requests`, `orders` (effectivity records), `nonconformances`, `loads` and `service-events` appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state.
+
+The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Readers check every record against its digest, which catches edits made after dropping the triggers. [Verification](verification.md) tests both guards.
+
+<a id="data-flow"></a>
+
+![Top row: author, Rust resolver, geometry worker, inspection in Three.js and Godot. Bottom row: release ledger, packaged game, saved car.](figures/workshop.png)
+
+Top row, authoring: the Rust resolver combines catalog, trim and change order, the Node worker composes the GLB and signatures, and `stage` hands the exact bytes to an engine. The staged GLB and inspection records land in the ledger, and `publish` reads requirements and live decisions inside the writer transaction before binding the edition. Bottom row: packaged builds and saved cars point back to the release they loaded ([As-built traceability](traceability.md)).
+
+To move a project, copy the whole directory, including `.botty-shop/`, after writers finish.

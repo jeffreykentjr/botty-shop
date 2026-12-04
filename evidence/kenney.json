@@ -1,0 +1,159 @@
+{
+  "release": {
+    "bom": {
+      "file": {
+        "bytes": 114808,
+        "dependencies": {
+          "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+          "race.glb": "e1408c4c6e135f5a39c5f34cbfbcac9ae21c5c491e793fdee74bccac8334d942"
+        },
+        "part_bindings": {
+          "body@1": "23c34c2427052e5bc0a8a209b1396705f7fabca581f5c4689e196ef1f509a460",
+          "wheel-back-left@1": "cc0e34e7a8bd3f5fe95549ca805451e4a91f6df2121464309742cdeb424d3e27",
+          "wheel-back-right@1": "066515910a775aa76f23057ea412126c496b0464d5e6e217814994fed4db74e2",
+          "wheel-front-left@1": "665105b5f80d5774de98c8fe63598a7b1a8a3452cb4fd0145b93cc226544bb4f",
+          "wheel-front-right@1": "bbc9039eb11e2b2ae06e6ffc174134d7483a858b1c8b80d2de47f7e3a4bb3c23"
+        },
+        "sha256": "fcd712f58295c70f9f9a2ed402f0dbf42d884d1058ca3ae5e76d96320f315e1c",
+        "signatures": {
+          "export": "fcd712f58295c70f9f9a2ed402f0dbf42d884d1058ca3ae5e76d96320f315e1c",
+          "mount:Body": "e3765679001c9908b0c82caa042cebf93f2915773809baa0ebfc10c344388b77",
+          "mount:WheelFL": "682510e3332c7c043e20d6a546b4319385f6916ad7011ce31c585798e681c726",
+          "mount:WheelFR": "fa6428b677507a72eb78bb570e72f738faa6de0e56e28443182fa2a4c66f93ef",
+          "mount:WheelRL": "452734feeb8a9095ab1487ebe756b61cf77437a49e1c5e6b84bdf7563cd15cd8",
+          "mount:WheelRR": "c832db6e6da27fc75c0bc5db7ef2d213ef3160fd2cd3a066a027fc87b00d1e77",
+          "part:Body": "cf043e68b95b8d554424730f2293ac10d3869592c08d1f731a3905ee84e771f0",
+          "part:WheelFL": "2248c62658120e4abc1d1e51df23fe3cbe4666c24dfc0f845fb7de48355111ab",
+          "part:WheelFR": "7d1c03a716a640c6d5ddbbfb028d6b19d57bcafbbd629a2c61834003a35ae8b9",
+          "part:WheelRL": "2248c62658120e4abc1d1e51df23fe3cbe4666c24dfc0f845fb7de48355111ab",
+          "part:WheelRR": "7d1c03a716a640c6d5ddbbfb028d6b19d57bcafbbd629a2c61834003a35ae8b9"
+        },
+        "validation": {
+          "errors": 0,
+          "tool": "Khronos glTF Validator",
+          "version": "2.0.0-dev.3.10",
+          "warnings": 0
+        }
+      },
+      "finish": null,
+      "frame": {
+        "forward": "-Z",
+        "from": "part-local",
+        "left": "-X",
+        "length": "metre",
+        "to": "chassis",
+        "up": "+Y"
+      },
+      "schema_version": 1,
+      "slots": {
+        "Body": {
+          "id": "body@1",
+          "mount_m": null,
+          "part": {
+            "forward": "+Z",
+            "kind": "body",
+            "source": {
+              "file": "race.glb",
+              "node": "body",
+              "type": "subtree"
+            }
+          }
+        },
+        "WheelFL": {
+          "id": "wheel-front-left@1",
+          "mount_m": null,
+          "part": {
+            "forward": "+Z",
+            "kind": "wheel",
+            "source": {
+              "file": "race.glb",
+              "node": "wheel-front-left",
+              "type": "subtree"
+            }
+          }
+        },
+        "WheelFR": {
+          "id": "wheel-front-right@1",
+          "mount_m": null,
+          "part": {
+            "forward": "+Z",
+            "kind": "wheel",
+            "source": {
+              "file": "race.glb",
+              "node": "wheel-front-right",
+              "type": "subtree"
+            }
+          }
+        },
+        "WheelRL": {
+          "id": "wheel-back-left@1",
+          "mount_m": null,
+          "part": {
+            "forward": "+Z",
+            "kind": "wheel",
+            "source": {
+              "file": "race.glb",
+              "node": "wheel-back-left",
+              "type": "subtree"
+            }
+          }
+        },
+        "WheelRR": {
+          "id": "wheel-back-right@1",
+          "mount_m": null,
+          "part": {
+            "forward": "+Z",
+            "kind": "wheel",
+            "source": {
+              "file": "race.glb",
+              "node": "wheel-back-right",
+              "type": "subtree"
+            }
+          }
+        }
+      },
+      "trim": "race",
+      "work_order": {
+        "baseline": null,
+        "intent": "Normalize supplier frame and deliver the club racer with its palette",
+        "preserve": []
+      }
+    },
+    "candidate": "e4f7ed339ea5c6b53204a05ca6789ea7f4344a26d328eb9180f663d89191fa8e",
+    "dispositions": [],
+    "edition": "club-racer",
+    "glb": ".botty-shop/exports/club-racer.glb",
+    "policy": {
+      "required": []
+    },
+    "published_unix_ms": 1796260864189,
+    "receipt_id": "62fe04c57da0e5e893b2693924840bfa6309e7bc57fb56736d6663f43bd05d00",
+    "review_order": [
+      "65e7c3630a9efa2945907bd8b68e31806d122f98f31e292ccbbf3fe2907f974c"
+    ],
+    "sha256": "fcd712f58295c70f9f9a2ed402f0dbf42d884d1058ca3ae5e76d96320f315e1c"
+  },
+  "hubs": {
+    "WheelFL": [
+      -0.35,
+      0.3,
+      -0.6398862
+    ],
+    "WheelFR": [
+      0.35,
+      0.3,
+      -0.6398862
+    ],
+    "WheelRL": [
+      -0.35,
+      0.3,
+      0.8801137
+    ],
+    "WheelRR": [
+      0.35,
+      0.3,
+      0.8801137
+    ]
+  },
+  "embedded_palette_sha256": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5"
+}

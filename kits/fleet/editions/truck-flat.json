@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 138624,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "truck-flat.glb": "4279862f2442e96c6603c514edf50bfb932707545695d8c4747611cd3796cf3b"
+      },
+      "part_bindings": {
+        "truck-flat.body@1": "f4230f17bd0acecf0e1f0e8f889c151bfe41d943318f9b70de3d24ca41ae7263",
+        "truck-flat.wheel-back-left@1": "2e4377b0d0f494a344a94a69e24382f0315aef501b6e50012ea4c95bc7f589c8",
+        "truck-flat.wheel-back-right@1": "30067573066ddc935a044d3ab4ff7981aef3582dc3cad6ea6f225e71bf0037da",
+        "truck-flat.wheel-front-left@1": "703c690388b989dbc572bc6392559e3686eefae1577295848f456bebfd88cb08",
+        "truck-flat.wheel-front-right@1": "c6035a8081091b561f925acdd7a80437b1ac274b38316f8dde03e4ee5118325b"
+      },
+      "sha256": "bb7d240ca3c72d86dc4b3f961f8fcec9ae292b909d9f1573e08f14bfc123ca77",
+      "signatures": {
+        "export": "bb7d240ca3c72d86dc4b3f961f8fcec9ae292b909d9f1573e08f14bfc123ca77",
+        "mount:Body": "9211cb961b431a0539605e0e370dcde61c9e08f56f1e3545f8bb36f5fd389932",
+        "mount:WheelFL": "1e33b5c78734e537d4ce4fde1966edbd0df07418e2c8dd2e152a90decc373ceb",
+        "mount:WheelFR": "26de3bf6c671ab88907468398925d74cf200292b66a6b0b0cb4e6ceb5b19ab1f",
+        "mount:WheelRL": "fc689cbddadf5cffcebe65ec17b53e09676e43dcfb19870680303521c319cb30",
+        "mount:WheelRR": "e30ea4e6769858f55b39e2b243151c168f42648655c85377b3b620b7337776d5",
+        "part:Body": "1eb2ecd31a0dffdcdb8a774acb41929b986c7ee5de6f02acc2a613d6092726f2",
+        "part:WheelFL": "20697fd2d296d046db55f456b356503b23b36e98c6fdbcab982ef43759338f0f",
+        "part:WheelFR": "7a63c42148426b8b7b1a9e50e76cbb8e27275db77e42f432c9cedd8b9a6074b3",
+        "part:WheelRL": "20697fd2d296d046db55f456b356503b23b36e98c6fdbcab982ef43759338f0f",
+        "part:WheelRR": "7a63c42148426b8b7b1a9e50e76cbb8e27275db77e42f432c9cedd8b9a6074b3"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "truck-flat.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "truck-flat.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "truck-flat.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "truck-flat.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "truck-flat.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "truck-flat.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "truck-flat.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "truck-flat.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "truck-flat.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "truck-flat.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "truck-flat",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "265242efccd8a70c147b262b3f06e3f41e9bb50e163c9fcadc1f61cdf4fa5c5e",
+  "dispositions": [],
+  "edition": "truck-flat",
+  "glb": ".botty-shop/exports/truck-flat.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339669541,
+  "receipt_id": "100463b2b1c06755221cbd6e7ea3fb356b39591cbd2f546f5ef064eece848071",
+  "review_order": [
+    "2aeb07e84aeca525b9c3847f2eb86c3170a12ca1c05097fc6bbc1830c54c35d2"
+  ],
+  "sha256": "bb7d240ca3c72d86dc4b3f961f8fcec9ae292b909d9f1573e08f14bfc123ca77"
+}

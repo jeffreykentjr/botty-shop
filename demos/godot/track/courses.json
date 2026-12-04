@@ -1,0 +1,9 @@
+[
+  {"name":"knock cone","start":[-2,0,22],"yaw":0,"speed":6,"steps":70,"contact":"cone-1","push":0.25},
+  {"name":"stop at building","start":[26,0,43],"yaw":0,"speed":9,"steps":90,"contact":"building-1","min_z":40,"reverse":true},
+  {"name":"graze barrier","start":[6,0,-34],"yaw":-0.35,"speed":13,"steps":33,"contact":"barrier","min_z":-39,"min_x":7},
+  {"name":"move parked car","start":[10,0,23],"yaw":0,"speed":10,"steps":60,"contact":"parked","push":0.3},
+  {"name":"thin wall at speed","start":[0,0,-34],"yaw":0,"speed":15,"steps":75,"contact":"barrier","min_z":-39},
+  {"name":"clear lane","start":[-11,0,25],"yaw":0,"speed":8,"steps":60},
+  {"name":"miss cone","start":[-3.7,0,22],"yaw":0,"speed":8,"steps":65}
+]

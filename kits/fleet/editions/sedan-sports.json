@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 126900,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "sedan-sports.glb": "2889c428ca1dd9c975c3ff760eb8757883490410555ab60b818f712f583826d6"
+      },
+      "part_bindings": {
+        "sedan-sports.body@1": "4d6d45936e0396637f369a51d814c2b9276970de2b7a172c9b85e61d7c95fdef",
+        "sedan-sports.wheel-back-left@1": "623cb9ec9998a02277f4b1e559fa55c9c3b0d8d013b48cfab691d73c659bc853",
+        "sedan-sports.wheel-back-right@1": "1439cda63429f9b2dfa59f77cf58e24ee1d2a5f1f7ff0b97d2a6f3a0d7c6ab63",
+        "sedan-sports.wheel-front-left@1": "5826a32b704b90956ec67f833e0000478acb58919f7c10ee092247afd06cb8fc",
+        "sedan-sports.wheel-front-right@1": "31f9efa6bcedff12aa6dd90736021b47224fbfd714c43174756bde364aeb8c45"
+      },
+      "sha256": "660922d751eeb0bbe40e9e8c344e856d9c008015afff4c023dfcc271258feefa",
+      "signatures": {
+        "export": "660922d751eeb0bbe40e9e8c344e856d9c008015afff4c023dfcc271258feefa",
+        "mount:Body": "d8f79ba643b8f7e4a163f94af334072009294f92ff8eb31608f789fd394bb19b",
+        "mount:WheelFL": "b9b3666bc8f35c3050cd5675881a87e3f34e1f83c34eff5f90c156120fd2e192",
+        "mount:WheelFR": "7de79d9f145980a69ec08382cea978f03047913b541794850585d5e92c8c243f",
+        "mount:WheelRL": "ff129f3bef08785b7133666121691612519b62a505c37a2f373b4909ac736748",
+        "mount:WheelRR": "f352bf2851a085b5632753c3a72addca05cd55644a58c6050e090b81f2a01c0a",
+        "part:Body": "a36352c2bdf272f6030558f2403a3886e71b9cf3f96be9d1504770db9363a244",
+        "part:WheelFL": "9f71480236498a888fc01af366d213210df1f357d60c806f83baf2cc31e166c6",
+        "part:WheelFR": "f28c7b602f3a0b43c4663b4d5cef9808715ec28d5825a86a77514f2a7890cb04",
+        "part:WheelRL": "9f71480236498a888fc01af366d213210df1f357d60c806f83baf2cc31e166c6",
+        "part:WheelRR": "f28c7b602f3a0b43c4663b4d5cef9808715ec28d5825a86a77514f2a7890cb04"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "sedan-sports.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "sedan-sports.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "sedan-sports.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "sedan-sports.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "sedan-sports.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "sedan-sports.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "sedan-sports.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "sedan-sports.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "sedan-sports.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "sedan-sports.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "sedan-sports",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "8b0132cf8b04c4a6393bac6d216d5730dd97144e04677711f00bc0e0ad4b4a22",
+  "dispositions": [],
+  "edition": "sedan-sports",
+  "glb": ".botty-shop/exports/sedan-sports.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339665636,
+  "receipt_id": "f40a13ab0086d02ca71ee04cea90148bffb4fea2452aa8ab06572623f796937a",
+  "review_order": [
+    "3bda5aa303e0c104dda6ba06242e08a12c0346164f6ddcba8bd12e3eefba6301"
+  ],
+  "sha256": "660922d751eeb0bbe40e9e8c344e856d9c008015afff4c023dfcc271258feefa"
+}

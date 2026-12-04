@@ -1,0 +1,496 @@
+{
+  "bom": {
+    "assemblies": {
+      "Equipment": "equipment.town-three@1",
+      "WheelFL": "wheel.town-three-fl@1",
+      "WheelFR": "wheel.town-three-fr@1",
+      "WheelRL": "wheel.town-three-rl@1",
+      "WheelRR": "wheel.town-three-rr@1"
+    },
+    "file": {
+      "bytes": 112444,
+      "dependencies": {
+        "parts/axle-beam.glb": "a0fdc5cd989ce7ac6f25f6c096e2d1190adc24958be72ab046ec16f55d8956ba",
+        "parts/body-town-three.glb": "8f916b9a56a09fbdaff158a0b01b4d79cf89af342c8bd692f0b64cabde41e658",
+        "parts/cargo-oak-crate.glb": "9d388eb44e5adfbd4c6691bb64d79ce56b8b5f22a4b73f255bcbd64b589f0690",
+        "parts/front-slat-grille.glb": "96caf3187fd5590c2b352813fd2fc2d48f1b3e1f8114e923f75a9c8572e244e2",
+        "parts/lamp-spot-pair.glb": "3dadd43e2b7aae64c477908402110764dab5f96d5d3d766defdaaeaa6e475c2e",
+        "parts/rim-tri-star.glb": "732f3f8a85a5c1c32567d6427a6f9980c0fa47131816a216dbcb6ad4819aa8f1",
+        "parts/tire-slick.glb": "d5f4ad027baf70e44466d59929ecdb3b81b0a3efa9055f08fdc35c98f8dda62b",
+        "parts/wing-ducktail.glb": "a4abbce24d19310fc87189e51a736bcfeaf35ca009b74ac2379e7ee96fde077b"
+      },
+      "part_bindings": {
+        "axle.beam@1": "39d6a251eab2df0bfc7b9ce6df5384747261a36aea5a88b31e406b95f2759f9c",
+        "body.town-three@1": "4295b9f9b263137f9201817d658feb1ee43fcd3e9473f0a077127300c0a316f7",
+        "cargo.oak-crate@1": "40307f1e3e905d527e5d73c2e84b2920ece201e29298377a586193077795ac65",
+        "front.slat-grille@1": "38aebb7f135a74921cca79f28f7342aef378753fe3727a19762a08835afe4557",
+        "lamp.spot-pair@1": "4971ac1cc6017e1ed073ea0efc1a728b3c9b63565c9550bb16fc6514ccaa1e5e",
+        "rim.tri-star@1": "5ad0829c039e527fa7277c255dde4f3bb644ad0d8733b32d9df8779b581573fe",
+        "tire.slick@1": "c608a4b48cbc9c1bf30094c6123acaf2ef747a9e92e4896b8c049705f72dfe98",
+        "wing.ducktail@1": "cab72a097a489d9f594de7cb702df92bcc70e4ac29f1cc5aa734ba303171afab"
+      },
+      "sha256": "498ca61884364c913830c0d089042817b1a82f24dcf140d42c2d5e78afc2f358",
+      "signatures": {
+        "export": "498ca61884364c913830c0d089042817b1a82f24dcf140d42c2d5e78afc2f358",
+        "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+        "mount:Equipment__Cargo": "a089286ab4bace2cdb014b971968e07a9d51fc74df64ca696ebaf776a9f16c94",
+        "mount:Equipment__Front": "b07b8414ef58fc6eeccb13962fe6806d4b12df7f91f320b705a89b4c14f4eeab",
+        "mount:Equipment__FrontAxle": "01457f59f8a9d835b74a3fbf183913698c6e557c13f2f31cefab80549fe92807",
+        "mount:Equipment__Lamp": "f722816343e46457c8fba2a4a5d82e0ad3c786533a365f14d4a54b0fb08567b9",
+        "mount:Equipment__RearAxle": "ff3b471739b9c0f3c0d03ab3667f289bd5cc2cf8741ca55c5fb210a2b20968d7",
+        "mount:Equipment__Wing": "ca706e17edc699da3b2b790f97ffb1e433cdec43466d506218b265ea0254a3e2",
+        "mount:WheelFL__Rim": "8ce61d38d2807e30ad507c45becf63da097d08d8b730476ecdc8d9d6a057e840",
+        "mount:WheelFL__Tire": "8ce61d38d2807e30ad507c45becf63da097d08d8b730476ecdc8d9d6a057e840",
+        "mount:WheelFR__Rim": "faaceb90c8d95a26618d4f4602b70faba48159a680eaa0aa775e6d1aabf5c0f9",
+        "mount:WheelFR__Tire": "faaceb90c8d95a26618d4f4602b70faba48159a680eaa0aa775e6d1aabf5c0f9",
+        "mount:WheelRL__Rim": "a70fca8a02899a06924fda8b07822d19f378fee75ac682fb95d7136365669d75",
+        "mount:WheelRL__Tire": "a70fca8a02899a06924fda8b07822d19f378fee75ac682fb95d7136365669d75",
+        "mount:WheelRR__Rim": "7367dd66ef4a72c288a2d288a9bdbad607c29ec1a45183e6ab495ee26cf224a4",
+        "mount:WheelRR__Tire": "7367dd66ef4a72c288a2d288a9bdbad607c29ec1a45183e6ab495ee26cf224a4",
+        "part:Body": "efd3ffb9c8bd72b95f7e7a375dfbd9f2819024989bca246136c8ef82b0008c6c",
+        "part:Equipment__Cargo": "89ea231d4b98a755f2bbf6ee1505c32191f85dd4593cb2aaeb176581920d95b2",
+        "part:Equipment__Front": "1f509eb1491932b9920084e260a29ee79fd7122bc0d132388e3e0561037061a7",
+        "part:Equipment__FrontAxle": "1489d580fcfc142e97a695c4cbbfb26461686aa7a3682659a497c5fd7d2d5cac",
+        "part:Equipment__Lamp": "9d7992071115b8b53927bef29f5ced174c108bb570e9401beb29eecb0c98da42",
+        "part:Equipment__RearAxle": "1489d580fcfc142e97a695c4cbbfb26461686aa7a3682659a497c5fd7d2d5cac",
+        "part:Equipment__Wing": "e8a36f8c8cf7c53251784b6242efe849ac1a641d0364e8b86f6684ead951478e",
+        "part:WheelFL__Rim": "9a84f581b742ec963111b3e6080b843aaf8895052bb76333f04b828f19bf2ad9",
+        "part:WheelFL__Tire": "7d268e0b91695f6c4247149506f87877c995708fb2e3d7938c3acb5e899136c4",
+        "part:WheelFR__Rim": "9a84f581b742ec963111b3e6080b843aaf8895052bb76333f04b828f19bf2ad9",
+        "part:WheelFR__Tire": "7d268e0b91695f6c4247149506f87877c995708fb2e3d7938c3acb5e899136c4",
+        "part:WheelRL__Rim": "9a84f581b742ec963111b3e6080b843aaf8895052bb76333f04b828f19bf2ad9",
+        "part:WheelRL__Tire": "7d268e0b91695f6c4247149506f87877c995708fb2e3d7938c3acb5e899136c4",
+        "part:WheelRR__Rim": "9a84f581b742ec963111b3e6080b843aaf8895052bb76333f04b828f19bf2ad9",
+        "part:WheelRR__Tire": "7d268e0b91695f6c4247149506f87877c995708fb2e3d7938c3acb5e899136c4"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "rules": {},
+    "schema_version": 2,
+    "slots": {
+      "Body": {
+        "id": "body.town-three@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "body",
+          "source": {
+            "file": "parts/body-town-three.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Cargo": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              1.5,
+              -0.09000000000000002
+            ]
+          }
+        ],
+        "id": "cargo.oak-crate@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "cargo",
+          "source": {
+            "file": "parts/cargo-oak-crate.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Front": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.61,
+              -1.48
+            ]
+          }
+        ],
+        "id": "front.slat-grille@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "front",
+          "source": {
+            "file": "parts/front-slat-grille.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__FrontAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              -1.0
+            ]
+          }
+        ],
+        "id": "axle.beam@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-beam.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Lamp": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              -1.19
+            ]
+          }
+        ],
+        "id": "lamp.spot-pair@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "lamp",
+          "source": {
+            "file": "parts/lamp-spot-pair.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__RearAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              1.0
+            ]
+          }
+        ],
+        "id": "axle.beam@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-beam.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Wing": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              1.24
+            ]
+          }
+        ],
+        "id": "wing.ducktail@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "wing",
+          "source": {
+            "file": "parts/wing-ducktail.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.0
+            ]
+          }
+        ],
+        "id": "rim.tri-star@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-tri-star.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.0
+            ]
+          }
+        ],
+        "id": "tire.slick@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-slick.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.0
+            ]
+          }
+        ],
+        "id": "rim.tri-star@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-tri-star.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.0
+            ]
+          }
+        ],
+        "id": "tire.slick@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-slick.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.0
+            ]
+          }
+        ],
+        "id": "rim.tri-star@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-tri-star.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.0
+            ]
+          }
+        ],
+        "id": "tire.slick@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-slick.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.0
+            ]
+          }
+        ],
+        "id": "rim.tri-star@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-tri-star.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.0
+            ]
+          }
+        ],
+        "id": "tire.slick@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-slick.glb",
+            "type": "whole"
+          }
+        }
+      }
+    },
+    "trim": "town-three",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "23316e7bf7905df9a60eed38b634d77d2c4cd9947e4c39c34521ceef6646e1e4",
+  "dispositions": [],
+  "edition": "town-three",
+  "glb": ".botty-shop/exports/town-three.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796424635584,
+  "receipt_id": "e7d0f62420eb826d1fbdb68dd0c19ff6e61705c8d71e848a9f527849467c41de",
+  "review_order": [
+    "88cfb008b10b6677d1203a79abad1d595ac81893994213298467bd67081e66d0"
+  ],
+  "sha256": "498ca61884364c913830c0d089042817b1a82f24dcf140d42c2d5e78afc2f358"
+}

@@ -1,0 +1,37 @@
+{
+  "chromium": "158.0.8127.88",
+  "runs": [
+    {
+      "edition": "street-v1",
+      "sha256": "a63978036ff4ed85642010a823964f6f6198cb7ee41fb1e2be4cad9ed0217d94",
+      "distance_m": 1.2623955618911593,
+      "wheel_spin_rad": -3.6092481623503176
+    },
+    {
+      "edition": "rally-v1",
+      "sha256": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544",
+      "distance_m": 1.222739239934194,
+      "wheel_spin_rad": -3.4959579735508046
+    },
+    {
+      "edition": "rally-v2",
+      "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
+      "distance_m": 1.1753457123759563,
+      "wheel_spin_rad": -3.3604465929962624,
+      "capture": {
+        "file": "drive-rally-v2.png",
+        "sha256": "7d6e3833df6fdd16cc489d64d44d5d44c625e316f71ea7ccea85c39c4ba9cdef"
+      }
+    },
+    {
+      "edition": "club-racer",
+      "sha256": "fcd712f58295c70f9f9a2ed402f0dbf42d884d1058ca3ae5e76d96320f315e1c",
+      "distance_m": 1.0410499161210371,
+      "wheel_spin_rad": -2.9761893633779524,
+      "capture": {
+        "file": "drive-club-racer.png",
+        "sha256": "23f3b08bec0a62d0143afa5c5b7f36971dc2cdbe38969df01d1eb178c4fcede0"
+      }
+    }
+  ]
+}

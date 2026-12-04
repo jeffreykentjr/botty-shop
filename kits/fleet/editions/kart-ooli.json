@@ -1,0 +1,150 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 182460,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "kart-ooli.glb": "c9e8a377cb61cb81533d9f86452de4417e34b3f3cd775119dac0094fffb0b952"
+      },
+      "part_bindings": {
+        "kart-ooli.character@1": "4f1409b6133792dbcce9238acf8e1b7fccf78f0304784eaaa0446fc9c4202968",
+        "kart-ooli.kart-ooli@1": "6b220b048398f8011d90c093790d86fa7369f578b4c1dfa81872aae01dabae63",
+        "kart-ooli.wheel-back-left@1": "a87f0406ac89ca9082a801079a269bb6a59a600ccff4e68b31bc7a9eab05494d",
+        "kart-ooli.wheel-back-right@1": "5a9e2147b21355049ca0e5c2122d54572d340ffe1f5b67c1bf7d624c0ff58f5d",
+        "kart-ooli.wheel-front-left@1": "6d9a282840d99cb7280be7e5ca790d7b7837a474e35d6127e93d565829e54cc5",
+        "kart-ooli.wheel-front-right@1": "f81e4fabf58cc6f42ca782ee11c0273ea14fe22019543e2fc857c92d031484b6"
+      },
+      "sha256": "f5edf2a9a56a5ffeda52e9cd3575dbf4618800b8f2b7aa48d31ad944ce215518",
+      "signatures": {
+        "export": "f5edf2a9a56a5ffeda52e9cd3575dbf4618800b8f2b7aa48d31ad944ce215518",
+        "mount:Body": "318c9c0cf54d2d14a21b7c9ebd423e8aef6f83b489faf41fac979b289b9e96d3",
+        "mount:Character": "3fcc3bcfe1bda46eaca2d469f50cfb095006ef6fb0134043525c9c772a2aca63",
+        "mount:WheelFL": "51046a54c4c443fc8632c2ee8d18045ea6ec75a7fccfd4c7a6002adef30bc79d",
+        "mount:WheelFR": "5d21161fb2eb259150863085b0555dbb3bdcafba11da590cee61e50010d820d5",
+        "mount:WheelRL": "dd1a27683003a2ecbc657dfb22b2f8bc6011579f56ffa8feb4289fde15487c8b",
+        "mount:WheelRR": "0615d6bfc770f30fe27040fb2c4fb2241d53077b9daabce7e2e37a0048587960",
+        "part:Body": "6744314829f61439d152e118dc0e03ad15f4cd517160e5d90f926b8273354ac0",
+        "part:Character": "78a6d99762a322486b3b1fe9bf506701955b7d454a51824dd74c31d165c9207d",
+        "part:WheelFL": "208e3a0f43a9aaac7793f7c4b650a4cf5e18391a5442e8ece9e19b4c88ba87bc",
+        "part:WheelFR": "dd0ed0daa2464fe3b0f1e98103a9948efffdf81d13849d2d387479d171087232",
+        "part:WheelRL": "208e3a0f43a9aaac7793f7c4b650a4cf5e18391a5442e8ece9e19b4c88ba87bc",
+        "part:WheelRR": "dd0ed0daa2464fe3b0f1e98103a9948efffdf81d13849d2d387479d171087232"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "kart-ooli.kart-ooli@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "kart-ooli.glb",
+            "node": "kart-ooli",
+            "type": "subtree"
+          }
+        }
+      },
+      "Character": {
+        "id": "kart-ooli.character@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "character",
+          "source": {
+            "file": "kart-ooli.glb",
+            "node": "character",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "kart-ooli.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "kart-ooli.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "kart-ooli.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "kart-ooli.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "kart-ooli.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "kart-ooli.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "kart-ooli.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "kart-ooli.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "kart-ooli",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "25c28193f6a0ac716429ea53d54e683e0ae464a885509f93f22c7c78e72f10d7",
+  "dispositions": [],
+  "edition": "kart-ooli",
+  "glb": ".botty-shop/exports/kart-ooli.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339662826,
+  "receipt_id": "5195f71f243f39c8db92b2b4cdd3b06fac916f1f94087aced6f47723ca978ce9",
+  "review_order": [
+    "12aff07a13e05067c29baa371a107deae9f31074e871ae9c29bf5996102478c9"
+  ],
+  "sha256": "f5edf2a9a56a5ffeda52e9cd3575dbf4618800b8f2b7aa48d31ad944ce215518"
+}

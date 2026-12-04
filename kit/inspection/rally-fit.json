@@ -1,0 +1,12 @@
+{
+  "revision":"rally-front-v1","scope":"WheelFL.fit",
+  "checks":[
+    {"characteristic":"Front rolling radius (m)","measure":"rolling-radius","role":"WheelFL","min":0.40,"max":0.44},
+    {"characteristic":"Front-left joint to its chassis datum (m)","measure":"mount-distance","role":"WheelFL","datum_m":[-0.987,0.42,-1.47],"min":0,"max":0.002},
+    {"characteristic":"Distance between front hub centers (m)","measure":"axle-span","left":"WheelFL","right":"WheelFR","min":1.95,"max":2.00},
+    {"characteristic":"Body ground clearance on front tire (m)","measure":"ground-clearance","wheel":"WheelFL","body":"Body","min":0.28,"max":0.36},
+    {"characteristic":"Angular deviation from chassis axle (deg)","measure":"axis-error","role":"WheelFL","axis":[1,0,0],"min":0,"max":1},
+    {"characteristic":"Lateral half-envelope at 21 degrees lock (m)","measure":"swept-half-width","role":"WheelFL","steer_deg":21,"min":0,"max":0.285},
+    {"characteristic":"Vertical envelope including 50 mm bump travel (m)","measure":"swept-height","role":"WheelFL","travel_m":0.05,"min":0,"max":0.49}
+  ]
+}

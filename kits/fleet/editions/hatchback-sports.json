@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 147396,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "hatchback-sports.glb": "bd5c9d4c3b4bdd254a66b8426563a68b1487ae7a5076df3a2488e6ffed7be64f"
+      },
+      "part_bindings": {
+        "hatchback-sports.body@1": "8346a3314feef4afcae8f68ceb77ed394c0b5c44637ad713065cf3bc012b3ff7",
+        "hatchback-sports.wheel-back-left@1": "13edd9f55bebba2bc74ce3b56445303afd8f40629493efa25f465b5d085c6d8d",
+        "hatchback-sports.wheel-back-right@1": "7a0dbfe2957a57da1bfb607912c1ce95cd0994fee365a18b23d9e8c6d725374d",
+        "hatchback-sports.wheel-front-left@1": "12e93c1c11ee24ddcc3eddf1ac952e9b2c85558eb1e5526da0a89dbc569ce11a",
+        "hatchback-sports.wheel-front-right@1": "f586c0c842ed755cace68d87869537627a002458e92b2e6d3c370ceade0d7bf6"
+      },
+      "sha256": "b7f9e74c4f552eefd919906d77169b9b450751f78f39fe335752195e45290fbb",
+      "signatures": {
+        "export": "b7f9e74c4f552eefd919906d77169b9b450751f78f39fe335752195e45290fbb",
+        "mount:Body": "d8f79ba643b8f7e4a163f94af334072009294f92ff8eb31608f789fd394bb19b",
+        "mount:WheelFL": "3c53e369e059876baefd978c8c3783ddb9dc45515a3154ebe50b3b322b2402a3",
+        "mount:WheelFR": "7cf7fd64ffa47a2756d538d9d122c632dd01c5ee5190e49e616799b7821b1fdd",
+        "mount:WheelRL": "116de0f749f32889ee9e5b260d6a38e9476d2fc977690a409caa2ac9d7f67e44",
+        "mount:WheelRR": "5635968e2bacc64813e0a52e66e7480511bcc37efe7d28b339ef9664f450b71b",
+        "part:Body": "e2843c66c1e01af1310761642a61ff29394727662ade11b33305b10c92c8d33e",
+        "part:WheelFL": "9f71480236498a888fc01af366d213210df1f357d60c806f83baf2cc31e166c6",
+        "part:WheelFR": "f28c7b602f3a0b43c4663b4d5cef9808715ec28d5825a86a77514f2a7890cb04",
+        "part:WheelRL": "9f71480236498a888fc01af366d213210df1f357d60c806f83baf2cc31e166c6",
+        "part:WheelRR": "f28c7b602f3a0b43c4663b4d5cef9808715ec28d5825a86a77514f2a7890cb04"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "hatchback-sports.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "hatchback-sports.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "hatchback-sports.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "hatchback-sports.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "hatchback-sports.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "hatchback-sports.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "hatchback-sports.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "hatchback-sports.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "hatchback-sports.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "hatchback-sports.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "hatchback-sports",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "836bbdf0b9daddb98e6e1bf9894762485136a74bc6fe4b9010de677fcfcf0303",
+  "dispositions": [],
+  "edition": "hatchback-sports",
+  "glb": ".botty-shop/exports/hatchback-sports.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339661599,
+  "receipt_id": "ba7ef7f22c4b7809d73c255176b8c02951c08d04e36f376f026e3c508bf5967c",
+  "review_order": [
+    "13ad3c928ff0e27ed2e5db8da8f8052293d9ed4e53f14904586f77f0b4aa2981"
+  ],
+  "sha256": "b7f9e74c4f552eefd919906d77169b9b450751f78f39fe335752195e45290fbb"
+}

@@ -1,0 +1,67 @@
+{
+  "runner": "sail verify",
+  "sail": "0.4.0",
+  "source": "proofs/verus/support.rs",
+  "source_sha256": "ba72f98f1acc37b28734c41b9462452773dd6148146812bdc645f89036fc673e",
+  "solver": {
+    "name": "z3",
+    "version": "4.16.0",
+    "sha256": "e583c4186a45e72411fa2cb2048401eed03f0f8e5f24694676a8f6271a50b765"
+  },
+  "verus": {
+    "verified": 8,
+    "errors": 0,
+    "success": true,
+    "encountered_vir_error": false
+  },
+  "functions": [
+    {
+      "function": "support::dead_at",
+      "fn_mode": "spec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "support::frozen_release_unaffected_by_appends",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "support::lemma_append_keeps_dead",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "support::lemma_extend_round",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "support::lemma_present_extends",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "support::lemma_rounds_grow",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "support::main",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "support::withdrawal_never_restores_support",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    }
+  ]
+}

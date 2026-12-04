@@ -1,0 +1,150 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 198584,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "garbage-truck.glb": "6f2943e0ba4c6d86eb69a9243224259d6e0f169f474228439cda0579d49d3509"
+      },
+      "part_bindings": {
+        "garbage-truck.arm@1": "0274234f1a11efefe24516f08f9bc8237c59b7d9baccf5efacae16ff891718d0",
+        "garbage-truck.body@1": "3b48c3f14b4f8772930a9a925abd29ea183c2dbcf6a8f1542da35223cb3efe40",
+        "garbage-truck.wheel-back-left@1": "a3dc9dca09607b60ae2c3a9d7094cf7c24b6f27d7da387e55add7441bb5bcf19",
+        "garbage-truck.wheel-back-right@1": "6b3482eb703a755a1ab0c2e5dce27e7e5f971ba14c7b51d5173519b738334d9b",
+        "garbage-truck.wheel-front-left@1": "30b5ba16adf4b6ae6c8a1640e44a2f883ac65c70a6e38f0ecedae93a1ce1dcc4",
+        "garbage-truck.wheel-front-right@1": "b9545aa2c4282a2232a86fd6eea8b70f9e0c350ddcc27435ef29cf02e1d53948"
+      },
+      "sha256": "f934c9d78ea088fb7cb2ae661a3a0db1a2d9a829c0c21b3c8d790674eac0dcad",
+      "signatures": {
+        "export": "f934c9d78ea088fb7cb2ae661a3a0db1a2d9a829c0c21b3c8d790674eac0dcad",
+        "mount:Arm": "86ad4c5ed0efaf2b8378511a859f37e830478f4462b45bf868b4ad6202b34a51",
+        "mount:Body": "8983955b4a847e795d49ff08a6ca8b205cb9194793259f748856f2eca67cb5ab",
+        "mount:WheelFL": "785c65f9e54bb2b23c91bb096e12f53b8a2a0cdeafd068594b3c55b42f182f8d",
+        "mount:WheelFR": "d6ae7137c469b4eea8d709a804d00646abda9a7daa8c31320ea0be13ba5ca558",
+        "mount:WheelRL": "2b7791d14a5e334b625832bf4b92afe1161f7f3694778e4a769f9894c78ed3b8",
+        "mount:WheelRR": "6e41ec6df10e3bc9038809b8f642ee97ca9f6893c35ea9d073ecd0ad6778d4ff",
+        "part:Arm": "71df32b2a6e213673b08bec1a1a826a89db24ee7cc00d7d91de69ab7fc836015",
+        "part:Body": "519b13668ac2cbeec86bf768b7aca0efcae770b697719f3a5450a19e7077c26c",
+        "part:WheelFL": "20697fd2d296d046db55f456b356503b23b36e98c6fdbcab982ef43759338f0f",
+        "part:WheelFR": "7a63c42148426b8b7b1a9e50e76cbb8e27275db77e42f432c9cedd8b9a6074b3",
+        "part:WheelRL": "20697fd2d296d046db55f456b356503b23b36e98c6fdbcab982ef43759338f0f",
+        "part:WheelRR": "7a63c42148426b8b7b1a9e50e76cbb8e27275db77e42f432c9cedd8b9a6074b3"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Arm": {
+        "id": "garbage-truck.arm@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "arm",
+          "source": {
+            "file": "garbage-truck.glb",
+            "node": "arm",
+            "type": "subtree"
+          }
+        }
+      },
+      "Body": {
+        "id": "garbage-truck.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "garbage-truck.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "garbage-truck.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "garbage-truck.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "garbage-truck.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "garbage-truck.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "garbage-truck.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "garbage-truck.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "garbage-truck.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "garbage-truck.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "garbage-truck",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "1065b14e1da0336e23d7bfe6ee3e0bf02244ffb94dad60ebd45d638b360b7981",
+  "dispositions": [],
+  "edition": "garbage-truck",
+  "glb": ".botty-shop/exports/garbage-truck.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339661266,
+  "receipt_id": "f2d718bf352c7739de4ad65c233bc4c62a301193ec3909436cd279b8e80a0407",
+  "review_order": [
+    "9f0c2bec51f65676a35b80650f52e5f2ab7d6f58c3f5199cc2903e3c46130a6f"
+  ],
+  "sha256": "f934c9d78ea088fb7cb2ae661a3a0db1a2d9a829c0c21b3c8d790674eac0dcad"
+}

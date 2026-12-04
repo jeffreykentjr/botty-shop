@@ -1,0 +1,33 @@
+name: Shop checks
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  shop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check documentation spelling
+        run: |
+          python3 -m pip install uv==0.10.0
+          uv run tools/check_english.py
+          python3 tests/check_english.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: rustup update stable --no-self-update && rustup default stable && rustup component add rustfmt clippy
+      - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+      - run: cargo build --locked && python3 tools/club_racer.py && python3 tools/inspect_deliveries.py
+      - name: Lifecycle tests
+        run: |
+          for test in workflow assemblies fit quality publication_race handoff coachworks fleet_wheels; do
+            echo "::group::$test"
+            python3 "tests/$test.py"
+            echo "::endgroup::"
+          done

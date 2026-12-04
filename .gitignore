@@ -1,0 +1,11 @@
+target/
+node_modules/
+.botty-shop/
+.godot/
+*.import
+__pycache__/
+.ruff_cache/
+.venv/
+*.blend1
+.DS_Store
+.claude/

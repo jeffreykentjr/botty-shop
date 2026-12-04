@@ -1,0 +1,7 @@
+[book]
+title = "The Botty Shop Workshop"
+language = "en-US"
+src = "src"
+
+[build]
+build-dir = "../target/workshop-book"

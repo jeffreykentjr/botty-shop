@@ -1,0 +1,23 @@
+{
+  "request_sha256": "32ca58ce75b495cb34c5ef17a4023615452d8b9397b3741155ac7d23c7bc4a14",
+  "backend_revision": "0.2.0",
+  "worker_sha256": "2c91d0a624832baeee3ebec6592597086f2f5eb81d66df5c7377d94ddf946582",
+  "sail": "sail 0.4.0",
+  "bounds": {
+    "kind": "check",
+    "max_states": 5000,
+    "max_depth": 100
+  },
+  "outcome": "holds",
+  "completion": "safety",
+  "verdict": "success",
+  "statistics": {
+    "depth": 7,
+    "distinct": 64,
+    "generated": 169,
+    "initial_generated": 1,
+    "left_on_queue": 0,
+    "reported_by_tlc": true
+  },
+  "trace": null
+}

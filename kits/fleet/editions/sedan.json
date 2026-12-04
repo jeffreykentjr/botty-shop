@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 121832,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "sedan.glb": "b532ea7d2c59f7f6b22b138cf1955218a2c1898f1cea932af4d3fd563c3959b7"
+      },
+      "part_bindings": {
+        "sedan.body@1": "33feffdb336f64e64996b4db7617aff2e06ce00c127fc7654376b644701374e0",
+        "sedan.wheel-back-left@1": "0397b95eb46a7612cd02c9ef3cdb9b65d402aad46821cabad428af005cf7f795",
+        "sedan.wheel-back-right@1": "be3a643902109e70136846f02c650d564e7b7056830065202fae1262e0c71473",
+        "sedan.wheel-front-left@1": "6e8cc49e0e6dc056eb51ba3ba7bd93a600c64f06f049a8be7bfad63b7fd611eb",
+        "sedan.wheel-front-right@1": "d40f1cef5d219139a769692e1f894c563e18fb8403387ede955cf08a71b66342"
+      },
+      "sha256": "1f703f6e4c1b5fcd8670360bcca6047732ae7e0a1d54ad800ce449f12e02554c",
+      "signatures": {
+        "export": "1f703f6e4c1b5fcd8670360bcca6047732ae7e0a1d54ad800ce449f12e02554c",
+        "mount:Body": "d8f79ba643b8f7e4a163f94af334072009294f92ff8eb31608f789fd394bb19b",
+        "mount:WheelFL": "b9b3666bc8f35c3050cd5675881a87e3f34e1f83c34eff5f90c156120fd2e192",
+        "mount:WheelFR": "7de79d9f145980a69ec08382cea978f03047913b541794850585d5e92c8c243f",
+        "mount:WheelRL": "ff129f3bef08785b7133666121691612519b62a505c37a2f373b4909ac736748",
+        "mount:WheelRR": "f352bf2851a085b5632753c3a72addca05cd55644a58c6050e090b81f2a01c0a",
+        "part:Body": "a7e26df88a52cc91b9d6e72ec318e02c7b86feecb21b6f68fb6aec3f682bbf21",
+        "part:WheelFL": "47498bd8d7e3fd230f0e5a061eb906264a506af4e562753671538246082e76ad",
+        "part:WheelFR": "c5555ae3c9296177b36245301064526a74d245a62e28db0dec40e4fff33dd7cc",
+        "part:WheelRL": "47498bd8d7e3fd230f0e5a061eb906264a506af4e562753671538246082e76ad",
+        "part:WheelRR": "c5555ae3c9296177b36245301064526a74d245a62e28db0dec40e4fff33dd7cc"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "sedan.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "sedan.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "sedan.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "sedan.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "sedan.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "sedan.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "sedan.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "sedan.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "sedan.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "sedan.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "sedan",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "f339d65d22180521d2b9b40276602121a6928d1dc6b452fee48d1c6ec2eb135e",
+  "dispositions": [],
+  "edition": "sedan",
+  "glb": ".botty-shop/exports/sedan.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339665216,
+  "receipt_id": "f3b864160669b27d661ff5eaff5aedad526183976de3a68872e40108ba0dd2d6",
+  "review_order": [
+    "24127a557c5b48dbbf626fc315e37e9c3f78eb007385130e1cd96c9e3737b775"
+  ],
+  "sha256": "1f703f6e4c1b5fcd8670360bcca6047732ae7e0a1d54ad800ce449f12e02554c"
+}

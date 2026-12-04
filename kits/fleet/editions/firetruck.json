@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 163224,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "firetruck.glb": "c0c0a22809316536468da7e9c7f57b8ec1a8e387ec3a1cde032976c6d8a6c7a4"
+      },
+      "part_bindings": {
+        "firetruck.body@1": "7b5b2a0c40a2823ea5d8db282e7422f548f893655c8ce40f0d413a77fc6ac9cd",
+        "firetruck.wheel-back-left@1": "72e8aa49cd787f9af7e408776d4eb1a5d8413875b01e3ede2023dad7d9568727",
+        "firetruck.wheel-back-right@1": "47142767e558edd986e16320131927366e80cbb2b7e22b10ec38c11c8f54da54",
+        "firetruck.wheel-front-left@1": "d06fc34f52695020e1f5cea994aeb5d5a60ebff5d6f0d5b1973b3fa053530fff",
+        "firetruck.wheel-front-right@1": "c3c287fb161ef5573df3ec5cf89ffbebcde2afd6f98d1efaad90b357be401f90"
+      },
+      "sha256": "244e8ba8eb4ebeef4b54efd5aa405103ddbab86b7bcd3086873353dfe2b91f16",
+      "signatures": {
+        "export": "244e8ba8eb4ebeef4b54efd5aa405103ddbab86b7bcd3086873353dfe2b91f16",
+        "mount:Body": "64a6f5626b4d27f622ae9fc03af33e76083fc1d9bb4321437b968d59205d9420",
+        "mount:WheelFL": "1c1824596e939f309b8b73cc4a95f61da01fc8dca42c25b3a276fc1d95da883e",
+        "mount:WheelFR": "a78efa493759314199c169052c6ead258177c5a66668f71280003392a2ac1461",
+        "mount:WheelRL": "bdeb8ba1bf79c9d2e9945e9eca72f3bfe3efb7e6312ed4a75f85a5625efa114e",
+        "mount:WheelRR": "e2cde029bfbdd5d06b50254d5fc3b1c7c22ed94e6c15dc060ad24b6b5ade3c0e",
+        "part:Body": "75d8321bbc141c1e14adc98acddef5b77e252c3d3e21bfd53f7f52aca5e5eadf",
+        "part:WheelFL": "20697fd2d296d046db55f456b356503b23b36e98c6fdbcab982ef43759338f0f",
+        "part:WheelFR": "7a63c42148426b8b7b1a9e50e76cbb8e27275db77e42f432c9cedd8b9a6074b3",
+        "part:WheelRL": "20697fd2d296d046db55f456b356503b23b36e98c6fdbcab982ef43759338f0f",
+        "part:WheelRR": "7a63c42148426b8b7b1a9e50e76cbb8e27275db77e42f432c9cedd8b9a6074b3"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "firetruck.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "firetruck.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "firetruck.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "firetruck.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "firetruck.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "firetruck.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "firetruck.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "firetruck.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "firetruck.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "firetruck.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "firetruck",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "313778d222d654e22f1ec8a0a73d148214060ff203efc4edbb1d973a96d5fa1e",
+  "dispositions": [],
+  "edition": "firetruck",
+  "glb": ".botty-shop/exports/firetruck.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339660874,
+  "receipt_id": "f7d0b218705db998a1e2ebe4447e3218dd931aa568cd26c4e3998c5022229918",
+  "review_order": [
+    "da8bd34fd86e2e5bfc485a31c939963da043f153547326e00eeb858318ae7775"
+  ],
+  "sha256": "244e8ba8eb4ebeef4b54efd5aa405103ddbab86b7bcd3086873353dfe2b91f16"
+}

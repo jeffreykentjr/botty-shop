@@ -1,0 +1,181 @@
+//! Supplier first-use qualification applies to an inspected fitment on a specific chassis.
+use super::*;
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema, clap::Args)]
+pub struct ArticleSpec {
+    name: String,
+    role: String,
+    report: String,
+    review: String,
+    author: String,
+}
+
+impl Session {
+    pub(super) fn first_article(&self, a: ArticleSpec) -> Result<Value> {
+        slug(&a.name)?;
+        ensure!(!a.author.trim().is_empty(), "Name the approving maker");
+        let report = self.record("fit-reports", &a.report)?;
+        let candidate = report["candidate"]
+            .as_str()
+            .context("Missing inspected car")?;
+        let trial = self.candidate(candidate)?;
+        let baseline = trial["work_order"]["baseline"]
+            .as_str()
+            .context("Trial needs a baseline")?;
+        let original = self.candidate(baseline)?;
+        let new = &trial["slots"][&a.role];
+        let old = &original["slots"][&a.role];
+        ensure!(
+            !new.is_null()
+                && !old.is_null()
+                && new["id"] != old["id"]
+                && new["part"]["kind"] == old["part"]["kind"],
+            "Expected a substitute at the named position"
+        );
+        ensure!(
+            report["status"] == "pass"
+                && report["scope"].as_str().and_then(|s| s.split('.').next())
+                    == Some(a.role.as_str()),
+            "Expected a passing plan for the selected position"
+        );
+        let mut roles = BTreeSet::new();
+        for finding in report["findings"]
+            .as_array()
+            .context("Missing measurements")?
+        {
+            for role in finding["roles"].as_array().unwrap() {
+                roles.insert(role.as_str().unwrap());
+            }
+        }
+        ensure!(
+            roles.contains(a.role.as_str()),
+            "Plan did not measure this occurrence"
+        );
+        let h = self.history(candidate)?;
+        let decision = &h["records"][&a.review];
+        ensure!(
+            decision["scope"] == "car.engine" && self.article_review_live(&h, &a.review)?,
+            "Expected a live grounded engine acceptance"
+        );
+        roles.insert("Body");
+        let interfaces:Map<_>=roles.iter().filter(|role| **role!=a.role).map(|role|(role.to_string(),
+            json!({"part":trial["slots"][role]["id"],"mount":trial["file"]["signatures"][format!("mount:{role}")]}))).collect();
+        self.save("first-articles",&a.name,json!({"name":a.name,"role":a.role,"candidate":candidate,"report":a.report,"plan":report["plan"],"review":a.review,"author":a.author,
+            "trim":trial["trim"],"replaces":old["id"],"substitute":new["id"],"interfaces":interfaces,
+            "baseline_mount":original["file"]["signatures"][format!("mount:{}",a.role)],
+            "selection":new,"trial_mount":trial["file"]["signatures"][format!("mount:{}",a.role)]}))
+    }
+
+    fn article_review_live(&self, h: &Value, review: &str) -> Result<bool> {
+        if !h["current"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == review && r["status"] == "accept")
+        {
+            return Ok(false);
+        }
+        let record = &h["records"][review];
+        let support: Vec<String> = serde_json::from_value(record["support"].clone())?;
+        let events = serde_json::from_value(h["records"].clone())?;
+        let order: Vec<String> = serde_json::from_value(h["order"].clone())?;
+        let dead = quality::withdrawn(&events, &order);
+        let inspected: Vec<String> = support
+            .into_iter()
+            .filter(|id| {
+                let e = &events[id];
+                !dead.contains(id)
+                    && e["attachment"]["sha256"].is_string()
+                    && e["engine"].as_str().is_some_and(|s| !s.is_empty())
+            })
+            .collect();
+        Ok(!inspected.is_empty()
+            && self.covered(
+                &self.catalog()?.policy,
+                "car.engine",
+                record["author"].as_str().unwrap_or(""),
+                &inspected,
+                h,
+            )?)
+    }
+
+    pub(super) fn substitutes(&self, candidate: &str, role: &str) -> Result<Value> {
+        let car = self.candidate(candidate)?;
+        ensure!(!car["slots"][role].is_null(), "Unknown position");
+        let mut approved = Vec::new();
+        for article in self.related("first-articles", "role", role)? {
+            if article["trim"] != car["trim"]
+                || article["replaces"] != car["slots"][role]["id"]
+                || article["baseline_mount"] != car["file"]["signatures"][format!("mount:{role}")]
+            {
+                continue;
+            }
+            let interfaces = article["interfaces"].as_object().unwrap();
+            if !interfaces.iter().all(|(r, v)| {
+                v["part"] == car["slots"][r]["id"]
+                    && v["mount"] == car["file"]["signatures"][format!("mount:{r}")]
+            }) {
+                continue;
+            }
+            let h = self.history(article["candidate"].as_str().unwrap())?;
+            if self.article_review_live(&h, article["review"].as_str().unwrap())?
+                && h["blockers"].as_array().unwrap().is_empty()
+                && self
+                    .holds(article["candidate"].as_str().unwrap())?
+                    .is_empty()
+            {
+                approved.push(article);
+            }
+        }
+        Ok(json!({"candidate":candidate,"role":role,"approved":approved}))
+    }
+
+    pub(super) fn successor(&self, old: &str, new: &str, reason: &str) -> Result<Value> {
+        ensure!(
+            old != new && !reason.trim().is_empty(),
+            "Supply different revisions and a reason"
+        );
+        let catalog = self.catalog()?;
+        if let (Some(a), Some(b)) = (old.strip_prefix("finish:"), new.strip_prefix("finish:")) {
+            let mut found = Vec::new();
+            for name in [a, b] {
+                ensure!(name.contains('@'), "Finish needs a revision");
+                self.bind_definition(
+                    "finish-revisions",
+                    name,
+                    catalog.finishes.get(name).context("Unknown finish")?,
+                    true,
+                    &mut found,
+                )?;
+            }
+            PreflightReport::check(found)?;
+        } else {
+            let a = catalog.parts.get(old).context("Unknown previous part")?;
+            let b = catalog.parts.get(new).context("Unknown successor")?;
+            ensure!(
+                a.kind == b.kind
+                    && self.db.get("parts", old)?.is_some()
+                    && self.db.get("parts", new)?.is_some(),
+                "Both revisions must have a fitted binding of the same kind"
+            );
+        }
+        let mut seen = BTreeSet::from([old.to_owned()]);
+        let mut current = new.to_owned();
+        loop {
+            ensure!(seen.insert(current.clone()), "Cyclic supersession");
+            let Some(bytes) = self.db.get("successors", &current)? else {
+                break;
+            };
+            let record: Value = serde_json::from_slice(&bytes)?;
+            current = record["successor"]
+                .as_str()
+                .context("Invalid successor")?
+                .to_owned();
+        }
+        self.save(
+            "successors",
+            old,
+            json!({"previous":old,"successor":new,"reason":reason}),
+        )
+    }
+}

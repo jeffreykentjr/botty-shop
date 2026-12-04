@@ -1,0 +1,67 @@
+{
+  "runner": "cargo kani",
+  "tools": {
+    "kani": "0.68.0",
+    "cbmc": "6.11.0 (cbmc-6.11.0)"
+  },
+  "backend": "kani",
+  "counts": {
+    "bounded_success": 3,
+    "counterexample": 0
+  },
+  "harnesses": [
+    {
+      "harness": "policy::proofs::closure_matches_fixpoint",
+      "outcome": "bounded_success",
+      "native_status": "Success",
+      "evidence_tier": "bounded",
+      "check_counts": {
+        "total_properties": 534,
+        "passed": 527,
+        "failed": 0,
+        "unreachable": 7
+      }
+    },
+    {
+      "harness": "policy::proofs::publishable_matches_model",
+      "outcome": "bounded_success",
+      "native_status": "Success",
+      "evidence_tier": "bounded",
+      "check_counts": {
+        "total_properties": 1171,
+        "passed": 1164,
+        "failed": 0,
+        "unreachable": 7
+      }
+    },
+    {
+      "harness": "policy::proofs::withdrawal_is_monotone",
+      "outcome": "bounded_success",
+      "native_status": "Success",
+      "evidence_tier": "bounded",
+      "check_counts": {
+        "total_properties": 2168,
+        "passed": 2154,
+        "failed": 0,
+        "unreachable": 14
+      }
+    }
+  ],
+  "mutants": [
+    {
+      "mutant": "support requires every cited observation live",
+      "harness": "policy::proofs::publishable_matches_model",
+      "outcome": "counterexample"
+    },
+    {
+      "mutant": "withdrawal does not reach derived observations",
+      "harness": "policy::proofs::closure_matches_fixpoint",
+      "outcome": "counterexample"
+    },
+    {
+      "mutant": "requirement coverage ignores withdrawal",
+      "harness": "policy::proofs::withdrawal_is_monotone",
+      "outcome": "counterexample"
+    }
+  ]
+}

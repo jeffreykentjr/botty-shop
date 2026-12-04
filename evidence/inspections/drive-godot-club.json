@@ -1,0 +1,10 @@
+{
+  "capture_sha256": "9b0863c58b741cd36715a0a00689ca1d4504f82b481bb60b408154ae51c5700b",
+  "distance_m": 1.36573135852814,
+  "edition": "club-racer",
+  "glb_sha256": "fcd712f58295c70f9f9a2ed402f0dbf42d884d1058ca3ae5e76d96320f315e1c",
+  "godot": "4.7.2-stable (official)",
+  "local_paint_materials": 1,
+  "spin_rad": -3.90308407550407,
+  "wheel_count": 4
+}

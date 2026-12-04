@@ -1,0 +1,496 @@
+{
+  "bom": {
+    "assemblies": {
+      "Equipment": "equipment.parcel-mini@1",
+      "WheelFL": "wheel.parcel-mini-fl@1",
+      "WheelFR": "wheel.parcel-mini-fr@1",
+      "WheelRL": "wheel.parcel-mini-rl@1",
+      "WheelRR": "wheel.parcel-mini-rr@1"
+    },
+    "file": {
+      "bytes": 164400,
+      "dependencies": {
+        "parts/axle-trussed-beam.glb": "b82b2269cb1ec00231caf927b2fc30780df2109740e5a58e76469c269d7a7f3d",
+        "parts/body-parcel-mini.glb": "329e01d7b15aa7662c103da206c144590687c1523b8e03d085ec359e0d4277f1",
+        "parts/cargo-slatted-crate.glb": "a058a04a374259d0a946b60036e4d2d37d4153bac35a86493b1a3a30b3cff338",
+        "parts/front-split-grille.glb": "56cfaf2e6a423a53c6a772ab907705c99eec51f78554a288f2ecdd1705017e0f",
+        "parts/lamp-spot-trio.glb": "89d418370ef7ab3c1a1fe958d0351e17284c2e95bc6f62550bcfb9d0eee9b162",
+        "parts/rim-clover.glb": "f9855a1418d50e469386bfd7b429453bc549677dd802e76df2b36d942d697375",
+        "parts/tire-three-rib.glb": "840618cc645862012dca4361578fb4368dac42234aa1001b16163fb820ec4899",
+        "parts/wing-stepped-tail.glb": "ca88c8e5418c28204f9e097fc0de17b9049c866037ba6d4c8252b0a511f9cc94"
+      },
+      "part_bindings": {
+        "axle.trussed-beam@1": "6ba6dd5cd7e66f52fdff04fc9a7519bbbab2d5048b06b8ca7f764305ae7d26ba",
+        "body.parcel-mini@1": "ef3ec2e7ddfc772877abe562596d11f3e3709a1fef8201e11c1cffa7b38c9126",
+        "cargo.slatted-crate@1": "f38b164ecb10ddc152807f83614a4182c406c44a448eb7de7e92ca05f9bbffc7",
+        "front.split-grille@1": "fcbe3f5d36fb7d59a825c7fb9c256516d941759fa7dd59e3b8a9c46aff5a9164",
+        "lamp.spot-trio@1": "16e3773331ef48176b75545ca8043baf89ba20016e23fa170c346e3ae9ac7301",
+        "rim.clover@1": "f810909eccf965f377451fa309d8a84e22b0242a4cd1c6d63fb4f7efb1d337a1",
+        "tire.three-rib@1": "dff29d03f9b120c5e70aae57d7e97f2d19c7596b1703c57300c22c83b76579e6",
+        "wing.stepped-tail@1": "e326debede19a3dadd5653cafd2438a3c92df1986fbcd7096067590753840c02"
+      },
+      "sha256": "8cad206175be5f78d8a8c29c80ff9ab1a6585730b8c60dec0e7533b1b86d8d66",
+      "signatures": {
+        "export": "8cad206175be5f78d8a8c29c80ff9ab1a6585730b8c60dec0e7533b1b86d8d66",
+        "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+        "mount:Equipment__Cargo": "88274bb7c67fdcf27b4f1bd22c2b65b964164798f76f511d6ebdf564680a07b0",
+        "mount:Equipment__Front": "e274d3cc55a1a5a69930e3811d15d9f4384af28f0a5387382ef6982506953bb5",
+        "mount:Equipment__FrontAxle": "f8b143bbe0c0004d8acaafe8224420702f1930233f25a5c9aa704ea01d616bf5",
+        "mount:Equipment__Lamp": "4eeaa3ae65765cf19d21c51e95811a9d3b4133bfff49b1ec17fdfeb75eecd98d",
+        "mount:Equipment__RearAxle": "a100e6de8520854e5c787e89b969ac270aada3859830ad4c98b59906fc8f6561",
+        "mount:Equipment__Wing": "c19e970357ee030b56f22cab4c8adbc511b7b6b07d83950384cc7b2bea8a3542",
+        "mount:WheelFL__Rim": "d163e1642d5cfbdea33dc1c2240fc70900c3145a1a75a29cd8a290d21e6f16ee",
+        "mount:WheelFL__Tire": "d163e1642d5cfbdea33dc1c2240fc70900c3145a1a75a29cd8a290d21e6f16ee",
+        "mount:WheelFR__Rim": "eeaf4c8537db32f50124a073ce658f6eb7edb98ef0a40dae7f0061d2d4843915",
+        "mount:WheelFR__Tire": "eeaf4c8537db32f50124a073ce658f6eb7edb98ef0a40dae7f0061d2d4843915",
+        "mount:WheelRL__Rim": "85732690d5de3b43d1aa8ec75503ccbec4536cf1d458544bfd6e73d9f960c377",
+        "mount:WheelRL__Tire": "85732690d5de3b43d1aa8ec75503ccbec4536cf1d458544bfd6e73d9f960c377",
+        "mount:WheelRR__Rim": "4c9be2b99934d48ecf6125f2e6ec923ac954fd6e38d3c1816228ca327e20ebba",
+        "mount:WheelRR__Tire": "4c9be2b99934d48ecf6125f2e6ec923ac954fd6e38d3c1816228ca327e20ebba",
+        "part:Body": "5e63761b78525ee0a105dd4d03430aa46f0e95c546778dd6a47a2daec004697e",
+        "part:Equipment__Cargo": "ba8d277bc7d36386999929f5a42b670112a7346246b28c1a5bf145b5a16c956f",
+        "part:Equipment__Front": "a00b080ecf6d4dc35c5f4f27b92fd3c190a5f6cdea8e65f81d10a972b536133f",
+        "part:Equipment__FrontAxle": "109fda6d862448214c3f2d3ade85cc83decdfaf4bb03e7f2d67461d6bae34d84",
+        "part:Equipment__Lamp": "5606968abbbcc2558ebfecaae79831f8ea84fbb0ceefc6637f96f8984e317e9e",
+        "part:Equipment__RearAxle": "109fda6d862448214c3f2d3ade85cc83decdfaf4bb03e7f2d67461d6bae34d84",
+        "part:Equipment__Wing": "ea025d2293edb08d7b945a2b0c6fe3638522053d1ae417d0be376419f704f21e",
+        "part:WheelFL__Rim": "02ede7994e6651361e37d88c87603e7939ddff2965eede0fbbac5315fc415967",
+        "part:WheelFL__Tire": "866805fb6b584764c4ce8d83dc287667bfed91d9a1118277ff4b7a3416d20b80",
+        "part:WheelFR__Rim": "02ede7994e6651361e37d88c87603e7939ddff2965eede0fbbac5315fc415967",
+        "part:WheelFR__Tire": "866805fb6b584764c4ce8d83dc287667bfed91d9a1118277ff4b7a3416d20b80",
+        "part:WheelRL__Rim": "02ede7994e6651361e37d88c87603e7939ddff2965eede0fbbac5315fc415967",
+        "part:WheelRL__Tire": "866805fb6b584764c4ce8d83dc287667bfed91d9a1118277ff4b7a3416d20b80",
+        "part:WheelRR__Rim": "02ede7994e6651361e37d88c87603e7939ddff2965eede0fbbac5315fc415967",
+        "part:WheelRR__Tire": "866805fb6b584764c4ce8d83dc287667bfed91d9a1118277ff4b7a3416d20b80"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "rules": {},
+    "schema_version": 2,
+    "slots": {
+      "Body": {
+        "id": "body.parcel-mini@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "body",
+          "source": {
+            "file": "parts/body-parcel-mini.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Cargo": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              1.76,
+              -0.09500000000000004
+            ]
+          }
+        ],
+        "id": "cargo.slatted-crate@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "cargo",
+          "source": {
+            "file": "parts/cargo-slatted-crate.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Front": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.61,
+              -1.41
+            ]
+          }
+        ],
+        "id": "front.split-grille@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "front",
+          "source": {
+            "file": "parts/front-split-grille.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__FrontAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              -0.96
+            ]
+          }
+        ],
+        "id": "axle.trussed-beam@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-trussed-beam.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Lamp": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              -1.12
+            ]
+          }
+        ],
+        "id": "lamp.spot-trio@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "lamp",
+          "source": {
+            "file": "parts/lamp-spot-trio.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__RearAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              0.96
+            ]
+          }
+        ],
+        "id": "axle.trussed-beam@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-trussed-beam.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Wing": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              1.17
+            ]
+          }
+        ],
+        "id": "wing.stepped-tail@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "wing",
+          "source": {
+            "file": "parts/wing-stepped-tail.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -0.96
+            ]
+          }
+        ],
+        "id": "rim.clover@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-clover.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -0.96
+            ]
+          }
+        ],
+        "id": "tire.three-rib@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-three-rib.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -0.96
+            ]
+          }
+        ],
+        "id": "rim.clover@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-clover.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -0.96
+            ]
+          }
+        ],
+        "id": "tire.three-rib@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-three-rib.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              0.96
+            ]
+          }
+        ],
+        "id": "rim.clover@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-clover.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              0.96
+            ]
+          }
+        ],
+        "id": "tire.three-rib@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-three-rib.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              0.96
+            ]
+          }
+        ],
+        "id": "rim.clover@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-clover.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              0.96
+            ]
+          }
+        ],
+        "id": "tire.three-rib@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-three-rib.glb",
+            "type": "whole"
+          }
+        }
+      }
+    },
+    "trim": "parcel-mini",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "a072b23b6e8e4dbd6dbaca6da08ab7dc68eb0e89f435f08befb52f16acb670a5",
+  "dispositions": [],
+  "edition": "parcel-mini",
+  "glb": ".botty-shop/exports/parcel-mini.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796424635801,
+  "receipt_id": "ec600ac8e24417914342d20e63f1877cf3d77ac25d3f8080daddff318e45a5e7",
+  "review_order": [
+    "7bf4c0982d991a6ebe3ffbfdf8d9112db6b55a4509aeb4ea94903c040f1adc0a"
+  ],
+  "sha256": "8cad206175be5f78d8a8c29c80ff9ab1a6585730b8c60dec0e7533b1b86d8d66"
+}

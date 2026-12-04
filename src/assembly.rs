@@ -1,0 +1,213 @@
+//! Resolve revisioned nested positions before asking the geometry worker to compose.
+use super::*;
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Frame {
+    pub translation_m: [f64; 3],
+    pub rotation_xyzw: [f64; 4],
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Use {
+    kind: Kind,
+    part: String,
+    frame: Option<Frame>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Assembly {
+    kind: Kind,
+    children: Map<Use>,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Rule {
+    when: Map<String>,
+    requires: Map<String>,
+}
+
+pub(super) struct Resolution {
+    pub leaves: Map<Value>,
+    pub assemblies: Map<String>,
+    pub used_rules: Map<Value>,
+}
+
+impl Session {
+    /// Freeze a named revision's definition, or report a different earlier one.
+    pub(super) fn bind_definition(
+        &self,
+        group: &str,
+        name: &str,
+        value: &impl Serialize,
+        keep: bool,
+        found: &mut Vec<PreflightError>,
+    ) -> Result<()> {
+        let bytes = encoded(value)?;
+        if let Some(existing) = self.db.get(group, name)?
+            && bytes != existing
+        {
+            found.push(PreflightError::RevisionRebind {
+                group: group.into(),
+                name: name.into(),
+            });
+            return Ok(());
+        }
+        if keep {
+            self.db.insert(group, name, &bytes)?;
+        }
+        Ok(())
+    }
+
+    /// Walk the nested positions from the root mounts, collecting every violation.
+    pub(super) fn resolve_assembly(
+        &self,
+        catalog: &Catalog,
+        selected: &Map<String>,
+        keep: bool,
+        found: &mut Vec<PreflightError>,
+    ) -> Result<Resolution> {
+        let mut pending = Vec::new();
+        let mut choices = Map::new();
+        let mut result = Resolution {
+            leaves: Map::new(),
+            assemblies: Map::new(),
+            used_rules: Map::new(),
+        };
+        for (role, kind) in &catalog.slots {
+            if role.contains("__") {
+                found.push(PreflightError::ReservedSeparator { path: role.clone() });
+                continue;
+            }
+            let Some(id) = selected.get(role) else {
+                found.push(PreflightError::MissingSelection { path: role.clone() });
+                continue;
+            };
+            pending.push((
+                role.clone(),
+                kind.clone(),
+                id.clone(),
+                Vec::<Frame>::new(),
+                Vec::<String>::new(),
+            ));
+        }
+        while let Some((path, kind, default, frames, ancestors)) = pending.pop() {
+            let id = selected.get(&path).unwrap_or(&default);
+            choices.insert(path.clone(), id.clone());
+            if let Some(assembly) = catalog.assemblies.get(id) {
+                if catalog.parts.contains_key(id)
+                    || assembly.kind != kind
+                    || assembly.children.is_empty()
+                {
+                    found.push(PreflightError::InvalidAssembly {
+                        path,
+                        assembly: id.clone(),
+                    });
+                    continue;
+                }
+                if ancestors.contains(id) {
+                    found.push(PreflightError::Cycle {
+                        path,
+                        assembly: id.clone(),
+                    });
+                    continue;
+                }
+                self.bind_definition("assembly-revisions", id, assembly, keep, found)?;
+                result.assemblies.insert(path.clone(), id.clone());
+                let mut next = ancestors;
+                next.push(id.clone());
+                for (name, child) in &assembly.children {
+                    let child_path = format!("{path}__{name}");
+                    if !slug_ok(name) {
+                        found.push(PreflightError::InvalidIdentifier {
+                            path: child_path,
+                            value: name.clone(),
+                        });
+                        continue;
+                    }
+                    if name.contains("__") {
+                        found.push(PreflightError::ReservedSeparator { path: child_path });
+                        continue;
+                    }
+                    let mut nested = frames.clone();
+                    if let Some(frame) = &child.frame {
+                        let norm: f64 = frame.rotation_xyzw.iter().map(|x| x * x).sum();
+                        let unit = (norm - 1.0).abs() < 1e-6;
+                        if !unit {
+                            found.push(PreflightError::InvalidRotation { path: child_path });
+                            continue;
+                        }
+                        nested.push(frame.clone());
+                    }
+                    pending.push((
+                        child_path,
+                        child.kind.clone(),
+                        child.part.clone(),
+                        nested,
+                        next.clone(),
+                    ));
+                }
+            } else {
+                let Some(part) = catalog.parts.get(id) else {
+                    found.push(PreflightError::UnknownPart {
+                        path,
+                        part: id.clone(),
+                    });
+                    continue;
+                };
+                if part.kind != kind {
+                    found.push(PreflightError::KindMismatch {
+                        path,
+                        part: id.clone(),
+                        expected: kind.0.clone(),
+                        found: part.kind.0.clone(),
+                    });
+                    continue;
+                }
+                let mut leaf = json!({"id":id,"part":part,"mount_m":null});
+                if !frames.is_empty() {
+                    leaf["frames"] = json!(frames);
+                }
+                result.leaves.insert(path, leaf);
+            }
+        }
+        for path in selected.keys().filter(|k| !choices.contains_key(*k)) {
+            found.push(PreflightError::UndeclaredOccurrence { path: path.clone() });
+        }
+        for (name, rule) in &catalog.rules {
+            if rule.when.is_empty() || rule.requires.is_empty() {
+                found.push(PreflightError::EmptyRule { rule: name.clone() });
+                continue;
+            }
+            self.bind_definition("option-rules", name, rule, keep, found)?;
+            if rule
+                .when
+                .iter()
+                .all(|(role, id)| choices.get(role) == Some(id))
+            {
+                let condition = rule
+                    .when
+                    .iter()
+                    .map(|(role, id)| format!("{role}={id}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                for (role, id) in &rule.requires {
+                    if choices.get(role) != Some(id) {
+                        found.push(PreflightError::MissingRequired {
+                            rule: name.clone(),
+                            role: role.clone(),
+                            required: id.clone(),
+                            selected: choices.get(role).cloned(),
+                            condition: condition.clone(),
+                        });
+                    }
+                }
+                result.used_rules.insert(name.clone(), json!(rule));
+            }
+        }
+        Ok(result)
+    }
+}

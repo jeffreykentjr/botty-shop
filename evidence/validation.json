@@ -1,0 +1,30 @@
+{
+  "validator": "2.0.0-dev.3.10",
+  "files": {
+    "club-racer.glb": {
+      "sha256": "fcd712f58295c70f9f9a2ed402f0dbf42d884d1058ca3ae5e76d96320f315e1c",
+      "numErrors": 0,
+      "numWarnings": 0
+    },
+    "rally-offset.glb": {
+      "sha256": "9a7293583454724ea609d7765d5dfe8b0fe07f53f9c8abccf983ad06f00b06c8",
+      "numErrors": 0,
+      "numWarnings": 0
+    },
+    "rally-v1.glb": {
+      "sha256": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544",
+      "numErrors": 0,
+      "numWarnings": 0
+    },
+    "rally-v2.glb": {
+      "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
+      "numErrors": 0,
+      "numWarnings": 0
+    },
+    "street-v1.glb": {
+      "sha256": "a63978036ff4ed85642010a823964f6f6198cb7ee41fb1e2be4cad9ed0217d94",
+      "numErrors": 0,
+      "numWarnings": 0
+    }
+  }
+}

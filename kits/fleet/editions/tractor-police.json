@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 206032,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "tractor-police.glb": "25cd7801798fd1c81bb82cd8e9d5ec1ec1797b9fb720304efff5e6cbc7949142"
+      },
+      "part_bindings": {
+        "tractor-police.body@1": "235050e8f5a770cd804d5985ab1cb93094b45bc9670c56d643832fd533099c00",
+        "tractor-police.wheel-back-left@1": "0d88555fcd5e00cb18c4791d7360e7a50d114767ede0132ba6acdfcda718b97c",
+        "tractor-police.wheel-back-right@1": "782c38e07eea41e42f2ed51ac8add7f8f68aa5b629a00c98c6f9aef0fb5b7ddc",
+        "tractor-police.wheel-front-left@1": "8f30d50e9c1b2938a48920ac81a8299d8baf0267ace726afa974132816a18387",
+        "tractor-police.wheel-front-right@1": "f45f317191b9fc91125dbe7ef8df41f851ee12214d8dda8f1bd0bbe9b51b6cd6"
+      },
+      "sha256": "1454cde1cf361b2b066855857362edcccc1e876afa28979fc1fd5ba2fd3a9f4b",
+      "signatures": {
+        "export": "1454cde1cf361b2b066855857362edcccc1e876afa28979fc1fd5ba2fd3a9f4b",
+        "mount:Body": "dd3971443de2a5a5d531a6f1b0c312cfb86e73b45d574e9d41963e4b780205b7",
+        "mount:WheelFL": "0846736dcd4d509d850bab2632c1e788e4a849cd5d3fbb063a0f39648925485b",
+        "mount:WheelFR": "209bd9f66ab2cf2f861b678a5161bc40a469994aa78da83256f90376f30f7609",
+        "mount:WheelRL": "e04950efc39987893f796746b7ca62b71d925f9afca68de0d5c3f65e7c465dd1",
+        "mount:WheelRR": "cd68bcbe6d84e2bc38ed801b87c989dcd095cc7dcfb85f034e991f8abbfb3339",
+        "part:Body": "ebe70f9f0d814ba9b950fa654b177929243274e0399265ded7e30ab2874a6381",
+        "part:WheelFL": "57606c0a40e1d93a7fa8a3452d1481a4f81008b6727683057717bfb45291a305",
+        "part:WheelFR": "cf8d9d28ac36dcfc6fce4924b7d2ca222de40dc9ad74fee4f43a69fdfad39cc2",
+        "part:WheelRL": "32b2cac2f650a98171990eee06898a093311f1660eb66ac82cda79a2ef423f7e",
+        "part:WheelRR": "52c78e889e567dbf66490b97486bdbacdb1cc1a753c0e2991763e2aebe597122"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "tractor-police.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "tractor-police.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "tractor-police.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor-police.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "tractor-police.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor-police.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "tractor-police.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor-police.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "tractor-police.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor-police.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "tractor-police",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "b5252db7fa7ddae1e6b29a3402ad390e04430675d38b17e694f6b08c2986531c",
+  "dispositions": [],
+  "edition": "tractor-police",
+  "glb": ".botty-shop/exports/tractor-police.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339668005,
+  "receipt_id": "7928acb20ea9b0c7c2f799c419fca468738bbd8e48050534bdf814c328a77c80",
+  "review_order": [
+    "83702a4d14c2ea76245c15f1c6a57e08b97ee19825d97b4acef82077ae331319"
+  ],
+  "sha256": "1454cde1cf361b2b066855857362edcccc1e876afa28979fc1fd5ba2fd3a9f4b"
+}

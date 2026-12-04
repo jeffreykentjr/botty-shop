@@ -1,0 +1,13 @@
+config_version=5
+
+[application]
+config/name="Botty Shop import proof"
+run/main_scene="res://proof.tscn"
+
+[display]
+window/size/viewport_width=160
+window/size/viewport_height=100
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.2, 0.24, 0.29, 1)

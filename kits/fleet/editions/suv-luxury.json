@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 125504,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "suv-luxury.glb": "9e2a79dc050189d4555a88d2e9da0f30ff946ba74f1d43b5b3bda3c193d1f7d7"
+      },
+      "part_bindings": {
+        "suv-luxury.body@1": "bc2ce7d1af044a87959d3ed6e69a8c527e4fb0fede02127481dd7757619a92f8",
+        "suv-luxury.wheel-back-left@1": "13983267c6b6f3a109a2c28bc29eaa72d1f0d3f88399b6feb0d14869f5d48ba2",
+        "suv-luxury.wheel-back-right@1": "3e2d12c9135c49b5842c6c67ed7835dbbb51a98da27437e636f4a13be5767211",
+        "suv-luxury.wheel-front-left@1": "7b44642bb96db736c7b004b1afbe773eca7a800b98c6940d71a2621dd47e458e",
+        "suv-luxury.wheel-front-right@1": "f37714287f013b1da002d11804c10021e0c54418789d38b828aa2dd7740b5028"
+      },
+      "sha256": "e6c145bc082a8f245239b65ab6ba7aa1dafc0bb23b93caabf18d844feb7fc72c",
+      "signatures": {
+        "export": "e6c145bc082a8f245239b65ab6ba7aa1dafc0bb23b93caabf18d844feb7fc72c",
+        "mount:Body": "8983955b4a847e795d49ff08a6ca8b205cb9194793259f748856f2eca67cb5ab",
+        "mount:WheelFL": "3c53e369e059876baefd978c8c3783ddb9dc45515a3154ebe50b3b322b2402a3",
+        "mount:WheelFR": "7cf7fd64ffa47a2756d538d9d122c632dd01c5ee5190e49e616799b7821b1fdd",
+        "mount:WheelRL": "7e906d9352adaa807953747e4ff9d59162a5f00be272071d9e49e18f8ae2c732",
+        "mount:WheelRR": "a161b3cf272548efb6e2ff2df658ad1d003933498b648b766517c2c72876d4ca",
+        "part:Body": "97f1a567abd40ece3fd0cc7c3310b7b1e4db52a96d25e9d9cca7b983a73d7474",
+        "part:WheelFL": "850d4485665e10d7d7a6bf4b4271696c2a0bfd9946e5ac5e447984bc44d012e8",
+        "part:WheelFR": "6812cfe413b61de23ea4b95a961ebfdc904272998774698ffb97b317a5203bac",
+        "part:WheelRL": "850d4485665e10d7d7a6bf4b4271696c2a0bfd9946e5ac5e447984bc44d012e8",
+        "part:WheelRR": "6812cfe413b61de23ea4b95a961ebfdc904272998774698ffb97b317a5203bac"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "suv-luxury.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "suv-luxury.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "suv-luxury.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "suv-luxury.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "suv-luxury.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "suv-luxury.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "suv-luxury.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "suv-luxury.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "suv-luxury.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "suv-luxury.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "suv-luxury",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "45a34c88a6b9b7caa5c2100e622841ba5b327377394ad25a345511058024aefa",
+  "dispositions": [],
+  "edition": "suv-luxury",
+  "glb": ".botty-shop/exports/suv-luxury.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339666444,
+  "receipt_id": "d346958f8d374ec3441e39f4cc7a445bc49478eae627a0ca29860902d9229687",
+  "review_order": [
+    "ff428b278aac7a4c175ee51179c7ed6982509e7ead6583eb951fbd561e7053f6"
+  ],
+  "sha256": "e6c145bc082a8f245239b65ab6ba7aa1dafc0bb23b93caabf18d844feb7fc72c"
+}

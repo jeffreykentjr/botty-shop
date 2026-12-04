@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 125284,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "van.glb": "ed4ed56e8e5ed98db050af09ed2062b3b6bb7b93eab1e563cb6774b387b233a1"
+      },
+      "part_bindings": {
+        "van.body@1": "524d66999f2501e9ea358660554b0499107938b9596a9e1c1d25c41acdb7cf37",
+        "van.wheel-back-left@1": "6ca36aadf30b90c870f3be7993b4d9226560290b1d960e52894bc0394492d661",
+        "van.wheel-back-right@1": "675a4049789a5a52eb71738aec2b06e7c33838c2dac6b2aab3f03ee59e251d0e",
+        "van.wheel-front-left@1": "b827678c140cb783aeba780fad2043e08148879b412c959afc06d0a9167d7d8a",
+        "van.wheel-front-right@1": "8f172b33d62a88cbce8957dda1aa55cb8399918c081cb306f033e66424527759"
+      },
+      "sha256": "0403be83debf6884a1685da2e49aadecea1ed420f2a103cf9defec9b48623efb",
+      "signatures": {
+        "export": "0403be83debf6884a1685da2e49aadecea1ed420f2a103cf9defec9b48623efb",
+        "mount:Body": "0fde275c8719d9fdeaa4d1dbab03b6ff800e6a5c9e5fd99e9dce27b0e410eb98",
+        "mount:WheelFL": "c639110f20d049c67334cae73f02ddff002780f4eb3a7ab492327d900feb46b0",
+        "mount:WheelFR": "c553e9821c99b03129610756c743f573710f5a83a1250ea62e30591e918d0a2d",
+        "mount:WheelRL": "0aa2a53d0de41397231503cb74f8cc6ea9f5f3a0cdf5f78abda2a65845ce8641",
+        "mount:WheelRR": "58af813add7b63d087b047da5578ac90b215d3ad019512f463336a954492bc33",
+        "part:Body": "be1256c9894933ec3f621d9846ac9a6dab5492381cd1f90bdb3703521ca1a443",
+        "part:WheelFL": "9f71480236498a888fc01af366d213210df1f357d60c806f83baf2cc31e166c6",
+        "part:WheelFR": "f28c7b602f3a0b43c4663b4d5cef9808715ec28d5825a86a77514f2a7890cb04",
+        "part:WheelRL": "9f71480236498a888fc01af366d213210df1f357d60c806f83baf2cc31e166c6",
+        "part:WheelRR": "f28c7b602f3a0b43c4663b4d5cef9808715ec28d5825a86a77514f2a7890cb04"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "van.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "van.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "van.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "van.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "van.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "van.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "van.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "van.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "van.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "van.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "van",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "1fc9b4693d38357d8fda2d22d2b26d9e67826887d1541bcc46918b8f65fd30ed",
+  "dispositions": [],
+  "edition": "van",
+  "glb": ".botty-shop/exports/van.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339669986,
+  "receipt_id": "a5671cbef0dc637109f83192c85424c81b9f171677e5448542f03feb2c102227",
+  "review_order": [
+    "184a9d70e5da09f28a4eb6b4122afedeb641c69d05505b09cf94bfcab4d2e8dc"
+  ],
+  "sha256": "0403be83debf6884a1685da2e49aadecea1ed420f2a103cf9defec9b48623efb"
+}

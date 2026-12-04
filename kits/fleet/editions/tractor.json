@@ -1,0 +1,134 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 186084,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "tractor.glb": "48b30b3e4bb0adb48378c473dc27ee5ae4d9296ec758c85816f17121a3ce8371"
+      },
+      "part_bindings": {
+        "tractor.body@1": "2521508614e2fc6469ba147b9e9d189c857a97749bc2614f158a9ad7864310a5",
+        "tractor.wheel-back-left@1": "c503e3cc0c81f602bf135ab52dc4a8c8016b6969143bce7b2ca868045d41b860",
+        "tractor.wheel-back-right@1": "d7384f391d2191fa4e9c5380ec04444a56f35d2d17298c57e53242ab64e3c2ef",
+        "tractor.wheel-front-left@1": "057c491c75fd38603006e0e59e6c3cc66f015fee59cbfb0f5aa2571e20b28cd9",
+        "tractor.wheel-front-right@1": "18e951213109180d2926a3e7a8040fdb1fa4d8fd841a67481b69deba468210d6"
+      },
+      "sha256": "140fd93321631cc2aa1039a9f528a03bdc0aa721c63e74451774708c079fe5a9",
+      "signatures": {
+        "export": "140fd93321631cc2aa1039a9f528a03bdc0aa721c63e74451774708c079fe5a9",
+        "mount:Body": "a68b72ec775e5897095ba91ec40edeb5bb7d39e08aa52e4a4efed91fc90c33f0",
+        "mount:WheelFL": "0846736dcd4d509d850bab2632c1e788e4a849cd5d3fbb063a0f39648925485b",
+        "mount:WheelFR": "209bd9f66ab2cf2f861b678a5161bc40a469994aa78da83256f90376f30f7609",
+        "mount:WheelRL": "e04950efc39987893f796746b7ca62b71d925f9afca68de0d5c3f65e7c465dd1",
+        "mount:WheelRR": "cd68bcbe6d84e2bc38ed801b87c989dcd095cc7dcfb85f034e991f8abbfb3339",
+        "part:Body": "2c8cf8549ba4b06440a3d3b9a0204a94f969c9ca3c0d2fc889712d4b4e2dab73",
+        "part:WheelFL": "3617566a8dfe02367964fbc3da3c082e908399a1d2b1de67235d424d639e4bd8",
+        "part:WheelFR": "d2fac65460a17f1c66784cf481933ac192641dfc7777f1111a37b1b75ac62ff2",
+        "part:WheelRL": "c7219a6c6edb2476a54924d314be316698903de454282580eac37c610f540445",
+        "part:WheelRR": "9d0be32718498755d268c575a96ab45857c78e9cd714650e37383c8625852afa"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "tractor.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "tractor.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "tractor.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "tractor.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "tractor.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "tractor.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "tractor.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "tractor",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "9c169518095e6d54da8451788a10834e909f503be90b493b6ac3c756c035a564",
+  "dispositions": [],
+  "edition": "tractor",
+  "glb": ".botty-shop/exports/tractor.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339667506,
+  "receipt_id": "89fdda2a53b156b40b18591bacf2c08dcdc52d6a3e16b7b7634bcd5cfbcedb7a",
+  "review_order": [
+    "25335272ca04a1d39e7e537c92827bb91ebcb8fc99104e6fac7630c5c95e15d9"
+  ],
+  "sha256": "140fd93321631cc2aa1039a9f528a03bdc0aa721c63e74451774708c079fe5a9"
+}

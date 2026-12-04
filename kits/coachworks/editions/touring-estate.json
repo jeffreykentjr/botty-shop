@@ -1,0 +1,496 @@
+{
+  "bom": {
+    "assemblies": {
+      "Equipment": "equipment.touring-estate@1",
+      "WheelFL": "wheel.touring-estate-fl@1",
+      "WheelFR": "wheel.touring-estate-fr@1",
+      "WheelRL": "wheel.touring-estate-rl@1",
+      "WheelRR": "wheel.touring-estate-rr@1"
+    },
+    "file": {
+      "bytes": 184268,
+      "dependencies": {
+        "parts/axle-boxed-portal.glb": "d2b51b5eb7688398df2487d62ab39b9dac02e2cb07b76160b1c739683e8d46ae",
+        "parts/body-touring-estate.glb": "ece77ed3037ae2e6f5c5bbb9145999f8feb87ef1cafff698bbe14c6fe716ced3",
+        "parts/cargo-drawer-chest.glb": "d365709732488a6e2b414e34d89fa4a4af21435c77c6995aff32937bbfed043a",
+        "parts/front-twin-waterfall.glb": "219d2685a32a4b3a7f09476a23521e1e73fc062047da3924568f22b6cb7ebe25",
+        "parts/lamp-six-spot.glb": "ef8dee3649ed94207dcaf3e4edc12f3461baccb251e531064c26182587d2400d",
+        "parts/rim-touring-six.glb": "7a4621577d8f28414c2894baa99e5fc9ea053026f022a28917fb3710fbfe9ec7",
+        "parts/tire-grooved-road.glb": "c1c101937988a3470446fcb03a8b2544da79b988ff4eb30b3996763609b5aaea",
+        "parts/wing-gurney.glb": "163bfc2de481b6868b01bd70e730ac9451028e1cd821c1eb95d58b38190ed3d3"
+      },
+      "part_bindings": {
+        "axle.boxed-portal@1": "6a5178e459a71a53e74a1dabeafa8e77b3da2e83b41d47faf30ac177b4bad6e6",
+        "body.touring-estate@1": "e661af3a2e423ffdef3feddb8f75f901b362489e1ff19efb605770e54754b159",
+        "cargo.drawer-chest@1": "452e423525b44c1fba7b25e5ed63419a26212093853656cc1589c03612fa6bc0",
+        "front.twin-waterfall@1": "5b4ff6be2eeab542636bc5e8975ed6f11ed7d49c136bb2d8f362bcefb7990338",
+        "lamp.six-spot@1": "e5d5d51e22423fa7d1b6111a5d0bd846142a4d62b84fa9290a4e35ef93f2b0fa",
+        "rim.touring-six@1": "b69247edaf86e7521d363e43fd420ef2fce886e53179672f93ae0a9a371c5765",
+        "tire.grooved-road@1": "c43a6f8477dd47bd9c9af06474a1786a71b360b1545942405a3b11a28042317f",
+        "wing.gurney@1": "6cf129c8ccabaca72d9c1519171b38e3b67cb345dc7acbf1c069d8222becf3e8"
+      },
+      "sha256": "e3ff522ed48ab00b42eab56dfa19d8568c031f38e06ca70df921b10d63bb834f",
+      "signatures": {
+        "export": "e3ff522ed48ab00b42eab56dfa19d8568c031f38e06ca70df921b10d63bb834f",
+        "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+        "mount:Equipment__Cargo": "a47adee5767d01f4a9ea1c4412adc5b059757c7f35fd381cb5e92815a5b58884",
+        "mount:Equipment__Front": "d7a1bf899f2dfd5c40a58c5409368a4d4c52825d8f8c03cab35da1259c845a43",
+        "mount:Equipment__FrontAxle": "8935ea9d841b172540dcd573157ea032c72d1f6795443d7db3669bf08fb76e38",
+        "mount:Equipment__Lamp": "2ed0aed32d3a0938693b2dde2a8acfa4535726496a31aefe9acc17f95df1bf33",
+        "mount:Equipment__RearAxle": "6704caec2a45ac2bbc9bd98fdf4188e66c7277f1cbb8bc7a60b2bfb0e3c37259",
+        "mount:Equipment__Wing": "f1244a8d6066801c6a14a7fad8786901558e67cedf9d258e3418f5c85667c678",
+        "mount:WheelFL__Rim": "fefb53abe2c9ef1345fda921d9eb9f09603c9da0a4b44a7172a0048685ef3199",
+        "mount:WheelFL__Tire": "fefb53abe2c9ef1345fda921d9eb9f09603c9da0a4b44a7172a0048685ef3199",
+        "mount:WheelFR__Rim": "20a643057aa9fea352984b4da82eb2342274f9d6b741a26a33a4aa6d20f06ddc",
+        "mount:WheelFR__Tire": "20a643057aa9fea352984b4da82eb2342274f9d6b741a26a33a4aa6d20f06ddc",
+        "mount:WheelRL__Rim": "5130395bba397cd6ff84782dba7a0bee1b98c58b7286a89fccefd07828719198",
+        "mount:WheelRL__Tire": "5130395bba397cd6ff84782dba7a0bee1b98c58b7286a89fccefd07828719198",
+        "mount:WheelRR__Rim": "32e7d4ca2127644d7f2ca900a08aaa0ef8dd2ebb9bae0fdbfd332f883ec57592",
+        "mount:WheelRR__Tire": "32e7d4ca2127644d7f2ca900a08aaa0ef8dd2ebb9bae0fdbfd332f883ec57592",
+        "part:Body": "fd388ad56b8c23ab060482f0b3949995595abd3cb7b7be3c09d29df3d8d28e25",
+        "part:Equipment__Cargo": "4c0e560972f461e1d3d86d943086f4eb3bb961bd1a12cf24bb5a2cf09fd8efe1",
+        "part:Equipment__Front": "43d1dfd044c206c04a19a8ca9c3f3a68391896e073339d802e30ff05512e01fc",
+        "part:Equipment__FrontAxle": "38c4c3a98371fe2768ca219923f57a0e5751accbfbcb06344a31c1847f381c74",
+        "part:Equipment__Lamp": "435d605f5eb5dcff0d96ab39bc3b345ba2b279adc9d4fbd8182a7c1f7c69f02c",
+        "part:Equipment__RearAxle": "38c4c3a98371fe2768ca219923f57a0e5751accbfbcb06344a31c1847f381c74",
+        "part:Equipment__Wing": "c01879eaae83395ee456ce1da37ed8a9bdc96334e7736b3d0eb3f3f69bdbab26",
+        "part:WheelFL__Rim": "47da242a5ec5ea13dcb94128534d6cd5e95dd52e6fb7aeb6ed71191a00611e90",
+        "part:WheelFL__Tire": "322d0bb60205179768657c777f7cde5a81ca3f327e24cc9d7343b60228cf84b6",
+        "part:WheelFR__Rim": "47da242a5ec5ea13dcb94128534d6cd5e95dd52e6fb7aeb6ed71191a00611e90",
+        "part:WheelFR__Tire": "322d0bb60205179768657c777f7cde5a81ca3f327e24cc9d7343b60228cf84b6",
+        "part:WheelRL__Rim": "47da242a5ec5ea13dcb94128534d6cd5e95dd52e6fb7aeb6ed71191a00611e90",
+        "part:WheelRL__Tire": "322d0bb60205179768657c777f7cde5a81ca3f327e24cc9d7343b60228cf84b6",
+        "part:WheelRR__Rim": "47da242a5ec5ea13dcb94128534d6cd5e95dd52e6fb7aeb6ed71191a00611e90",
+        "part:WheelRR__Tire": "322d0bb60205179768657c777f7cde5a81ca3f327e24cc9d7343b60228cf84b6"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "rules": {},
+    "schema_version": 2,
+    "slots": {
+      "Body": {
+        "id": "body.touring-estate@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "body",
+          "source": {
+            "file": "parts/body-touring-estate.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Cargo": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              1.53,
+              0.35
+            ]
+          }
+        ],
+        "id": "cargo.drawer-chest@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "cargo",
+          "source": {
+            "file": "parts/cargo-drawer-chest.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Front": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.61,
+              -1.85
+            ]
+          }
+        ],
+        "id": "front.twin-waterfall@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "front",
+          "source": {
+            "file": "parts/front-twin-waterfall.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__FrontAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              -1.24
+            ]
+          }
+        ],
+        "id": "axle.boxed-portal@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-boxed-portal.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Lamp": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              -1.56
+            ]
+          }
+        ],
+        "id": "lamp.six-spot@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "lamp",
+          "source": {
+            "file": "parts/lamp-six-spot.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__RearAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              1.24
+            ]
+          }
+        ],
+        "id": "axle.boxed-portal@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-boxed-portal.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Wing": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              1.61
+            ]
+          }
+        ],
+        "id": "wing.gurney@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "wing",
+          "source": {
+            "file": "parts/wing-gurney.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.24
+            ]
+          }
+        ],
+        "id": "rim.touring-six@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-touring-six.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.24
+            ]
+          }
+        ],
+        "id": "tire.grooved-road@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-grooved-road.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.24
+            ]
+          }
+        ],
+        "id": "rim.touring-six@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-touring-six.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.24
+            ]
+          }
+        ],
+        "id": "tire.grooved-road@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-grooved-road.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.24
+            ]
+          }
+        ],
+        "id": "rim.touring-six@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-touring-six.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.24
+            ]
+          }
+        ],
+        "id": "tire.grooved-road@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-grooved-road.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.24
+            ]
+          }
+        ],
+        "id": "rim.touring-six@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-touring-six.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.24
+            ]
+          }
+        ],
+        "id": "tire.grooved-road@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-grooved-road.glb",
+            "type": "whole"
+          }
+        }
+      }
+    },
+    "trim": "touring-estate",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "353007b7350f5469a52ae1178f3f3eaf336d64537c8fb3551d9c2f8fc226bc16",
+  "dispositions": [],
+  "edition": "touring-estate",
+  "glb": ".botty-shop/exports/touring-estate.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796424636235,
+  "receipt_id": "c2211619193b0685761fdaa421d4d46b251e779353c9c29e057e389e19e8d653",
+  "review_order": [
+    "4a0d8c424c16146bce66a6c2d8f52ccf3c6532223be4daf81133cc07f7446481"
+  ],
+  "sha256": "e3ff522ed48ab00b42eab56dfa19d8568c031f38e06ca70df921b10d63bb834f"
+}

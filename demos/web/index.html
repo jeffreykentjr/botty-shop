@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-US">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Botty Shop · Test track</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #182427;
+      color: #fbf6df;
+      font:
+        16px "DM Sans",
+        system-ui,
+        sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+    }
+    header,
+    footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: #142627ee;
+    }
+    header {
+      top: 0;
+      border-bottom: 2px solid #e2ad5b;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0;
+    }
+    select,
+    button {
+      background: #f8edcf;
+      color: #202828;
+      border: 0;
+      border-radius: 4px;
+      padding: 8px;
+      font: inherit;
+    }
+    footer {
+      bottom: 0;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+    button:active {
+      background: #e2ad5b;
+    }
+    .controls {
+      display: flex;
+      gap: 5px;
+      touch-action: none;
+    }
+    @media (max-width: 580px) {
+      footer,
+      header {
+        padding: 9px;
+      }
+      .keys {
+        display: none;
+      }
+    }
+  </style>
+  <canvas aria-label="Playable car test track"></canvas>
+  <header>
+    <h1>Botty Shop · Test track</h1>
+    <a id="garage" style="color:inherit" href="/garage">Garage</a>
+    <select aria-label="Released edition" id="edition"></select>
+  </header>
+  <footer>
+    <span id="status" role="status">Loading the released car…</span
+    ><span class="keys">W/S throttle · A/D steer · P paint · R reset</span>
+    <div class="controls">
+      <button data-key="KeyA" aria-label="Steer left">←</button
+      ><button data-key="KeyD" aria-label="Steer right">→</button
+      ><button data-key="KeyS" aria-label="Reverse">↓</button
+      ><button data-key="KeyW" aria-label="Accelerate">↑</button
+      ><button id="paint">Paint</button><button id="reset">Reset</button>
+    </div>
+  </footer>
+  <script type="module" src="/track.js"></script>
+</html>

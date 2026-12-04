@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "slots": {
+    "Body": "body",
+    "WheelFL": "wheel",
+    "WheelFR": "wheel",
+    "WheelRL": "wheel",
+    "WheelRR": "wheel"
+  },
+  "parts": {
+    "body@1": {
+      "kind": "body",
+      "source": {
+        "type": "subtree",
+        "file": "race.glb",
+        "node": "body"
+      },
+      "forward": "+Z"
+    },
+    "wheel-front-left@1": {
+      "kind": "wheel",
+      "source": {
+        "type": "subtree",
+        "file": "race.glb",
+        "node": "wheel-front-left"
+      },
+      "forward": "+Z"
+    },
+    "wheel-front-right@1": {
+      "kind": "wheel",
+      "source": {
+        "type": "subtree",
+        "file": "race.glb",
+        "node": "wheel-front-right"
+      },
+      "forward": "+Z"
+    },
+    "wheel-back-left@1": {
+      "kind": "wheel",
+      "source": {
+        "type": "subtree",
+        "file": "race.glb",
+        "node": "wheel-back-left"
+      },
+      "forward": "+Z"
+    },
+    "wheel-back-right@1": {
+      "kind": "wheel",
+      "source": {
+        "type": "subtree",
+        "file": "race.glb",
+        "node": "wheel-back-right"
+      },
+      "forward": "+Z"
+    }
+  },
+  "base": {
+    "Body": "body@1",
+    "WheelFL": "wheel-front-left@1",
+    "WheelFR": "wheel-front-right@1",
+    "WheelRL": "wheel-back-left@1",
+    "WheelRR": "wheel-back-right@1"
+  },
+  "trims": {
+    "race": {
+      "select": {}
+    }
+  },
+  "finishes": {},
+  "pins": {
+    "race.glb": "e1408c4c6e135f5a39c5f34cbfbcac9ae21c5c491e793fdee74bccac8334d942",
+    "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5"
+  }
+}

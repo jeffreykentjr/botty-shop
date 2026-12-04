@@ -1,0 +1,496 @@
+{
+  "bom": {
+    "assemblies": {
+      "Equipment": "equipment.trail-pickup@1",
+      "WheelFL": "wheel.trail-pickup-fl@1",
+      "WheelFR": "wheel.trail-pickup-fr@1",
+      "WheelRL": "wheel.trail-pickup-rl@1",
+      "WheelRR": "wheel.trail-pickup-rr@1"
+    },
+    "file": {
+      "bytes": 170764,
+      "dependencies": {
+        "parts/axle-swing-axle.glb": "25723945c2e7ccea3b331433d77a6333f5c13365935234dc574ddb2b79c4e750",
+        "parts/body-trail-pickup.glb": "a1e139a1fc755ae183ac0f827e30228b45c0b26e4f0210d0cc5cef94d590cf0c",
+        "parts/cargo-bedroll-stack.glb": "70f826dd56375aa290839dcfcba63e97c0e72733da7bc0dc810d265a58de04a7",
+        "parts/front-bumperette.glb": "b99bc47cb79cd81be290b6667cf1a1657c380f9f7541946aa2b5572ca6e97e69",
+        "parts/lamp-strip.glb": "1b10b0cac3ad99fda0e3c02c0c340739a433a5bbdcaf9f32ea0ac193a04ec46a",
+        "parts/rim-turbine.glb": "bedffbba5ba44594219c185de18c5bafd1f636c30a1a6430a64df873252e3bce",
+        "parts/tire-diamond.glb": "56652b984fb97662e60ba0defac41af5337ecd8f669f0b858609f085170a2ef1",
+        "parts/wing-pedestal.glb": "a6a0788639520bd5e909a72e9efd784be0bc8fb436bc45cd8b22897dc6ea2a95"
+      },
+      "part_bindings": {
+        "axle.swing-axle@1": "23b7ce295bc0a51dc02e50ecf23ffaebf52a29e02b14f1c30cafd1807954f510",
+        "body.trail-pickup@1": "2cbe5e60b3b60c09d64c9f47ba2b81c20d1525b9af121b03975eb45829136c85",
+        "cargo.bedroll-stack@1": "a9666468dca82800408df1faf61c971d4a054d21ee5ae6aed2ee622d80dfd5b8",
+        "front.bumperette@1": "54689d4563bd6c9ad8e5a8f414cb5c88bd13d7e96a4248cf3bb1274a72d3fcbc",
+        "lamp.strip@1": "082d66ed245e8478f79e1beffcbda2861b3d77c9f189a0b7681ee42d8cb51efc",
+        "rim.turbine@1": "dd25142598b988eea2e8b9c9a00805153693b8ecaa6da67544b60dbacbc5b5da",
+        "tire.diamond@1": "d442bfdb96e54c77ff21d669ecc90c548bc36661c5c51cdafbe03e6fd82787b3",
+        "wing.pedestal@1": "c0db1935827eae7eca47a423d8f17a5d29988c8ff67c3e9d1ad783a39d779be0"
+      },
+      "sha256": "cb0dc87929b31299b5fe9284b75d5fa4004cca61cc6bdecf39defd1e5dad1f16",
+      "signatures": {
+        "export": "cb0dc87929b31299b5fe9284b75d5fa4004cca61cc6bdecf39defd1e5dad1f16",
+        "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+        "mount:Equipment__Cargo": "1f62fd3990c9f568ebfd56b28e8a18101513512c2cc34019250c1a6faef2e690",
+        "mount:Equipment__Front": "070f14027f4fbfdcac786f3398e5b8d69efcacdca45fa399a2caa1c9327c8ea1",
+        "mount:Equipment__FrontAxle": "80aa4ad153b99f4a9fba3878524f979a4df04e8ec097d2487e34bef0e3c75335",
+        "mount:Equipment__Lamp": "98cd87af43856b9c6c9b2217af35b89ff3e06554bdfa91b4dfbd34c6e97b8ffa",
+        "mount:Equipment__RearAxle": "bf25f486157038152048c13603fca6bc68d2fa74c73fc9308bb94f9bde3c2580",
+        "mount:Equipment__Wing": "d85edf09aba84e33e49785650f5cb843cd4d8dd4647bc779b7f186bff7dd24ba",
+        "mount:WheelFL__Rim": "afb5b6c831a16d11bc484fe7fda64840cfaa283d362b013999a9290a4fcd28d1",
+        "mount:WheelFL__Tire": "afb5b6c831a16d11bc484fe7fda64840cfaa283d362b013999a9290a4fcd28d1",
+        "mount:WheelFR__Rim": "1527993da4a192ebd3c50b5ee03524eeb0e932bc37ab4345b34c62a5ad153dcb",
+        "mount:WheelFR__Tire": "1527993da4a192ebd3c50b5ee03524eeb0e932bc37ab4345b34c62a5ad153dcb",
+        "mount:WheelRL__Rim": "8f0a9948dcab9b98c2c9e8c043f3b672bcccd2933403b8baacbb72692121b57a",
+        "mount:WheelRL__Tire": "8f0a9948dcab9b98c2c9e8c043f3b672bcccd2933403b8baacbb72692121b57a",
+        "mount:WheelRR__Rim": "2b42d601836fa8dda23af74bd9c256bb3843791e08eda91b206878d06ca4b265",
+        "mount:WheelRR__Tire": "2b42d601836fa8dda23af74bd9c256bb3843791e08eda91b206878d06ca4b265",
+        "part:Body": "71b39f5d0e6850ceb7290e7f6563ebf6d30d866fa0d503bcd75d8292b5c11609",
+        "part:Equipment__Cargo": "5f8d80430d9f685667c2eb6b44d32909e96ee3837b9fcef568b6430b12403f91",
+        "part:Equipment__Front": "cd86ef37038fd669e2f663fc9faf01bd0d73fb7b218a75f766b58296960d7709",
+        "part:Equipment__FrontAxle": "6d5d199c3c659c25988718ef2ae0fe36a8f490bd3891465521cee35a95ef9336",
+        "part:Equipment__Lamp": "5ee834df7f13af0eb04786ac5f591347fb64336410b78b4eb5e6d8f97d315fea",
+        "part:Equipment__RearAxle": "6d5d199c3c659c25988718ef2ae0fe36a8f490bd3891465521cee35a95ef9336",
+        "part:Equipment__Wing": "0fccd3dc61bdbff74ebcd42c0178defea4232d4716acdb4d4137d44ebc943939",
+        "part:WheelFL__Rim": "87298bc229ac4c7e207b23d23834abf6fcc016130fe9434a792ba321de42fb48",
+        "part:WheelFL__Tire": "75bf2530ec56e5d952d0dbc8825fdeb5c134acdbd77b23c767dd2f5925729286",
+        "part:WheelFR__Rim": "87298bc229ac4c7e207b23d23834abf6fcc016130fe9434a792ba321de42fb48",
+        "part:WheelFR__Tire": "75bf2530ec56e5d952d0dbc8825fdeb5c134acdbd77b23c767dd2f5925729286",
+        "part:WheelRL__Rim": "87298bc229ac4c7e207b23d23834abf6fcc016130fe9434a792ba321de42fb48",
+        "part:WheelRL__Tire": "75bf2530ec56e5d952d0dbc8825fdeb5c134acdbd77b23c767dd2f5925729286",
+        "part:WheelRR__Rim": "87298bc229ac4c7e207b23d23834abf6fcc016130fe9434a792ba321de42fb48",
+        "part:WheelRR__Tire": "75bf2530ec56e5d952d0dbc8825fdeb5c134acdbd77b23c767dd2f5925729286"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "rules": {},
+    "schema_version": 2,
+    "slots": {
+      "Body": {
+        "id": "body.trail-pickup@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "body",
+          "source": {
+            "file": "parts/body-trail-pickup.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Cargo": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              1.63,
+              -0.225
+            ]
+          }
+        ],
+        "id": "cargo.bedroll-stack@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "cargo",
+          "source": {
+            "file": "parts/cargo-bedroll-stack.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Front": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.61,
+              -1.97
+            ]
+          }
+        ],
+        "id": "front.bumperette@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "front",
+          "source": {
+            "file": "parts/front-bumperette.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__FrontAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              -1.31
+            ]
+          }
+        ],
+        "id": "axle.swing-axle@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-swing-axle.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Lamp": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              -1.68
+            ]
+          }
+        ],
+        "id": "lamp.strip@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "lamp",
+          "source": {
+            "file": "parts/lamp-strip.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__RearAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              1.31
+            ]
+          }
+        ],
+        "id": "axle.swing-axle@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-swing-axle.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Wing": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              1.73
+            ]
+          }
+        ],
+        "id": "wing.pedestal@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "wing",
+          "source": {
+            "file": "parts/wing-pedestal.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.31
+            ]
+          }
+        ],
+        "id": "rim.turbine@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-turbine.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.31
+            ]
+          }
+        ],
+        "id": "tire.diamond@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-diamond.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.31
+            ]
+          }
+        ],
+        "id": "rim.turbine@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-turbine.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.31
+            ]
+          }
+        ],
+        "id": "tire.diamond@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-diamond.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.31
+            ]
+          }
+        ],
+        "id": "rim.turbine@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-turbine.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.31
+            ]
+          }
+        ],
+        "id": "tire.diamond@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-diamond.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.31
+            ]
+          }
+        ],
+        "id": "rim.turbine@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-turbine.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.31
+            ]
+          }
+        ],
+        "id": "tire.diamond@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-diamond.glb",
+            "type": "whole"
+          }
+        }
+      }
+    },
+    "trim": "trail-pickup",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "79cc5d7aa0c3e521a2b4156dee299aba9c7f61ef57688dbbafa951a930789720",
+  "dispositions": [],
+  "edition": "trail-pickup",
+  "glb": ".botty-shop/exports/trail-pickup.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796424637340,
+  "receipt_id": "1abe49e4d3b5f34ba2383f72537577d450c602173c466fae2295b2b130bbd5bc",
+  "review_order": [
+    "98a3f323a538993e09eedd2d3934ee1483623672195ead444870725247c7a69a"
+  ],
+  "sha256": "cb0dc87929b31299b5fe9284b75d5fa4004cca61cc6bdecf39defd1e5dad1f16"
+}

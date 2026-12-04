@@ -1,0 +1,166 @@
+{
+  "bom": {
+    "file": {
+      "bytes": 162308,
+      "dependencies": {
+        "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+        "ambulance.glb": "9e429e2b6202c0d78d0c38b2adbaae6b77716bb2a0f6fbb2811556e1fb31edba"
+      },
+      "part_bindings": {
+        "ambulance.body@1": "e3f518cd8cc8d59e503d7b71bb7cc1f23592332aa631bcba7db8495ef5dd2db2",
+        "ambulance.door-left@1": "457025029e43f4416556075503d394038fab48e94eb6be0ca9b0999f6840fafa",
+        "ambulance.door-right@1": "e05c7b4cd110b4f9152f7e5c9c95f95d36868bc176fc430246b49c5bdf8de3f2",
+        "ambulance.wheel-back-left@1": "cf3ab6664d20ce2a4637ceeff8ace13bf93d1baa7aa1d737108d438793fc5f06",
+        "ambulance.wheel-back-right@1": "51be4dfa05035aa739ac3bcae5e219d9ac9dd2f2c5be5fa9ccb130c433b1d6b0",
+        "ambulance.wheel-front-left@1": "1e916d0df62d7858ba8419fe7dd924ad1a6885a3754c9b29e4daf0854a20414e",
+        "ambulance.wheel-front-right@1": "a139b61a6f1317bfc493b8c638c816333ee8f2a69aecbe7225731447b5333184"
+      },
+      "sha256": "8a182bd287794c07a563802dc7f51e0b8b978b955689c10e7782d26f941964e7",
+      "signatures": {
+        "export": "8a182bd287794c07a563802dc7f51e0b8b978b955689c10e7782d26f941964e7",
+        "mount:Body": "12f4ec616754b63e299d9933b99e13f95f35ea4f0ff317124268a72c6f867b13",
+        "mount:DoorLeft": "f82fdbfaa3a77b39a0d036ffa64837a9afe2b8c26dafde5cefb081d40a23fbbd",
+        "mount:DoorRight": "3eca3eaa26d37facc2684fe274d1e38cad3da0a448df8e85896f25c08fc1314f",
+        "mount:WheelFL": "9a9c33e42fa3a6c7a5dff387e848339291e6f4d7f2a5eeee10452923e427deb1",
+        "mount:WheelFR": "22e0028e2cb7b611dac41f1e03484cec987c3720c1ed644af6cb4a2f2e5b385b",
+        "mount:WheelRL": "e2b697f2f30c189f0a594dff02ae41846285b3300b8ed3aa52d1f1e13d91fa86",
+        "mount:WheelRR": "99e059cd6aaad0b1ae47b7e385ac74fe86de7e8e433b61ae540190d396da44a8",
+        "part:Body": "9d406ad8fb75e5c36cc1563a0744164a88eab50b84c077a6666ffd73606a2cd5",
+        "part:DoorLeft": "a56fba727dd9d6a9c1d654832faaa7d113a42105cfe582a59abd867770b0106c",
+        "part:DoorRight": "f96457fdac6583b277fc3947197c4a5b81c1d4ffd061ee1eb4f5d168024f6d37",
+        "part:WheelFL": "20697fd2d296d046db55f456b356503b23b36e98c6fdbcab982ef43759338f0f",
+        "part:WheelFR": "7a63c42148426b8b7b1a9e50e76cbb8e27275db77e42f432c9cedd8b9a6074b3",
+        "part:WheelRL": "20697fd2d296d046db55f456b356503b23b36e98c6fdbcab982ef43759338f0f",
+        "part:WheelRR": "7a63c42148426b8b7b1a9e50e76cbb8e27275db77e42f432c9cedd8b9a6074b3"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "schema_version": 1,
+    "slots": {
+      "Body": {
+        "id": "ambulance.body@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "body",
+          "source": {
+            "file": "ambulance.glb",
+            "node": "body",
+            "type": "subtree"
+          }
+        }
+      },
+      "DoorLeft": {
+        "id": "ambulance.door-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "doorleft",
+          "source": {
+            "file": "ambulance.glb",
+            "node": "door-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "DoorRight": {
+        "id": "ambulance.door-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "doorright",
+          "source": {
+            "file": "ambulance.glb",
+            "node": "door-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFL": {
+        "id": "ambulance.wheel-front-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "ambulance.glb",
+            "node": "wheel-front-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelFR": {
+        "id": "ambulance.wheel-front-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "ambulance.glb",
+            "node": "wheel-front-right",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRL": {
+        "id": "ambulance.wheel-back-left@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "ambulance.glb",
+            "node": "wheel-back-left",
+            "type": "subtree"
+          }
+        }
+      },
+      "WheelRR": {
+        "id": "ambulance.wheel-back-right@1",
+        "mount_m": null,
+        "part": {
+          "forward": "+Z",
+          "kind": "wheel",
+          "source": {
+            "file": "ambulance.glb",
+            "node": "wheel-back-right",
+            "type": "subtree"
+          }
+        }
+      }
+    },
+    "trim": "ambulance",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "7b4f2a10f54fa4c1d864a59a295f7d7a3b9a78ce8051829ea5f4f3ff596ac888",
+  "dispositions": [],
+  "edition": "ambulance",
+  "glb": ".botty-shop/exports/ambulance.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796339659637,
+  "receipt_id": "37e5f0f230876f0edf86957005dea9f32ca85c23916831cd46e8331df3315ecb",
+  "review_order": [
+    "e80bc19e2b548f5142ba63122a8ac96d24e0c4c30e4935d7dc34e9842575e5bb"
+  ],
+  "sha256": "8a182bd287794c07a563802dc7f51e0b8b978b955689c10e7782d26f941964e7"
+}

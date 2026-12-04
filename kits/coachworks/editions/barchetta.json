@@ -1,0 +1,496 @@
+{
+  "bom": {
+    "assemblies": {
+      "Equipment": "equipment.barchetta@1",
+      "WheelFL": "wheel.barchetta-fl@1",
+      "WheelFR": "wheel.barchetta-fr@1",
+      "WheelRL": "wheel.barchetta-rl@1",
+      "WheelRR": "wheel.barchetta-rr@1"
+    },
+    "file": {
+      "bytes": 189044,
+      "dependencies": {
+        "parts/axle-braced-de-dion.glb": "fa78d732191f18f5f61605d351ff52c35284d1503d11315a4fd6bad5bfd8088c",
+        "parts/body-barchetta.glb": "258e37891f4c6b20f786175b359cf261f6839aaba4591d264f9f906ef1b3ab63",
+        "parts/cargo-hose-reel.glb": "c909fefeabfd77f5a625c367f119259c7658db60911f1ae196b7a5bdedb0c1ed",
+        "parts/front-double-rail.glb": "c610ffdf61651c1626cc34c00f1a873273e02840c1462bb47de83af9fdc4b19d",
+        "parts/lamp-stepped-strip.glb": "bca37802e262019b8a887284bb853d9885de2c4cad756e9850f758f005a13b11",
+        "parts/rim-rally-slot.glb": "1529e71121ee78fc6f187aa1af661d529b245834ed8a1e7a11850050640cdf8f",
+        "parts/tire-shoulder-lug.glb": "a648855582f1c59397eaf0d46da346c271fcf4bc3cf6a0c94b4f396aa315ad0c",
+        "parts/wing-triple-fin.glb": "7b868dedbd25852d09448a2809790dae1d3a30916d3b83308a86b6870829be60"
+      },
+      "part_bindings": {
+        "axle.braced-de-dion@1": "d8f41a9ad33e11e5ed529960260d59b966a5681305229eb37fcb3c1dd5a9750d",
+        "body.barchetta@1": "de4e89aae5390eae5aab85f89935d51ec765113ef526afdbf5e44ae155e849c8",
+        "cargo.hose-reel@1": "77ff41698861752b04f1e862c56f8c3a62438c7bdc2425e6781a13b2283f12c1",
+        "front.double-rail@1": "d6c9e56d93a43cf84ba6d10ec8cd39720bbda768d86c6063ecb85e25f283021c",
+        "lamp.stepped-strip@1": "89a53f9818889e94c264005c321cc534ca74a4f32bcb348976473685d0c13a41",
+        "rim.rally-slot@1": "818656f17adb77f367e7b16a2fc7aefa01502afbc4611c169a94ad2a7e9756fa",
+        "tire.shoulder-lug@1": "283ff83268a9252d160d63f0e499017f507d9259b12ac2dcbbb58ccc47d8295b",
+        "wing.triple-fin@1": "6a8edc13e2f581f06e26cefe0c33d34513bb05ab9d8d3ceacb5aa3785cf9274d"
+      },
+      "sha256": "e1433ab1b83824a175d08c5ff0b0e2163c4f8bbf14c83e6591b5cc15d9e937a3",
+      "signatures": {
+        "export": "e1433ab1b83824a175d08c5ff0b0e2163c4f8bbf14c83e6591b5cc15d9e937a3",
+        "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
+        "mount:Equipment__Cargo": "ca50312f46551b4183e82493beb3a1dbcaae20b12d9295d49e7348c98c7dfcb9",
+        "mount:Equipment__Front": "2fda7ac697168ee75f7b9f2f0875c7b5f27379763b17b212ace76e50de124fcc",
+        "mount:Equipment__FrontAxle": "38328480ae8eaaccfe952f054bbeb0873d7ccb6fc3b6d0475676107893d72025",
+        "mount:Equipment__Lamp": "70976dd99c7251270c9724f43d89f2d6172b7cedcec530579d8ac419c46d772b",
+        "mount:Equipment__RearAxle": "ba13484e046c3dc76aa8ec57e1a5ba08d3e2c4a121cf8e575e26dc7f9b4d1800",
+        "mount:Equipment__Wing": "fc35d1fd15f28eef59d50e4ffdbbb4abc18e60069784bc234cedd24dce94afd4",
+        "mount:WheelFL__Rim": "4373608112c249f9607d6ed22224d686d6ee9fd722e725c5629ae4b305fa1dec",
+        "mount:WheelFL__Tire": "4373608112c249f9607d6ed22224d686d6ee9fd722e725c5629ae4b305fa1dec",
+        "mount:WheelFR__Rim": "7f595e3ae7f7aa314725dddf5020b85f91edf92d27bbfd34a6aaa2d28d787b34",
+        "mount:WheelFR__Tire": "7f595e3ae7f7aa314725dddf5020b85f91edf92d27bbfd34a6aaa2d28d787b34",
+        "mount:WheelRL__Rim": "cd3a417b6f0d1f73c4cffc379298633979d703dfe1ef432b37b8670220179bed",
+        "mount:WheelRL__Tire": "cd3a417b6f0d1f73c4cffc379298633979d703dfe1ef432b37b8670220179bed",
+        "mount:WheelRR__Rim": "a11992702abcd38bf604024fae1ede02a521100c7d0e8fca4decf86cd0343293",
+        "mount:WheelRR__Tire": "a11992702abcd38bf604024fae1ede02a521100c7d0e8fca4decf86cd0343293",
+        "part:Body": "53919dc94961f95de1826555efcab07fbcf08f525d06b9cd3491174e3022fe9b",
+        "part:Equipment__Cargo": "874546d2833e457cfd6d60cb0bb73044ea08520fc30bf2c97c74a4ff4e58d29f",
+        "part:Equipment__Front": "cc1d530947c533158ee04a30c339753946da743ba9b495e34779d52e74c2d1a0",
+        "part:Equipment__FrontAxle": "91742eca18a9cac85490ac4091e309b62d0b041ada0fff5d41425d7980710905",
+        "part:Equipment__Lamp": "5cfaa27b3acb1b500c4447e7e67cbb286fa76d5f9694546b9c90153ac1fa800e",
+        "part:Equipment__RearAxle": "91742eca18a9cac85490ac4091e309b62d0b041ada0fff5d41425d7980710905",
+        "part:Equipment__Wing": "4b4127b8e2d7496a2281b240df6cf1e7df40a2b22ae27692009f976d6019db9f",
+        "part:WheelFL__Rim": "95008f2fa1713667850fcd1a0f527e89a4b350beb77b066c5b19f6cfaa28a7bd",
+        "part:WheelFL__Tire": "36348806c76b3bfed4e4bc721cd6784cb9a62f1e75fa145b68f89e78b006105d",
+        "part:WheelFR__Rim": "95008f2fa1713667850fcd1a0f527e89a4b350beb77b066c5b19f6cfaa28a7bd",
+        "part:WheelFR__Tire": "36348806c76b3bfed4e4bc721cd6784cb9a62f1e75fa145b68f89e78b006105d",
+        "part:WheelRL__Rim": "95008f2fa1713667850fcd1a0f527e89a4b350beb77b066c5b19f6cfaa28a7bd",
+        "part:WheelRL__Tire": "36348806c76b3bfed4e4bc721cd6784cb9a62f1e75fa145b68f89e78b006105d",
+        "part:WheelRR__Rim": "95008f2fa1713667850fcd1a0f527e89a4b350beb77b066c5b19f6cfaa28a7bd",
+        "part:WheelRR__Tire": "36348806c76b3bfed4e4bc721cd6784cb9a62f1e75fa145b68f89e78b006105d"
+      },
+      "validation": {
+        "errors": 0,
+        "tool": "Khronos glTF Validator",
+        "version": "2.0.0-dev.3.10",
+        "warnings": 0
+      }
+    },
+    "finish": null,
+    "frame": {
+      "forward": "-Z",
+      "from": "part-local",
+      "left": "-X",
+      "length": "metre",
+      "to": "chassis",
+      "up": "+Y"
+    },
+    "rules": {},
+    "schema_version": 2,
+    "slots": {
+      "Body": {
+        "id": "body.barchetta@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "body",
+          "source": {
+            "file": "parts/body-barchetta.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Cargo": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.776,
+              1.01
+            ]
+          }
+        ],
+        "id": "cargo.hose-reel@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "cargo",
+          "source": {
+            "file": "parts/cargo-hose-reel.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Front": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.61,
+              -1.81
+            ]
+          }
+        ],
+        "id": "front.double-rail@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "front",
+          "source": {
+            "file": "parts/front-double-rail.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__FrontAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              -1.22
+            ]
+          }
+        ],
+        "id": "axle.braced-de-dion@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-braced-de-dion.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Lamp": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              -1.52
+            ]
+          }
+        ],
+        "id": "lamp.stepped-strip@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "lamp",
+          "source": {
+            "file": "parts/lamp-stepped-strip.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__RearAxle": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.42,
+              1.22
+            ]
+          }
+        ],
+        "id": "axle.braced-de-dion@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "axle",
+          "source": {
+            "file": "parts/axle-braced-de-dion.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "Equipment__Wing": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.0,
+              0.91,
+              1.57
+            ]
+          }
+        ],
+        "id": "wing.triple-fin@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "wing",
+          "source": {
+            "file": "parts/wing-triple-fin.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.22
+            ]
+          }
+        ],
+        "id": "rim.rally-slot@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-rally-slot.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              -1.22
+            ]
+          }
+        ],
+        "id": "tire.shoulder-lug@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-shoulder-lug.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.22
+            ]
+          }
+        ],
+        "id": "rim.rally-slot@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-rally-slot.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelFR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              -1.22
+            ]
+          }
+        ],
+        "id": "tire.shoulder-lug@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-shoulder-lug.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.22
+            ]
+          }
+        ],
+        "id": "rim.rally-slot@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-rally-slot.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRL__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              -0.86,
+              0.42,
+              1.22
+            ]
+          }
+        ],
+        "id": "tire.shoulder-lug@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-shoulder-lug.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Rim": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.22
+            ]
+          }
+        ],
+        "id": "rim.rally-slot@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "rim",
+          "source": {
+            "file": "parts/rim-rally-slot.glb",
+            "type": "whole"
+          }
+        }
+      },
+      "WheelRR__Tire": {
+        "frames": [
+          {
+            "rotation_xyzw": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "translation_m": [
+              0.86,
+              0.42,
+              1.22
+            ]
+          }
+        ],
+        "id": "tire.shoulder-lug@1",
+        "mount_m": null,
+        "part": {
+          "forward": "-Z",
+          "kind": "tire",
+          "source": {
+            "file": "parts/tire-shoulder-lug.glb",
+            "type": "whole"
+          }
+        }
+      }
+    },
+    "trim": "barchetta",
+    "work_order": {
+      "baseline": null,
+      "intent": null,
+      "preserve": []
+    }
+  },
+  "candidate": "e7263e7a7bd6234a90ec6b0d2458d1d2b94c8de770715e100bb232c9882dbaaf",
+  "dispositions": [],
+  "edition": "barchetta",
+  "glb": ".botty-shop/exports/barchetta.glb",
+  "policy": {
+    "required": []
+  },
+  "published_unix_ms": 1796424637984,
+  "receipt_id": "f5b244d910ed2314b164cc494bde09192d50a0c50d5f0ca2ae14bf83e20e8e1f",
+  "review_order": [
+    "732d1de2e9e068cd60669984bd8e84a34040155bf09f523ff2dbcd1bef9674c0"
+  ],
+  "sha256": "e1433ab1b83824a175d08c5ff0b0e2163c4f8bbf14c83e6591b5cc15d9e937a3"
+}
