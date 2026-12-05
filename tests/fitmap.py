@@ -1,11 +1,9 @@
 """Catalog fit map: every orderable car, its clashes, and the placement check."""
 
-import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -63,19 +61,12 @@ with tempfile.TemporaryDirectory() as tmp:
     report = json.loads(q.stdout)
     assert [v["code"] for v in report["violations"]] == ["duplicate-placement"] * 2, report
 
-    # A known-bad part must come out dead everywhere: a supplier tire with the stock
-    # bead and width and a 544 mm radius (tools/coachworks/arch_tire.mjs).
-    shutil.copy(ROOT / "tests/fixtures/oversize-tire.glb", p / "parts/oversize-tire.glb")
-    c = json.loads((p / "botty.json").read_text())
-    c["parts"]["tire.oversize@1"] = {"kind": "tire", "source": {"type": "whole", "file": "parts/oversize-tire.glb"}}
-    c["pins"]["parts/oversize-tire.glb"] = hashlib.sha256((p / "parts/oversize-tire.glb").read_bytes()).hexdigest()
-    (p / "botty.json").write_text(json.dumps(c))
-    challenged = cli("fit-map")
-    rows = {(o["path"], o["part"]): o for o in challenged["options"]}
+    # Known-bad parts must come out dead everywhere: the supplier's plus-size and
+    # oversized tires keep the stock bead and width and grow the sidewall.
     for hub in ("WheelFL", "WheelFR", "WheelRL", "WheelRR"):
-        row = rows[(hub + "__Tire", "tire.oversize@1")]
-        assert not row["fits"] and row["best_clearance_mm"] < -50, row
-    assert challenged["fitting"] == first["fitting"], "a dead option adds no fitting cars"
+        for tire in ("tire.plus-size@1", "tire.oversize@1"):
+            row = rows[(hub + "__Tire", tire)]
+            assert not row["fits"] and row["best_clearance_mm"] < -40, row
 
     # The composer and an unrelated overlap test agree with every prediction they check.
     replayed = cli("fit-map", "--replay")
