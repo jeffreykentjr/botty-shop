@@ -82,7 +82,7 @@ edition    rally-v1
 candidate  d390a5e, trim rally
 glb        .botty-shop/exports/rally-v1.glb
 sha256     54695b3
-receipt    b99c045 after ledger tx 7
+receipt    480f207 after ledger tx 7
 DECISION    SCOPE        STATUS
 rally-v1/3  WheelFL.fit  accept
 rally-v1/6  car.engine   accept
@@ -173,7 +173,7 @@ botty-shop propose street --name street
 botty-shop publish street rally-v1
 ```
 
-The first prints the same record, receipt `b99c045`. The last:
+The first prints the same record, receipt `480f207`. The last:
 
 ```text
 Error: Edition rally-v1 is immutable: it releases d390a5e (stock), not ac97d9a (street)
@@ -216,8 +216,8 @@ flags rally-v1
 
 rally-v1   candidate d390a5e (trim rally)
 glb        .botty-shop/exports/rally-v1.glb  sha256 54695b3
-receipt    b99c045
-published  2026-12-05T15:49:45.716Z
+receipt    480f207
+published  2026-12-05T16:10:56.044Z
 change     Stock rally build
 POSITION  PART          SOURCE
 Body      body.rally@1  parts/rally-v1.glb node Body
@@ -254,7 +254,7 @@ botty-shop why rally-v1 car.engine --at-release
 ```
 
 ```text
-car.engine on rally-v1: required, covered, evidence gate open; as released (receipt b99c045)
+car.engine on rally-v1: required, covered, evidence gate open; as released (receipt 480f207)
 rally-v1/6  accept by reviewer; 2 of 2 cited observations live
   note: Drive test accepted
   rally-v1/drive-1  live, applicable, no dependents
@@ -273,11 +273,26 @@ botty-shop verify rally-v1
 
 ```text
 ledger    11 transactions, hash chain intact, 32 records match their logged digests
-release   rally-v1 replays from receipt b99c045: 2 of 2 decisions match, gate open, 6 review records
+release   rally-v1 replays from receipt 480f207: 2 of 2 decisions match, gate open, 6 review records
 verified  yes
 ```
 
 Any difference fails the command with one line per problem and exit status 1; with `--json` and over MCP the report carries `code: "verification-failed"`. Without an edition, `verify` checks only the ledger. The Verus theorem [`release_replays`](verification.md#replaying-a-release) proves that records appended after publication cannot change that answer.
+
+`log --since rally-v1` lists what the ledger recorded after the release, one transaction per write command:
+
+```sh
+botty-shop log --since rally-v1
+```
+
+```text
+TX  TIME                      COMMAND   CHANNEL  RECORDS
+9   2026-12-05T16:11:02.415Z  propose   cli      candidate street, proposal street/1, name street, part body.street@1
+10  2026-12-05T16:11:02.428Z  withdraw  cli      withdrawal rally-v1/7 of rally-v1/drive-1
+11  2026-12-05T16:11:02.443Z  withdraw  cli      withdrawal rally-v1/8 of rally-v1/drive-2
+```
+
+The refused publications wrote nothing and logged nothing. `why rally-v1 car.engine --as-of rally-v1` answers from the ledger as it stood at transaction 8, the publication.
 
 ## Two publishers, one name
 

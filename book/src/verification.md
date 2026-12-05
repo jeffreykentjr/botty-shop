@@ -27,14 +27,14 @@ Explore guarded: 17954 traces of 6 events through 250 distinct states, 17954 val
 Explore weak: 25012 traces of 6 events through 551 distinct states, 17954 valid, 7058 rejected at Publish; all 25012 valid with Weak = TRUE
 Explore propose -> publish: refused by the proved build; the weak build repeats the TLC counterexample, rejected at Publish and valid with Weak = TRUE
 Replay weakened_model_counterexample_is_refused: the CLI refuses Propose -> Publish
-Trace rally 569217ffaa3b WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
-Trace rally 569217ffaa3b car.engine: valid, Propose -> Inspect -> Decide -> Publish
 Trace street 9e82c51d396a WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
 Trace street 9e82c51d396a car.engine: valid, Propose -> Inspect -> Decide -> Publish
 Trace rally b7f3eae20f73 WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
 Trace rally b7f3eae20f73 car.engine: valid, Propose -> Inspect -> Decide -> Publish
-Trace panel-van 2038670df22a car.clearance: valid, Propose -> Inspect -> Decide -> Publish
+Trace rally 569217ffaa3b WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
+Trace rally 569217ffaa3b car.engine: valid, Propose -> Inspect -> Decide -> Publish
 Trace panel-van d161e8706798 car.clearance: valid, Propose -> Inspect -> Decide
+Trace panel-van 2038670df22a car.clearance: valid, Propose -> Inspect -> Decide -> Publish
 Trace test car.engine: valid, Propose -> Inspect -> Inspect -> Decide -> Decide -> Publish -> Reopen -> Withdraw -> Withdraw
 Trace test WheelFL.fit: valid, Policy -> Propose -> Publish
 Sail could not start Kani (SAIL6304); running cargo kani.

@@ -121,15 +121,17 @@ npm ci --prefix geometry
 npm ci --prefix demos/web
 (cd demos/web && node_modules/.bin/esbuild track.js --bundle --minify --format=esm --legal-comments=eof --outfile=track.bundle.js)
 node demos/web/validate.mjs
-CHROMIUM_PATH="$(command -v chromium-browser || command -v chromium)" node demos/web/drive-test.mjs
+node demos/web/drive-test.mjs
 ```
+
+The drive test runs `chromium-browser`; set `CHROMIUM_PATH` to use another Chromium.
 
 `evidence/inspections/` was captured with Godot 4.7.2 on a graphical display and Chromium; each report records inputs, outputs and versions, and other GPUs or engine versions can change pixels. To regenerate:
 
 ```sh
-GODOT_BIN="$(command -v godot)" python3 tools/showcase.py "$(mktemp -d)" --capture --record
+python3 tools/showcase.py target/capture --capture --record
 python3 tools/club_racer.py --record
-RECORD_DRIVE=1 CHROMIUM_PATH="$(command -v chromium-browser || command -v chromium)" node demos/web/drive-test.mjs
+RECORD_DRIVE=1 node demos/web/drive-test.mjs
 node demos/web/validate.mjs --record
 python3 tools/inspect_deliveries.py --record
 ```

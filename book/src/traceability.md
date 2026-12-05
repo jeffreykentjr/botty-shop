@@ -182,4 +182,23 @@ tour/second: load tour-old installed 54695b3
 
 The second installation traces to Rally v1 even though its package was built for Rally v2, and Rally v1's evidence is intact. `--json` carries each attachment's SHA-256 for checking against what reviewers saw.
 
-`impact` and `trace-back` also take `--as-of`, like the review queries, and answer as they did at an earlier edition, transaction or time ([Core model](model.md#the-transaction-log)).
+## As-built answers from the log
+
+Each `register-load` and `service` call is one logged transaction, so `log --since rally-v2` lists the three loads, both installations and the withdrawal in order. `impact` and `trace-back` take `--as-of` like the review queries ([Core model](model.md#the-transaction-log)). As of Rally v2's release, no package had shipped:
+
+```sh
+botty-shop impact nose.stock@1 --as-of rally-v2
+```
+
+```text
+nose.stock@1
+CANDIDATE  NAMES   STATUS    PATHS
+9e82c51    street  released  Front
+b7f3eae    stock   released  Front
+EDITION    AS DESIGNED  INSTALLATION  LOADS
+rally-v1   Front        unknown       -
+street-v1  Front        unknown       -
+no loads, no saves, no orders
+```
+
+Rally v2 drops out: it neither selects the stock nose nor had a load run its bytes. `trace-back tour --as-of rally-v2` prints `no installations`. `verify rally-v2` still replays the release, because loads and installations never change a release record.
