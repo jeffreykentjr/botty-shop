@@ -86,9 +86,68 @@ fn target(t: &Value) -> String {
     )
 }
 
-/// The candidate handle a decision on `scope` stands under: `CAND:SCOPE`.
-fn standing(c: &Cells, candidate: &Value, scope: &Value) -> String {
-    format!("{}:{}", c.cell(candidate), s(scope))
+/// What withdrawing an observation would change, as one line: each decision
+/// that flips (`decision` for `own`), requirements left uncovered, the gate
+/// and the editions it flags. `requirement` is said either way.
+fn effects(c: &Cells, flips: &Value, own: Option<&Value>, requirement: Option<&str>) -> String {
+    let mut effects = Vec::new();
+    for f in flips["decisions"].as_array().into_iter().flatten() {
+        let who = if own.is_some_and(|d| f["decision"] == *d) {
+            "decision".to_owned()
+        } else {
+            c.cell(&f["handle"])
+        };
+        effects.push(format!("{who} → {}", s(&f["to"])));
+    }
+    if effects.is_empty() {
+        effects.push("no decision changes".into());
+    }
+    let mut uncovered = list(c, &flips["uncovered"]);
+    if let Some(r) = requirement {
+        uncovered.retain(|u| u != r);
+        effects.push(format!(
+            "{r} {}",
+            if flips["requirement_covered"] == true {
+                "stays covered"
+            } else {
+                "uncovered"
+            }
+        ));
+    }
+    for u in uncovered {
+        effects.push(format!("{u} uncovered"));
+    }
+    effects.push(format!(
+        "gate {}",
+        if flips["evidence_gate_open"] == true {
+            "open"
+        } else {
+            "closed"
+        }
+    ));
+    let editions = list(c, &flips["editions"]);
+    if !editions.is_empty() {
+        effects.push(format!("flags {}", editions.join(", ")));
+    }
+    format!("if withdrawn: {}", effects.join(", "))
+}
+
+/// Failed findings as an indented table.
+fn failures(c: &Cells, findings: &Value, indent: &str) -> String {
+    let body = rows(
+        findings,
+        &[
+            &|f| c.cell(&f["characteristic"]),
+            &|f| c.cell(&f["value"]),
+            &|f| c.cell(&f["min"]),
+            &|f| c.cell(&f["max"]),
+        ],
+    );
+    table(&["FAILED", "VALUE", "MIN", "MAX"], &body)
+        .lines()
+        .map(|l| format!("{indent}{l}"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// Grounds as `a ← source, b (status)`, with the status said once when all agree.
@@ -259,8 +318,9 @@ fn withdraw(c: &Cells, v: &Value) -> String {
     }
     for d in &decisions {
         lines.push(format!(
-            "{}  {} → {}",
-            standing(c, &r["candidate"], &d["scope"]),
+            "{} on {}  {} → {}",
+            c.cell(&d["handle"]),
+            s(&d["scope"]),
             s(&d["from"]),
             s(&d["to"])
         ));
@@ -414,9 +474,12 @@ fn why(c: &Cells, v: &Value) -> String {
         };
         lines.push(format!(
             "{}  {decided}; {live} of {} live",
-            standing(c, &v["candidate"], &v["requirement"]),
+            c.cell(&d["handle"]),
             count(cited.len(), "cited observation")
         ));
+        if !d["note"].is_null() {
+            lines.push(format!("  note: {}", s(&d["note"])));
+        }
         for o in &cited {
             let mut facts = vec![
                 if o["live"] == true {
@@ -442,43 +505,24 @@ fn why(c: &Cells, v: &Value) -> String {
                 facts.push(format!("from {}", c.cell(&o["source"])));
             }
             lines.push(format!("  {}  {}", c.cell(&o["handle"]), facts.join(", ")));
-            let flips = &o["if_withdrawn"];
-            if flips.is_null() {
-                continue;
+            if !o["note"].is_null() {
+                lines.push(format!("    note: {}", s(&o["note"])));
             }
-            let mut effects = Vec::new();
-            for f in flips["decisions"].as_array().into_iter().flatten() {
-                let who = if f["decision"] == d["decision"] {
-                    "decision".to_owned()
-                } else {
-                    standing(c, &v["candidate"], &f["scope"])
-                };
-                effects.push(format!("{who} → {}", s(&f["to"])));
+            if o["failed"].as_array().is_some_and(|f| !f.is_empty()) {
+                lines.push(format!("    fit report {}", c.short(&o["fit_report"])));
+                lines.push(failures(c, &o["failed"], "      "));
             }
-            if effects.is_empty() {
-                effects.push("no decision changes".into());
+            if !o["if_withdrawn"].is_null() {
+                lines.push(format!(
+                    "    {}",
+                    effects(
+                        c,
+                        &o["if_withdrawn"],
+                        Some(&d["decision"]),
+                        Some(requirement)
+                    )
+                ));
             }
-            effects.push(format!(
-                "{requirement} {}",
-                if flips["requirement_covered"] == true {
-                    "stays covered"
-                } else {
-                    "uncovered"
-                }
-            ));
-            effects.push(format!(
-                "gate {}",
-                if flips["evidence_gate_open"] == true {
-                    "open"
-                } else {
-                    "closed"
-                }
-            ));
-            let editions = list(c, &flips["editions"]);
-            if !editions.is_empty() {
-                effects.push(format!("flags {}", editions.join(", ")));
-            }
-            lines.push(format!("    if withdrawn: {}", effects.join(", ")));
         }
     }
     lines.join("\n")
@@ -572,6 +616,7 @@ fn show(c: &Cells, v: &Value) -> String {
                     format!("{}  sha256 {}", s(&v["glb"]), c.short(&v["sha256"])),
                 ),
                 ("receipt", c.short(&v["receipt_id"])),
+                ("published", c.cell(&v["published_at"])),
             ];
             if let Some(order) = change(c, &v["work_order"]) {
                 facts.push(("change", order));
@@ -597,18 +642,38 @@ fn show(c: &Cells, v: &Value) -> String {
                     .collect();
                 facts.push(("concessions", names.join(", ")));
             }
+            let parts = table_or(
+                &["POSITION", "PART", "SOURCE"],
+                rows(
+                    &v["parts"],
+                    &[&|p| c.cell(&p["position"]), &|p| c.cell(&p["part"]), &|p| {
+                        let mut source = c.cell(&p["file"]);
+                        if !p["node"].is_null() {
+                            source.push_str(&format!(" node {}", s(&p["node"])));
+                        }
+                        source
+                    }],
+                ),
+                "no parts",
+            );
             let body = rows(
                 &v["decisions"],
                 &[
                     &|d| c.cell(&d["scope"]),
                     &|d| c.cell(&d["at_release"]),
                     &|d| c.cell(&d["now"]),
+                    &|d| c.cell(&d["handle"]),
+                    &|d| c.cell(&d["grounds"]),
                 ],
             );
             format!(
-                "{}\n{}",
+                "{}\n{parts}\n{}",
                 pairs(&facts),
-                table_or(&["REQUIREMENT", "AT RELEASE", "NOW"], body, "no decisions")
+                table_or(
+                    &["REQUIREMENT", "AT RELEASE", "NOW", "DECISION", "GROUNDS"],
+                    body,
+                    "no decisions"
+                )
             )
         }
         "candidate" => {
@@ -644,12 +709,15 @@ fn show(c: &Cells, v: &Value) -> String {
             ));
             let mut out = vec![pairs(&facts)];
             out.push(table_or(
-                &["REQUIREMENT", "STATUS", "DECISION"],
+                &["REQUIREMENT", "STATUS", "DECISION", "NOTE"],
                 rows(
                     &v["decisions"],
-                    &[&|d| c.cell(&d["scope"]), &|d| c.cell(&d["status"]), &|d| {
-                        c.cell(&d["handle"])
-                    }],
+                    &[
+                        &|d| c.cell(&d["scope"]),
+                        &|d| c.cell(&d["status"]),
+                        &|d| c.cell(&d["handle"]),
+                        &|d| c.cell(&d["note"]),
+                    ],
                 ),
                 "no decisions",
             ));
@@ -764,7 +832,10 @@ fn listing(c: &Cells, v: &Value) -> String {
                 v,
                 &[
                     &|r| c.short(&r["report"]),
-                    &|r| c.cell(&r["candidate"]),
+                    &|r| match r["names"].as_array().and_then(|n| n.first()) {
+                        Some(name) => c.cell(name),
+                        None => c.cell(&r["candidate"]),
+                    },
                     &|r| c.cell(&r["scope"]),
                     &|r| c.cell(&r["revision"]),
                     &|r| c.short(&r["sample"]),
@@ -821,7 +892,13 @@ fn listing(c: &Cells, v: &Value) -> String {
 }
 
 fn policy(c: &Cells, v: &Value) -> String {
-    let mut facts = vec![("required", c.cell(&v["required"]))];
+    let mut facts = vec![
+        ("required", c.cell(&v["required"])),
+        (
+            "rule",
+            "publish needs a live accept decision on each requirement, citing a live observation that meets it".into(),
+        ),
+    ];
     let map = |o: &Value| -> String {
         o.as_object()
             .into_iter()
@@ -857,7 +934,7 @@ fn policy(c: &Cells, v: &Value) -> String {
 
 fn log(c: &Cells, v: &Value) -> String {
     table_or(
-        &["TX", "TIME", "COMMAND", "CHANNEL", "CATALOG", "WRITES"],
+        &["TX", "TIME", "COMMAND", "CHANNEL", "RECORDS"],
         rows(
             v,
             &[
@@ -865,17 +942,29 @@ fn log(c: &Cells, v: &Value) -> String {
                 &|t| c.cell(&t["recorded_at"]),
                 &|t| c.cell(&t["action"]),
                 &|t| c.cell(&t["channel"]),
-                &|t| c.short(&t["catalog"]),
                 &|t| {
-                    let mut counts = std::collections::BTreeMap::<&str, usize>::new();
+                    let mut said: Vec<String> = Vec::new();
+                    let mut parts = 0;
                     for w in t["writes"].as_array().into_iter().flatten() {
-                        *counts.entry(s(&w["collection"])).or_default() += 1;
+                        match s(&w["kind"]) {
+                            "" => {}
+                            "part" => parts += 1,
+                            _ => said.push(s(&w["summary"]).to_owned()),
+                        }
                     }
-                    counts
-                        .iter()
-                        .map(|(k, n)| format!("{k} {n}"))
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    match parts {
+                        0 => {}
+                        1 | 2 => said.extend(
+                            t["writes"]
+                                .as_array()
+                                .into_iter()
+                                .flatten()
+                                .filter(|w| w["kind"] == "part")
+                                .map(|w| s(&w["summary"]).to_owned()),
+                        ),
+                        n => said.push(format!("{n} parts")),
+                    }
+                    said.join(", ")
                 },
             ],
         ),
@@ -1030,80 +1119,109 @@ fn impact(c: &Cells, v: &Value) -> String {
             &v["editions"],
             &[
                 &|r| c.cell(&r["edition"]),
-                &|r| c.cell(&r["design_paths"]),
+                &|r| match r["design_paths"].as_array() {
+                    Some(p) if p.is_empty() => "not selected".into(),
+                    _ => c.cell(&r["design_paths"]),
+                },
                 &|r| c.cell(&r["installation"]),
                 &|r| c.cell(&r["loads"]),
             ],
         ),
-        "no editions",
+        "no released edition selects it",
     ));
-    out.push(table_or(
-        &["LOAD", "LOADED", "STATUS", "POSSIBLE EDITIONS"],
-        rows(
-            &v["loads"],
-            &[
-                &|r| c.cell(&r["load"]),
-                &|r| c.short(&r["selected_sha256"]),
-                &|r| c.cell(&r["status"]),
-                &|r| {
-                    r["possible_editions_and_paths"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .map(|p| c.cell(&p[0]))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                },
-            ],
+    let mut none = Vec::new();
+    let mut section = |key: &str, empty: &str, text: String| {
+        if v[key].as_array().is_some_and(|r| !r.is_empty()) {
+            out.push(text);
+        } else {
+            none.push(empty.to_owned());
+        }
+    };
+    section(
+        "loads",
+        "loads",
+        table(
+            &["LOAD", "LOADED", "STATUS", "POSSIBLE EDITIONS"],
+            &rows(
+                &v["loads"],
+                &[
+                    &|r| c.cell(&r["load"]),
+                    &|r| c.short(&r["selected_sha256"]),
+                    &|r| c.cell(&r["status"]),
+                    &|r| {
+                        r["possible_editions_and_paths"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(|p| c.cell(&p[0]))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    },
+                ],
+            ),
         ),
-        "no loads",
-    ));
-    out.push(table_or(
-        &["SAVE", "CURRENT EVENT", "STATUS"],
-        rows(
-            &v["saves"],
-            &[
-                &|r| c.cell(&r["instance"]),
-                &|r| c.cell(&r["current"]["event"]),
-                &|r| c.cell(&r["current"]["status"]),
-            ],
+    );
+    section(
+        "saves",
+        "saves",
+        table(
+            &["SAVE", "CURRENT EVENT", "STATUS"],
+            &rows(
+                &v["saves"],
+                &[
+                    &|r| c.cell(&r["instance"]),
+                    &|r| c.cell(&r["current"]["event"]),
+                    &|r| c.cell(&r["current"]["status"]),
+                ],
+            ),
         ),
-        "no saves",
-    ));
-    out.push(table_or(
-        &["ORDER", "BUILDS", "BEFORE", "AFTER"],
-        rows(
-            &v["orders"],
-            &[
-                &|r| c.cell(&r["name"]),
-                &|r| {
-                    format!(
-                        "{} {} {}-{}",
-                        s(&r["pack"]),
-                        s(&r["platform"]),
-                        r["first"],
-                        r["last"]
-                    )
-                },
-                &|r| c.cell(&r["baseline_paths"]),
-                &|r| c.cell(&r["candidate_paths"]),
-            ],
+    );
+    section(
+        "orders",
+        "orders",
+        table(
+            &["ORDER", "BUILDS", "BEFORE", "AFTER"],
+            &rows(
+                &v["orders"],
+                &[
+                    &|r| c.cell(&r["name"]),
+                    &|r| {
+                        format!(
+                            "{} {} {}-{}",
+                            s(&r["pack"]),
+                            s(&r["platform"]),
+                            r["first"],
+                            r["last"]
+                        )
+                    },
+                    &|r| c.cell(&r["baseline_paths"]),
+                    &|r| c.cell(&r["candidate_paths"]),
+                ],
+            ),
         ),
-        "no orders",
-    ));
+    );
+    if !none.is_empty() {
+        out.push(format!("no {}", none.join(", no ")));
+    }
     out.join("\n")
 }
 
 fn trace_forward(c: &Cells, v: &Value) -> String {
-    let mut lines = vec![format!(
-        "{}{}",
+    let mut head = format!(
+        "{}  observation on {}",
         c.cell(&v["handle"]),
-        if v["withdrawn"] == true {
-            " (withdrawn)"
-        } else {
-            ""
-        }
-    )];
+        s(&v["scope"])
+    );
+    if v["withdrawn"] == true {
+        head.push_str(", withdrawn");
+    }
+    let mut lines = vec![head];
+    if !v["note"].is_null() {
+        lines.push(format!("note: {}", s(&v["note"])));
+    }
+    if !v["if_withdrawn"].is_null() {
+        lines.push(effects(c, &v["if_withdrawn"], None, None));
+    }
     let mut cited = Vec::new();
     for e in v["editions"].as_array().into_iter().flatten() {
         for d in e["decisions"].as_array().into_iter().flatten() {
@@ -1112,7 +1230,8 @@ fn trace_forward(c: &Cells, v: &Value) -> String {
             let live = list(c, &d["live"]);
             cited.push(vec![
                 c.cell(&e["edition"]),
-                standing(c, &e["edition"], &then["scope"]),
+                c.cell(&d["handle"]),
+                s(&then["scope"]).to_owned(),
                 format!(
                     "{} → {}",
                     s(&then["status"]),
@@ -1127,7 +1246,13 @@ fn trace_forward(c: &Cells, v: &Value) -> String {
         }
     }
     lines.push(table_or(
-        &["EDITION", "DECISION", "AT RELEASE → NOW", "LIVE SUPPORT"],
+        &[
+            "EDITION",
+            "DECISION",
+            "REQUIREMENT",
+            "AT RELEASE → NOW",
+            "LIVE SUPPORT",
+        ],
         cited,
         "no edition cited it",
     ));
@@ -1483,14 +1608,24 @@ pub fn render(command: &str, v: &Value, c: &Cells) -> Option<String> {
             c.cell(&v["baseline"]),
             s(&v["brief"]),
             table(
-                &["ALTERNATIVE", "CANDIDATE", "GLB SHA256", "DISPOSITION"],
+                &[
+                    "ALTERNATIVE",
+                    "CANDIDATE",
+                    "GLB SHA256",
+                    "DISPOSITION",
+                    "INTENT"
+                ],
                 &rows(
                     &v["proposals"],
                     &[
                         &|p| c.cell(&p["alternative"]),
                         &|p| c.cell(&p["candidate"]),
                         &|p| c.short(&p["sha256"]),
-                        &|p| c.cell(&p["verdict"]),
+                        &|p| match (s(&p["verdict"]), p["chosen"] == true) {
+                            ("accept", false) => "-".into(),
+                            _ => c.cell(&p["verdict"]),
+                        },
+                        &|p| c.cell(&p["intent"]),
                     ],
                 ),
             )

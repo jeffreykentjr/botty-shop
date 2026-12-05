@@ -27,6 +27,12 @@ pub struct Ledger {
     pending: RefCell<BTreeMap<(String, String), String>>,
     /// Reads see only records written by transactions up to this number.
     horizon: Cell<Option<i64>>,
+    /// Whether the ledger keeps a log. Once it does, a stored record that no
+    /// transaction logged was written around the shop and is never read.
+    logged: Cell<bool>,
+    /// Set while `verify` replays a release, so it can report on records
+    /// written outside the log instead of refusing to read them.
+    auditing: Cell<bool>,
 }
 
 /// One logged transaction. Its hash is the SHA-256 of this struct encoded as
@@ -156,10 +162,13 @@ impl Ledger {
             writer,
             pending: RefCell::default(),
             horizon: Cell::new(None),
+            logged: Cell::new(false),
+            auditing: Cell::new(false),
         };
         if writing {
             ledger.import()?;
         }
+        ledger.logged.set(ledger.tip()?.0 > 0);
         Ok(ledger)
     }
 
@@ -189,10 +198,16 @@ impl Ledger {
             .as_ref()
             .context("Read-only transaction has writes")?;
         let (last, prev) = self.tip()?;
+        // Times never decrease along the chain, so a date names a prefix of
+        // the log even if the clock steps back.
+        let previous: Option<i64> =
+            self.db
+                .query_row("SELECT MAX(recorded_unix_ms) FROM tx", [], |r| r.get(0))?;
+        let now: i64 = now_ms()?.try_into()?;
         let body = Transaction {
             seq: last + 1,
             prev,
-            recorded_unix_ms: now_ms()?.try_into()?,
+            recorded_unix_ms: previous.map_or(now, |p| now.max(p)),
             action: action.into(),
             channel: writer.channel.into(),
             catalog: catalog.map(Into::into),
@@ -252,9 +267,16 @@ impl Ledger {
         self.horizon.get()
     }
 
+    /// Read records written outside the log too, for `verify` to report on.
+    pub fn set_auditing(&self, on: bool) {
+        self.auditing.set(on);
+    }
+
     /// A record as stored now, whatever the horizon, after checking it
-    /// against the digest its newest transaction logged. A record no
-    /// transaction logged is returned as stored; `verify` reports it.
+    /// against the digest its newest transaction logged. Once the ledger
+    /// keeps a log, a record no transaction logged or is writing is refused;
+    /// before then, records are returned as stored and the first write logs
+    /// them as an import.
     pub fn current(&self, collection: &str, key: &str) -> Result<Option<Vec<u8>>> {
         let row: Option<(Vec<u8>, Option<String>)> = self
             .db
@@ -274,9 +296,20 @@ impl Ledger {
             .borrow()
             .get(&(collection.to_owned(), key.to_owned()))
             .cloned();
-        if let Some(expected) = pending.or(logged)
-            && digest(&value) != expected
-        {
+        let Some(expected) = pending.or(logged) else {
+            if self.logged.get() && !self.auditing.get() {
+                return Err(crate::refusal::refusal(
+                    "unlogged-record",
+                    format!(
+                        "{} record {collection} {key} was written outside the transaction log",
+                        noun(collection)
+                    ),
+                    serde_json::json!({"collection": collection, "key": key}),
+                ));
+            }
+            return Ok(Some(value));
+        };
+        if digest(&value) != expected {
             return Err(crate::refusal::refusal(
                 "digest-mismatch",
                 format!(
@@ -366,52 +399,63 @@ impl Ledger {
         Ok(())
     }
 
-    pub fn keys(&self, collection: &str) -> Result<Vec<String>> {
+    /// Each key in a collection, optionally under a hex prefix, with the
+    /// transaction that first wrote it, kept to what reads may see: records
+    /// at or before the horizon and, without one, logged records and those
+    /// this transaction wrote. Before the ledger keeps a log, every record.
+    fn listed(&self, collection: &str, prefix: Option<&str>) -> Result<Vec<(String, Option<i64>)>> {
         let mut q = self.db.prepare(
-            "SELECT key FROM records r WHERE collection=?1 AND (?2 IS NULL OR
-            (SELECT MIN(tx) FROM writes w WHERE w.collection=r.collection AND w.key=r.key) <= ?2)
-            ORDER BY key",
+            "SELECT key, (SELECT MIN(tx) FROM writes w WHERE w.collection=r.collection
+            AND w.key=r.key) FROM records r WHERE collection=?1
+            AND (?2 IS NULL OR (key >= ?2 AND key < ?2 || 'g')) ORDER BY key",
         )?;
-        Ok(
-            q.query_map(params![collection, self.horizon.get()], |row| row.get(0))?
-                .collect::<rusqlite::Result<_>>()?,
-        )
+        let rows: Vec<(String, Option<i64>)> = q
+            .query_map(params![collection, prefix], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let pending = self.pending.borrow();
+        let horizon = self.horizon.get();
+        let logged = self.logged.get() && !self.auditing.get();
+        Ok(rows
+            .into_iter()
+            .filter(|(key, first)| match (horizon, first) {
+                (Some(h), Some(t)) => *t <= h,
+                (Some(_), None) => false,
+                (None, Some(_)) => true,
+                (None, None) => {
+                    !logged || pending.contains_key(&(collection.to_owned(), key.clone()))
+                }
+            })
+            .collect())
+    }
+
+    pub fn keys(&self, collection: &str) -> Result<Vec<String>> {
+        Ok(self
+            .listed(collection, None)?
+            .into_iter()
+            .map(|(key, _)| key)
+            .collect())
     }
 
     /// Keys in a collection in the order transactions first wrote them, then
     /// by key. Records from before the log come first and records the open
     /// transaction wrote, which it has not logged yet, come last.
     pub fn chronological(&self, collection: &str) -> Result<Vec<String>> {
-        let mut q = self.db.prepare(
-            "SELECT key FROM (SELECT key, (SELECT MIN(tx) FROM writes w WHERE
-            w.collection=r.collection AND w.key=r.key) AS t FROM records r WHERE collection=?1)
-            WHERE ?2 IS NULL OR t <= ?2 ORDER BY t, key",
-        )?;
-        let keys: Vec<String> = q
-            .query_map(params![collection, self.horizon.get()], |row| row.get(0))?
-            .collect::<rusqlite::Result<_>>()?;
+        let mut rows = self.listed(collection, None)?;
         let pending = self.pending.borrow();
-        let (open, logged): (Vec<String>, Vec<String>) = keys
-            .into_iter()
-            .partition(|key| pending.contains_key(&(collection.to_owned(), key.clone())));
-        Ok(logged.into_iter().chain(open).collect())
+        let open = |key: &String| pending.contains_key(&(collection.to_owned(), key.clone()));
+        rows.sort_by_key(|(key, first)| (open(key), *first, key.clone()));
+        Ok(rows.into_iter().map(|(key, _)| key).collect())
     }
 
     /// Keys in a collection that start with a lowercase hex `prefix`. Keys
     /// there are lowercase hex, so they sort between the prefix and the
     /// prefix followed by `g`.
     pub fn keys_with_prefix(&self, collection: &str, prefix: &str) -> Result<Vec<String>> {
-        let mut q = self.db.prepare(
-            "SELECT key FROM records r WHERE collection=?1 AND key >= ?2 AND key < ?2 || 'g'
-            AND (?3 IS NULL OR (SELECT MIN(tx) FROM writes w WHERE w.collection=r.collection
-            AND w.key=r.key) <= ?3) ORDER BY key",
-        )?;
-        Ok(
-            q.query_map(params![collection, prefix, self.horizon.get()], |row| {
-                row.get(0)
-            })?
-            .collect::<rusqlite::Result<_>>()?,
-        )
+        Ok(self
+            .listed(collection, Some(prefix))?
+            .into_iter()
+            .map(|(key, _)| key)
+            .collect())
     }
 
     /// The newest transaction's number and hash: `(0, "")` before the first.
@@ -427,13 +471,28 @@ impl Ledger {
             .unwrap_or((0, String::new())))
     }
 
-    /// The newest transaction recorded at or before a time, or 0.
+    /// The last transaction of the prefix of the log recorded at or before
+    /// a time, or 0: the one before the first recorded later.
     pub fn at_or_before(&self, unix_ms: i64) -> Result<i64> {
         Ok(self.db.query_row(
-            "SELECT COALESCE(MAX(seq), 0) FROM tx WHERE recorded_unix_ms <= ?1",
+            "SELECT COALESCE((SELECT MIN(seq) FROM tx WHERE recorded_unix_ms > ?1) - 1,
+            (SELECT COALESCE(MAX(seq), 0) FROM tx))",
             [unix_ms],
             |r| r.get(0),
         )?)
+    }
+
+    /// The `import` transaction that logged a ledger kept before the log,
+    /// if this ledger started that way.
+    pub fn imported(&self) -> Result<Option<i64>> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT seq FROM tx WHERE seq = 1 AND action = 'import'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?)
     }
 
     /// The catalog in force at transaction `seq`: the one the newest
@@ -716,6 +775,45 @@ mod tests {
         );
         let err = reader.get("parts", "a@1").unwrap_err().to_string();
         assert!(err.contains("differs from its logged digest"), "{err}");
+        // A record no transaction logged is neither read nor listed.
+        let err = reader.get("parts", "ghost@1").unwrap_err();
+        let refusal = err.downcast_ref::<crate::refusal::Refusal>().unwrap();
+        assert_eq!(refusal.code, "unlogged-record");
+        assert!(
+            !reader
+                .keys("parts")
+                .unwrap()
+                .contains(&"ghost@1".to_owned())
+        );
+        assert!(
+            reader
+                .keys_with_prefix("parts", "ghost")
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    /// A date names a prefix of the log even where recorded times step back.
+    #[test]
+    fn a_date_names_a_prefix_of_the_log() {
+        let dir = tempfile::tempdir().unwrap();
+        for key in ["a@1", "b@1", "c@1"] {
+            let ledger = Ledger::open(dir.path(), writer()).unwrap();
+            ledger.insert("parts", key, b"x").unwrap();
+            ledger.commit(None).unwrap();
+        }
+        let raw = Connection::open(dir.path().join("ledger.sqlite")).unwrap();
+        raw.execute_batch(
+            "DROP TRIGGER tx_append_only_update;
+            UPDATE tx SET recorded_unix_ms = 1000 WHERE seq = 1;
+            UPDATE tx SET recorded_unix_ms = 3000 WHERE seq = 2;
+            UPDATE tx SET recorded_unix_ms = 2000 WHERE seq = 3;",
+        )
+        .unwrap();
+        let reader = Ledger::open(dir.path(), None).unwrap();
+        assert_eq!(reader.at_or_before(500).unwrap(), 0);
+        assert_eq!(reader.at_or_before(2500).unwrap(), 1);
+        assert_eq!(reader.at_or_before(3000).unwrap(), 3);
     }
 
     /// A ledger written before the log existed stays readable, and its next

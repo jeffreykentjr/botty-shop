@@ -19,7 +19,9 @@ python3 tools/showcase.py my-garage
 ```
 
 ```text
-Released Street v1, Rally v1 and Rally v2. Rejected the oversized tires on the Panel Van and released it on its stock tires.
+Released Street v1, Rally v1 and Rally v2 in my-garage.
+Rejected the oversized tires on the Panel Van and released it on its stock tires in my-garage/van:
+  botty-shop --project my-garage/van list candidates
 ```
 
 The script:
@@ -45,17 +47,25 @@ botty-shop show rally-v2
 ```
 
 ```text
-rally-v2  candidate 569217f (trim rally)
-glb       .botty-shop/exports/rally-v2.glb  sha256 9471898
-receipt   53dbbf6
-change    Fit the supplier's revised nose
-          baseline rally-v1; preserves Body, WheelRR
-REQUIREMENT  AT RELEASE  NOW
-car.engine   accept      accept
-WheelFL.fit  accept      accept
+rally-v2   candidate 569217f (trim rally)
+glb        .botty-shop/exports/rally-v2.glb  sha256 9471898
+receipt    60019d2
+published  2026-12-05T15:49:08.453Z
+change     Fit the supplier's revised nose
+           baseline rally-v1; preserves Body, WheelRR
+POSITION  PART          SOURCE
+Body      body.rally@1  parts/rally-v1.glb node Body
+Front     nose.sport@2  parts/rally-v2.glb node Front
+WheelFL   wheel.fl@1    parts/rally-v1.glb node WheelFL
+WheelFR   wheel.fr@1    parts/rally-v1.glb node WheelFR
+WheelRL   wheel.rl@1    parts/rally-v1.glb node WheelRL
+WheelRR   wheel.rr@1    parts/rally-v1.glb node WheelRR
+REQUIREMENT  AT RELEASE  NOW     DECISION    GROUNDS
+car.engine   accept      accept  rally-v2/3  rally-v2/engine
+WheelFL.fit  accept      accept  rally-v2/5  rally-v2/fit
 ```
 
-This is the release record: candidate, GLB digest, change order, and the decisions in force at release beside the decisions now. The change order names its baseline (Rally v1) and the occurrences it preserves. Candidate IDs and GLB digests are content hashes and will match your run; receipts and review records include timestamps and will differ.
+This is the release record: candidate, GLB digest, change order, the part revision at each position, and the decisions in force at release beside the decisions now, each with the observations it stands on. The change order names its baseline (Rally v1) and the occurrences it preserves. Candidate IDs and GLB digests are content hashes and will match your run; receipts, times and review records include timestamps and will differ.
 
 Output shows each digest as a name, an edition or its first seven characters, and arguments that name a candidate or record accept any of those, a longer prefix or the full digest. `--json` prints the same result as JSON, and `--fields` picks values from it: `botty-shop show rally-v2 --fields sha256` prints the full GLB digest alone.
 
@@ -98,12 +108,14 @@ botty-shop why rally-v2 WheelFL.fit
 
 ```text
 WheelFL.fit on rally-v2: required, covered, evidence gate open
-rally-v2:WheelFL.fit  accept by showcase maker; 1 of 1 cited observation live
+rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
+  note: Front wheel fits.
   rally-v2/fit  live, applicable, no dependents
+    note: Front plan passes on the delivered GLB.
     if withdrawn: decision → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2
 ```
 
-`rally-v2:WheelFL.fit` is the decision standing on that requirement. It rests on one live, applicable observation with no dependents (derived observations a withdrawal would also remove). Withdrawing it returns the decision to review, uncovers the requirement, closes the gate and flags released Rally v2. [Release gating](release.md) walks the gate by hand, including a post-release withdrawal.
+`rally-v2/5`, the fifth record in Rally v2's review, is the decision standing on that requirement; `rally-v2:WheelFL.fit` names it too. It rests on one live, applicable observation with no dependents (derived observations a withdrawal would also remove). Withdrawing it returns the decision to review, uncovers the requirement, closes the gate and flags released Rally v2. [Release gating](release.md) walks the gate by hand, including a post-release withdrawal.
 
 ## Replay a release
 
@@ -115,6 +127,7 @@ botty-shop policy --condition WheelFL.fit.revision=fit-2 --condition WheelFL.fit
 
 ```text
 required      WheelFL.fit, car.engine
+rule          publish needs a live accept decision on each requirement, citing a live observation that meets it
 requirements  WheelFL.fit: camera side, revision fit-2
 ```
 
@@ -127,12 +140,14 @@ botty-shop why rally-v2 WheelFL.fit
 
 ```text
 recorded rally-v2/6 (#6): withdraws rally-v2/fit
-rally-v2:WheelFL.fit  accept → needs-review
+rally-v2/5 on WheelFL.fit  accept → needs-review
 flags rally-v2
 
 WheelFL.fit on rally-v2: required, uncovered, evidence gate closed
-rally-v2:WheelFL.fit  accept by showcase maker, now needs-review; 0 of 1 cited observation live
+rally-v2/5  accept by showcase maker, now needs-review; 0 of 1 cited observation live
+  note: Front wheel fits.
   rally-v2/fit  withdrawn, outside the requirement, no dependents
+    note: Front plan passes on the delivered GLB.
 ```
 
 The withdrawal reports the decision it flipped and the released edition it affects. The observation is withdrawn and no longer meets the requirement. `--at-release` answers under the policy, review and concessions the release record froze:
@@ -142,9 +157,11 @@ botty-shop why rally-v2 WheelFL.fit --at-release
 ```
 
 ```text
-WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 53dbbf6)
-rally-v2:WheelFL.fit  accept by showcase maker; 1 of 1 cited observation live
+WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 60019d2)
+rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
+  note: Front wheel fits.
   rally-v2/fit  live, applicable, no dependents
+    note: Front plan passes on the delivered GLB.
     if withdrawn: decision → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2
 ```
 
@@ -156,7 +173,7 @@ botty-shop verify rally-v2
 
 ```text
 ledger    24 transactions, hash chain intact, 56 records match their logged digests
-release   rally-v2 replays from receipt 53dbbf6: 2 of 2 decisions match, gate open, 5 review records
+release   rally-v2 replays from receipt 60019d2: 2 of 2 decisions match, gate open, 5 review records
 verified  yes
 ```
 
@@ -167,9 +184,9 @@ botty-shop log --since rally-v2
 ```
 
 ```text
-TX  TIME                      COMMAND   CHANNEL  CATALOG  WRITES
-23  2026-12-05T14:59:05.828Z  policy    cli      78eadb3  catalogs 1
-24  2026-12-05T14:59:05.854Z  withdraw  cli      78eadb3  events 1, heads 1
+TX  TIME                      COMMAND   CHANNEL  RECORDS
+23  2026-12-05T15:49:09.594Z  policy    cli      catalog 78eadb3
+24  2026-12-05T15:49:09.613Z  withdraw  cli      withdrawal rally-v2/6 of rally-v2/fit
 ```
 
 The policy edit stored the new catalog; the withdrawal ran under it. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
@@ -187,6 +204,27 @@ botty-shop list candidates
 CANDIDATE  NAMES           TRIM       STATUS    EDITIONS   INTENT
 d161e87    oversize-trial  panel-van  rejected  -          Trial the supplier's oversized tires
 2038670    stock-tires     panel-van  released  panel-van  Return to the stock herringbone tires
+```
+
+`why` gives the rejection, its note and the measurement behind it:
+
+```sh
+botty-shop why oversize-trial car.clearance
+```
+
+```text
+car.clearance on oversize-trial: required, uncovered, evidence gate closed
+oversize-trial/3  reject by showcase maker; 1 of 1 cited observation live
+  note: The oversized tires overlap the wheel arches.
+  oversize-trial/clearance  live, applicable, no dependents
+    note: Each tire overlaps its arch by 70 mm.
+    fit report d9201ba
+      FAILED                          VALUE  MIN    MAX
+      Front-left arch clearance (m)   -0.07  0.025  0.12
+      Front-right arch clearance (m)  -0.07  0.025  0.12
+      Rear-left arch clearance (m)    -0.07  0.025  0.12
+      Rear-right arch clearance (m)   -0.07  0.025  0.12
+    if withdrawn: decision → needs-review, car.clearance uncovered, gate closed
 ```
 
 The trial still holds the rejection:

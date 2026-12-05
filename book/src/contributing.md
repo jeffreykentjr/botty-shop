@@ -35,11 +35,11 @@ done
 | Suite | What it exercises |
 | --- | --- |
 | `workflow.py` | Concurrent writers, interrupted writes, stale pins, changed policy, names, labels and staged exports, corrupted release records and attachments, raw-SQL tampering, evidence withdrawal and export recovery, then the showcase over MCP |
-| `handles.py` | Every candidate, record and report handle form, ambiguous and unknown handles, name and label rules, IDs that do not depend on spelling, and `--fields` and `--status` matching MCP on every read command |
+| `handles.py` | Every candidate, record and report handle form, ambiguous and unknown handles within and across kinds, a request alternative with two proposals, name and label rules, IDs that do not depend on spelling, and `--fields` and `--status` matching MCP on every read command |
 | `assemblies.py` | Nested mounts, revision binding, a local override and incompatible options |
 | `fit.py` | Fit measurement on rescaled wheel meshes, arch clearance at both sizes and a chassis datum |
 | `quality.py` | An NCR on the Panel Van's oversized tires and its repair, a scoped concession for the plus-size tires, and evidence withdrawal |
-| `ledger.py` | Release replay after a policy edit and a withdrawal, `--as-of` answers matching earlier ones across an NCR, a load and a withdrawal, the log over CLI and MCP, and tampering `verify` names |
+| `ledger.py` | Release replay after a policy edit and a withdrawal, `--as-of` answers matching earlier ones across an NCR, a load and a withdrawal, the log over CLI and MCP, `--as-of` refused inside an import, and tampering that reads refuse and `verify` names |
 | `publication_race.py` | The weakened race counterexample replay and a CLI-against-MCP publication race |
 | `handoff.py` | Rebuilding a release from a handoff archive, with one source restricted |
 | `coachworks.py` | The optional parts shelf on nine cars, checked against exported vertices |

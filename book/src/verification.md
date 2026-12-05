@@ -103,6 +103,7 @@ botty-shop publish street street-v1
 
 ```text
 required  car.engine
+rule      publish needs a live accept decision on each requirement, citing a live observation that meets it
 stored street (trim street)
 …
 Error: Release blocked
@@ -369,7 +370,7 @@ INSERT INTO writes SELECT 3, collection, key, sha256 FROM writes WHERE tx=10
   -> append-only ledger: writes join the newest transaction
 ```
 
-Moving a head back past a withdrawal would hide it from the next `publish`. With the triggers dropped, the log still catches edits: every read checks a record against the digest its transaction logged, and `verify` checks them all. After dropping the update trigger and blanking the dispositions in `rally-v1`:
+Moving a head back past a withdrawal would hide it from the next `publish`. The triggers still let any SQL client insert a new key, and with them dropped a client can edit anything. The log catches both: every read checks a record against the digest its transaction logged and refuses one that no transaction logged (`unlogged-record`), listings leave such records out, and `verify` checks them all. After dropping the update trigger and blanking the dispositions in `rally-v1`:
 
 ```sh
 botty-shop history rally-v1
@@ -384,7 +385,7 @@ Error: Verification found 1 problem
 
 `verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. The shop recreates any dropped trigger the next time it opens the ledger.
 
-`ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; `tests/workflow.py` repeats the refusals and the digest check on a full project, and `tests/ledger.py` tampers with a showcase ledger: an edited part binding, a deleted name, a forged release inserted outside the log and a rewritten transaction.
+`ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; `tests/workflow.py` repeats the refusals and the digest check on a full project, and `tests/ledger.py` tampers with a showcase ledger: an edited part binding, a deleted name, a forged release and a name inserted outside the log, which `show` refuses, and a rewritten transaction.
 
 ## Result files
 

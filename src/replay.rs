@@ -6,7 +6,31 @@ impl Session {
     /// The transaction an `--as-of` or `--since` reference names: an
     /// edition's publication, `tx:N`, or the newest transaction recorded at
     /// or before a UTC date or time. A date alone means midnight at its start.
-    pub(super) fn horizon(&self, reference: &str) -> Result<i64> {
+    ///
+    /// A ledger kept before the log has those records in one `import`
+    /// transaction, which cannot say what stood at any earlier moment. A
+    /// reference that lands on it is refused, except `tx:N` for `log`, where
+    /// it only says where to start listing.
+    pub(super) fn horizon(&self, reference: &str, reading: bool) -> Result<i64> {
+        let imported = self.db.imported()?;
+        let refused = |import: Option<i64>| {
+            refusal::refusal(
+                "predates-log",
+                match import {
+                    Some(n) => format!(
+                        "{reference} predates the transaction log: tx:{n} logged every earlier record at once"
+                    ),
+                    None => format!("{reference} predates the transaction log"),
+                },
+                json!({"reference": reference, "import": import.map(|n| format!("tx:{n}"))}),
+            )
+        };
+        let predates = |seq: i64| -> Result<i64> {
+            match imported {
+                Some(import) if seq <= import => Err(refused(Some(import))),
+                _ => Ok(seq),
+            }
+        };
         if let Some(number) = reference.strip_prefix("tx:") {
             let seq: i64 = number
                 .parse()
@@ -16,18 +40,19 @@ impl Session {
                 (0..=tip).contains(&seq),
                 "No transaction {seq}; the newest is tx:{tip}"
             );
-            return Ok(seq);
+            return if reading { predates(seq) } else { Ok(seq) };
         }
         if self.db.get("editions", reference)?.is_some() {
-            return self
+            let seq = self
                 .db
                 .written("editions", reference)?
-                .with_context(|| format!("Edition {reference} predates the transaction log"));
+                .ok_or_else(|| refused(None))?;
+            return predates(seq);
         }
         let instant = instant(reference).with_context(|| {
             format!("Expected an edition, tx:N or a UTC date or time, not {reference}")
         })?;
-        self.db.at_or_before(instant)
+        predates(self.db.at_or_before(instant)?)
     }
 
     /// The policy, review and concessions a release record froze: the
@@ -91,7 +116,10 @@ impl Session {
             "records":audit.records,"chain":audit.broken.as_deref().unwrap_or("intact"),
             "unstamped":rows(&audit.unstamped),"altered":rows(&audit.altered),"missing":rows(&audit.missing)}});
         if let Some(name) = edition {
-            report["release"] = self.replay(name, &mut problems)?;
+            self.db.set_auditing(true);
+            let replayed = self.replay(name, &mut problems);
+            self.db.set_auditing(false);
+            report["release"] = replayed?;
         }
         report["verified"] = json!(problems.is_empty());
         report["problems"] = json!(problems);
@@ -281,15 +309,31 @@ impl Session {
 
     /// Logged transactions after `since`, oldest first.
     pub(super) fn log(&self, since: Option<&str>) -> Result<Value> {
-        let after = since.map(|r| self.horizon(r)).transpose()?.unwrap_or(0);
+        let after = since
+            .map(|r| self.horizon(r, false))
+            .transpose()?
+            .unwrap_or(0);
         let mut rows = Vec::new();
         for t in self.db.transactions(after)? {
             let b = t.body;
-            let writes: Vec<Value> = b
-                .writes
-                .iter()
-                .map(|w| json!({"collection":w.collection,"key":w.key}))
-                .collect();
+            let mut writes = Vec::new();
+            for w in &b.writes {
+                // A record changed outside the log is described by its code,
+                // so the log stays readable for finding the change.
+                let (kind, handle, summary) =
+                    self.describe(&w.collection, &w.key).unwrap_or_else(|e| {
+                        let code = refusal::error_object(&e)["code"].clone();
+                        let key: String = w.key.chars().take(7).collect();
+                        let said = format!(
+                            "{} {key} ({})",
+                            w.collection,
+                            code.as_str().unwrap_or("error")
+                        );
+                        (json!("unreadable"), json!(key), json!(said))
+                    });
+                writes.push(json!({"collection":w.collection,"key":w.key,"kind":kind,
+                    "handle":handle,"summary":summary}));
+            }
             rows.push(
                 json!({"tx":b.seq,"recorded_at":format_instant(b.recorded_unix_ms),
                 "recorded_unix_ms":b.recorded_unix_ms,"action":b.action,"channel":b.channel,
@@ -297,6 +341,98 @@ impl Session {
             );
         }
         Ok(json!(rows))
+    }
+}
+
+impl Session {
+    /// One logged write as its kind, the handle a maker types for it and a
+    /// short phrase. Heads, part interfaces, receipts and fit samples only
+    /// accompany another record and have no kind.
+    fn describe(&self, collection: &str, key: &str) -> Result<(Value, Value, Value)> {
+        let named = |kind: &str, handle: String, summary: String| {
+            Ok((json!(kind), json!(handle), json!(summary)))
+        };
+        let short = |id: &str| id.chars().take(7).collect::<String>();
+        match collection {
+            "heads" | "part-interfaces" | "releases" | "fit-samples" => {
+                Ok((Value::Null, Value::Null, Value::Null))
+            }
+            "candidates" => {
+                let handle = self.display(key);
+                let names = self.names_of(key)?;
+                let summary = match names.first() {
+                    Some(name) if *name != handle => format!("candidate {name} ({handle})"),
+                    _ => format!("candidate {handle}"),
+                };
+                named("candidate", handle, summary)
+            }
+            "events" => {
+                let e = self.record("events", key)?;
+                let handle = self.display(key);
+                let kind = e["type"].as_str().unwrap_or("record").to_owned();
+                let summary = match kind.as_str() {
+                    "observation" => format!(
+                        "observation {handle} on {}",
+                        e["scope"].as_str().unwrap_or("")
+                    ),
+                    "ruling" => format!(
+                        "ruling {handle} {} on {}",
+                        e["verdict"].as_str().unwrap_or(""),
+                        e["scope"].as_str().unwrap_or("")
+                    ),
+                    "withdrawal" => format!(
+                        "withdrawal {handle} of {}",
+                        self.display(e["withdraws"].as_str().unwrap_or(""))
+                    ),
+                    other => format!("{other} {handle}"),
+                };
+                named(&kind, handle, summary)
+            }
+            "editions" => {
+                let release = self.record("editions", key)?;
+                let candidate = release["candidate"].as_str().unwrap_or("");
+                let summary = match self.names_of(candidate)?.first() {
+                    Some(name) if name != key => format!("edition {key} of {name}"),
+                    _ => format!("edition {key}"),
+                };
+                named("edition", key.to_owned(), summary)
+            }
+            "fit-reports" => {
+                let r = self.record("fit-reports", key)?;
+                named(
+                    "fit-report",
+                    short(key),
+                    format!(
+                        "fit report {} on {}, {}",
+                        short(key),
+                        self.display(r["candidate"].as_str().unwrap_or("")),
+                        r["status"].as_str().unwrap_or("")
+                    ),
+                )
+            }
+            "parts" => named("part", key.to_owned(), format!("part {key}")),
+            "names" => named("name", key.to_owned(), format!("name {key}")),
+            "catalogs" => named("catalog", short(key), format!("catalog {}", short(key))),
+            "fit-plans" => {
+                let plan = self.record("fit-plans", key)?;
+                let revision = plan["revision"].as_str().or(plan["plan"].as_str());
+                let handle = revision.map_or_else(|| short(key), str::to_owned);
+                named("fit-plan", handle.clone(), format!("fit plan {handle}"))
+            }
+            other => {
+                let noun = other.strip_suffix('s').unwrap_or(other).replace('-', " ");
+                let handle = if identifier(key).is_ok() {
+                    short(key)
+                } else {
+                    key.to_owned()
+                };
+                named(
+                    &noun.replace(' ', "-"),
+                    handle.clone(),
+                    format!("{noun} {handle}"),
+                )
+            }
+        }
     }
 }
 
@@ -358,7 +494,7 @@ fn instant(text: &str) -> Option<i64> {
 }
 
 /// A time as `2026-12-05T14:30:05.250Z`.
-fn format_instant(unix_ms: i64) -> String {
+pub(super) fn format_instant(unix_ms: i64) -> String {
     let (year, month, day) = civil_from_days(unix_ms.div_euclid(86_400_000));
     let ms = unix_ms.rem_euclid(86_400_000);
     format!(

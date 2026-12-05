@@ -4,6 +4,7 @@ transactions, and name records changed outside the transaction log."""
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -98,9 +99,11 @@ def replay(project):
     edit, entry = cli("log", "--since", "rally-v2")
     edited = sha256(catalog.read_bytes())
     assert (edit["action"], edit["catalog"]) == ("policy", edited)
-    assert edit["writes"] == [{"collection": "catalogs", "key": edited}]
+    assert [(w["collection"], w["key"], w["kind"]) for w in edit["writes"]] == [("catalogs", edited, "catalog")]
     assert (entry["action"], entry["channel"], entry["catalog"]) == ("withdraw", "cli", edited)
-    assert ("events", withdrawal) in {(w["collection"], w["key"]) for w in entry["writes"]}
+    written = {w["key"]: w for w in entry["writes"]}
+    assert (written[withdrawal]["kind"], written[withdrawal]["handle"]) == ("withdrawal", "rally-v2/6")
+    assert written[withdrawal]["summary"] == "withdrawal rally-v2/6 of rally-v2/fit"
 
     # MCP takes the same fields and records its channel on the transactions it writes.
     assert mcp(project, "why", candidate="rally-v2", requirement="WheelFL.fit", at_release=True)["covered"]
@@ -204,7 +207,17 @@ def tampering(project):
     with sqlite3.connect(db) as conn:
         conn.execute("INSERT INTO records VALUES ('releases', ?, ?)", (sha256(record), record))
         conn.execute("INSERT INTO records VALUES ('editions', 'forged-v1', ?)", (edition,))
+    # Reads refuse records no transaction logged; only verify reports on them.
+    cli("show", "forged-v1", fail="unlogged-record")
+    assert "forged-v1" not in {r["edition"] for r in cli("list", "editions")}
+    stock = cli("show", "stock")["candidate"]
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO records VALUES ('names', 'approved', ?)", (encode({"candidate": stock}),))
+    refused = cli("show", "approved", fail="unlogged-record")
+    assert (refused["collection"], refused["key"]) == ("names", "approved")
+    assert next(r for r in cli("list", "candidates") if r["candidate"] == stock)["names"] == ["stock"]
     report = cli("verify", "forged-v1", fail="verification-failed")
+    assert {"collection": "names", "key": "approved"} in report["ledger"]["unstamped"]
     assert {"collection": "editions", "key": "forged-v1"} in report["ledger"]["unstamped"]
     release = report["release"]
     assert not release["evidence_gate_open"]
@@ -234,10 +247,33 @@ def tampering(project):
     assert cli("verify", fail="verification-failed")["ledger"]["chain"] == "Transaction 3 differs from its hash"
 
 
+def imported(project):
+    """A ledger kept before the transaction log is logged as one import by
+    its next write. Reads cannot be held to a moment inside that import."""
+    cli = shop(project)
+    with sqlite3.connect(project / ".botty-shop/ledger.sqlite") as conn:
+        conn.executescript("DROP TABLE writes; DROP TABLE tx;")
+    cli("where-used", "nose.sport@2", "--as-of", "rally-v1", fail="predates-log")
+    cli("evidence", "rally-v2", "car.engine", "engine rehearsal", "Reran both engines")
+    first, second = cli("log")
+    assert (first["action"], second["action"]) == ("import", "evidence")
+    for read in (("where-used", "nose.sport@2", "--as-of", "rally-v1"),
+                 ("history", "rally-v2", "--as-of", "tx:1"),
+                 ("log", "--since", "rally-v1")):
+        refused = cli(*read, fail="predates-log")
+        assert refused["import"] == "tx:1", refused
+    assert [t["tx"] for t in cli("log", "--since", "tx:1")] == [2]
+    assert cli("history", "rally-v2", "--as-of", "tx:2")["chain"]
+    assert cli("verify")["verified"]
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         garage = Path(tmp) / "garage"
         run(garage)
+        copy = Path(tmp) / "imported"
+        shutil.copytree(garage, copy, ignore=shutil.ignore_patterns("van"))
+        imported(copy)
         parity(garage / "van")
         replay(garage)
         tampering(garage)

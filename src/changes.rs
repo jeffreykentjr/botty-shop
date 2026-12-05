@@ -87,8 +87,8 @@ impl Session {
         self.save("request-decisions",&key,json!({"request":name,"alternative":alternative,"author":author,"verdict":verdict,"scope":scope,"candidate":candidate}))
     }
 
-    /// The request, its decisions, and the newest candidate proposed for each
-    /// alternative with its GLB digest and disposition.
+    /// The request, its decisions, and one row per candidate proposed for
+    /// each alternative; an alternative nobody proposed gets an empty row.
     pub(super) fn show_request(&self, name: &str) -> Result<Value> {
         let mut request = self.record("requests", name)?;
         let decisions = self.related("request-decisions", "request", name)?;
@@ -99,16 +99,24 @@ impl Session {
             .unwrap_or_default()
         {
             let alternative = alternative.as_str().unwrap_or("");
-            let candidate = self.proposal(name, alternative)?;
-            let sha = match &candidate {
-                Some(id) => self.candidate(id)?["file"]["sha256"].clone(),
-                None => Value::Null,
-            };
-            let verdict = decisions
-                .iter()
-                .find(|d| d["alternative"] == alternative)
-                .map_or(Value::Null, |d| d["verdict"].clone());
-            proposals.push(json!({"alternative":alternative,"candidate":candidate,"sha256":sha,"verdict":verdict}));
+            let decision = decisions.iter().find(|d| d["alternative"] == alternative);
+            let verdict = decision.map_or(Value::Null, |d| d["verdict"].clone());
+            let candidates = self.proposals(name, alternative)?;
+            if candidates.is_empty() {
+                proposals.push(
+                    json!({"alternative":alternative,"candidate":null,"names":[],
+                    "intent":null,"sha256":null,"verdict":verdict,"chosen":false}),
+                );
+            }
+            for id in candidates {
+                let bom = self.candidate(&id)?;
+                let chosen = decision.is_some_and(|d| d["candidate"] == id.as_str());
+                proposals.push(
+                    json!({"alternative":alternative,"candidate":id,"names":self.names_of(&id)?,
+                    "intent":bom["work_order"]["intent"],"sha256":bom["file"]["sha256"],
+                    "verdict":verdict,"chosen":chosen}),
+                );
+            }
         }
         request["decisions"] = json!(decisions);
         request["proposals"] = json!(proposals);

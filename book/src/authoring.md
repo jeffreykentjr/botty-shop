@@ -226,9 +226,9 @@ botty-shop --project van-shop show-request touring
 
 ```text
 touring  baseline panel-van  "Try the longer ladder for the touring stage"
-ALTERNATIVE  CANDIDATE       GLB SHA256  DISPOSITION
-retain       touring-retain  e234556     -
-scene        touring-scene   7a15c80     -
+ALTERNATIVE  CANDIDATE       GLB SHA256  DISPOSITION  INTENT
+retain       touring-retain  e234556     -            Try the longer ladder for the touring stage
+scene        touring-scene   7a15c80     -            Try the longer ladder for the touring stage
 ```
 
 `retain` rebuilds the baseline, matching the published digest `e234556`. `scene` applies the edit and preserves untouched occurrences:

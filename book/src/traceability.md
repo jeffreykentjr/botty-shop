@@ -118,10 +118,10 @@ nose.stock@1
 CANDIDATE  NAMES   STATUS    PATHS
 9e82c51    street  released  Front
 b7f3eae    stock   released  Front
-EDITION    AS DESIGNED  INSTALLATION  LOADS
-rally-v1   Front        unknown       -
-rally-v2   -            observed      tour-clean, tour-missing, tour-old
-street-v1  Front        unknown       -
+EDITION    AS DESIGNED   INSTALLATION  LOADS
+rally-v1   Front         unknown       -
+rally-v2   not selected  observed      tour-clean, tour-missing, tour-old
+street-v1  Front         unknown       -
 LOAD          LOADED   STATUS      POSSIBLE EDITIONS
 tour-clean    9471898  unaffected  rally-v2
 tour-missing  54695b3  affected    rally-v1
@@ -131,7 +131,7 @@ tour  second         affected
 no orders
 ```
 
-Rally v2 does not carry the stock nose by design, yet two of its packages shipped it and the saved car `tour` runs it now. The editions that carry it by design have no registered loads, so their status is `unknown`. The candidates section includes unreleased and rejected candidates, and the last lists effectivity records that change the part. `--fields loads` prints one section; `--status affected` keeps the affected loads.
+Rally v2 does not carry the stock nose by design, yet two of its packages shipped it and the saved car `tour` runs it now; an edition that neither selects the part nor ran it is left out. The editions that carry it by design have no registered loads, so their status is `unknown`. The candidates section includes unreleased and rejected candidates, and the last lists effectivity records that change the part. `--fields loads` prints one section; `--status affected` keeps the affected loads.
 
 ## Trace an observation forward
 
@@ -144,19 +144,20 @@ botty-shop trace-forward rally-v2/fit
 
 ```text
 recorded rally-v2/6 (#6): withdraws rally-v2/fit
-rally-v2:WheelFL.fit  accept → needs-review
+rally-v2/5 on WheelFL.fit  accept → needs-review
 flags rally-v2
 
-rally-v2/fit (withdrawn)
-EDITION   DECISION              AT RELEASE → NOW       LIVE SUPPORT
-rally-v2  rally-v2:WheelFL.fit  accept → needs-review  none
+rally-v2/fit  observation on WheelFL.fit, withdrawn
+note: Front plan passes on the delivered GLB.
+EDITION   DECISION    REQUIREMENT  AT RELEASE → NOW       LIVE SUPPORT
+rally-v2  rally-v2/5  WheelFL.fit  accept → needs-review  none
 LOAD          STATUS      SAVES
 tour-clean    affected    tour/first
 tour-missing  unaffected
 tour-old      unaffected  tour/second
 ```
 
-The table lists the editions whose decisions cited the observation; `--json` also lists the editions that did not, with `ground_cited: false`. Rally v2's fit decision lost its only support and needs review; its release record still shows the accept. Only the clean load ran Rally v2's bytes, so only the save's first installation relied on the observation. When loaded bytes match several releases that disagree on the observation, the status is `unknown`.
+Before a withdrawal, `trace-forward` also prints what one would flip, as `why` does: `if withdrawn: rally-v2/5 → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2`. The table lists the editions whose decisions cited the observation; `--json` also lists the editions that did not, with `ground_cited: false`. Rally v2's fit decision lost its only support and needs review; its release record still shows the accept. Only the clean load ran Rally v2's bytes, so only the save's first installation relied on the observation. When loaded bytes match several releases that disagree on the observation, the status is `unknown`.
 
 ## Trace a saved car back
 

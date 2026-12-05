@@ -14,6 +14,7 @@ botty-shop policy
 
 ```text
 required  WheelFL.fit, car.engine
+rule      publish needs a live accept decision on each requirement, citing a live observation that meets it
 ```
 
 Propose the stock Rally build and check coverage:
@@ -81,7 +82,7 @@ edition    rally-v1
 candidate  d390a5e, trim rally
 glb        .botty-shop/exports/rally-v1.glb
 sha256     54695b3
-receipt    7822eae after ledger tx 7
+receipt    b99c045 after ledger tx 7
 DECISION    SCOPE        STATUS
 rally-v1/3  WheelFL.fit  accept
 rally-v1/6  car.engine   accept
@@ -121,6 +122,7 @@ botty-shop policy --unrequire car.engine --role dana=fit-reviewer \
 
 ```text
 required      WheelFL.fit
+rule          publish needs a live accept decision on each requirement, citing a live observation that meets it
 roles         dana: fit-reviewer
 requirements  WheelFL.fit: approver_role fit-reviewer, camera side, independent yes, revision fit-2
 ```
@@ -171,7 +173,7 @@ botty-shop propose street --name street
 botty-shop publish street rally-v1
 ```
 
-The first prints the same record, receipt `7822eae`. The last:
+The first prints the same record, receipt `b99c045`. The last:
 
 ```text
 Error: Edition rally-v1 is immutable: it releases d390a5e (stock), not ac97d9a (street)
@@ -191,13 +193,16 @@ recorded rally-v1/7 (#7): withdraws rally-v1/drive-1
 no decision changed
 
 car.engine on rally-v1: required, covered, evidence gate open
-rally-v1:car.engine  accept by reviewer; 1 of 2 cited observations live
+rally-v1/6  accept by reviewer; 1 of 2 cited observations live
+  note: Drive test accepted
   rally-v1/drive-1  withdrawn, applicable, no dependents
+    note: Four wheels turn under drive
   rally-v1/drive-2  live, applicable, no dependents
+    note: Steering returns to center
     if withdrawn: decision → needs-review, car.engine uncovered, gate closed, flags rally-v1
 ```
 
-The decision stands on the second observation, whose withdrawal would send it to review and affect `rally-v1`. Withdraw it too, and `show` puts the edition at release beside now:
+The decision, `rally-v1/6`, stands on the second observation, whose withdrawal would send it to review and affect `rally-v1`. Withdraw it too, and `show` puts the edition at release beside now:
 
 ```sh
 botty-shop withdraw stock/drive-2 tester "Steering test used the old build"
@@ -206,16 +211,24 @@ botty-shop show rally-v1
 
 ```text
 recorded rally-v1/8 (#8): withdraws rally-v1/drive-2
-rally-v1:car.engine  accept → needs-review
+rally-v1/6 on car.engine  accept → needs-review
 flags rally-v1
 
-rally-v1  candidate d390a5e (trim rally)
-glb       .botty-shop/exports/rally-v1.glb  sha256 54695b3
-receipt   7822eae
-change    Stock rally build
-REQUIREMENT  AT RELEASE  NOW
-WheelFL.fit  accept      accept
-car.engine   accept      needs-review
+rally-v1   candidate d390a5e (trim rally)
+glb        .botty-shop/exports/rally-v1.glb  sha256 54695b3
+receipt    b99c045
+published  2026-12-05T15:49:45.716Z
+change     Stock rally build
+POSITION  PART          SOURCE
+Body      body.rally@1  parts/rally-v1.glb node Body
+Front     nose.stock@1  parts/rally-v1.glb node Front
+WheelFL   wheel.fl@1    parts/rally-v1.glb node WheelFL
+WheelFR   wheel.fr@1    parts/rally-v1.glb node WheelFR
+WheelRL   wheel.rl@1    parts/rally-v1.glb node WheelRL
+WheelRR   wheel.rr@1    parts/rally-v1.glb node WheelRR
+REQUIREMENT  AT RELEASE  NOW           DECISION    GROUNDS
+WheelFL.fit  accept      accept        rally-v1/3  rally-v1/fit-view
+car.engine   accept      needs-review  rally-v1/6  -
 ```
 
 The candidate can no longer ship under a new name:
@@ -241,11 +254,14 @@ botty-shop why rally-v1 car.engine --at-release
 ```
 
 ```text
-car.engine on rally-v1: required, covered, evidence gate open; as released (receipt 7822eae)
-rally-v1:car.engine  accept by reviewer; 2 of 2 cited observations live
+car.engine on rally-v1: required, covered, evidence gate open; as released (receipt b99c045)
+rally-v1/6  accept by reviewer; 2 of 2 cited observations live
+  note: Drive test accepted
   rally-v1/drive-1  live, applicable, no dependents
+    note: Four wheels turn under drive
     if withdrawn: no decision changes, car.engine stays covered, gate open
   rally-v1/drive-2  live, applicable, no dependents
+    note: Steering returns to center
     if withdrawn: no decision changes, car.engine stays covered, gate open
 ```
 
@@ -257,7 +273,7 @@ botty-shop verify rally-v1
 
 ```text
 ledger    11 transactions, hash chain intact, 32 records match their logged digests
-release   rally-v1 replays from receipt 7822eae: 2 of 2 decisions match, gate open, 6 review records
+release   rally-v1 replays from receipt b99c045: 2 of 2 decisions match, gate open, 6 review records
 verified  yes
 ```
 

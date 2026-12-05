@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -125,7 +126,31 @@ with tempfile.TemporaryDirectory() as tmp:
     shop(project, "decide", "sport-nose", "WheelFL.fit", "reviewer", "accept", "Stale writer",
          "--support", "revised", "--supersedes", ruling[:8], fail="error")
 
-    # A prefix two candidates share is ambiguous; build two records whose digests share six digits.
+    # An alternative with two proposals is never resolved by guessing: accepting
+    # it without --candidate is refused with both, and show-request lists both.
+    shop(project, "request", "nose", "rally-v1", "Pick a nose", "--alternative", "sport")
+    proposal = ["--request", "nose", "--alternative", "sport", "--baseline", "rally-v1"]
+    a = shop(project, "propose", "rally", "--set", "Front=nose.sport@2", *proposal,
+             "--intent", "Sport nose")["candidate"]
+    b = shop(project, "propose", "rally", "--set", "Front=nose.sport@2", *proposal,
+             "--intent", "Sport nose, second look")["candidate"]
+    assert a != b
+    assert shop(project, "propose", "rally", "--set", "Front=nose.sport@2", *proposal,
+                "--intent", "Sport nose", "--name", "chosen")["candidate"] == a
+    both = shop(project, "resolve-request", "nose", "sport", "maker", "accept", "rally",
+                fail="ambiguous-handle")
+    assert [(m["candidate"], m["names"]) for m in both["matches"]] == [(a, ["chosen"]), (b, [])]
+    rows = shop(project, "show-request", "nose")["proposals"]
+    assert [(r["alternative"], r["candidate"]) for r in rows] == [("sport", a), ("sport", b)]
+    accepted = shop(project, "resolve-request", "nose", "sport", "maker", "accept", "rally",
+                    "--candidate", "chosen")
+    assert accepted["candidate"] == a
+    rows = shop(project, "show-request", "nose")["proposals"]
+    assert [r["chosen"] for r in rows] == [True, False]
+
+    # A prefix two records share is ambiguous, within one kind or across kinds.
+    # Build records whose digests share six digits in a ledger kept before the
+    # log, whose records are read as stored.
     seen = {}
     for i in range(200000):
         body = json.dumps({"trim": "rally", "work_order": {"intent": f"probe {i}"}}).encode()
@@ -134,14 +159,27 @@ with tempfile.TemporaryDirectory() as tmp:
             pair = (seen[sha[:6]], (sha, body))
             break
         seen[sha[:6]] = (sha, body)
-    probe = Path(tmp) / "probe"
-    shop(probe, "init")
-    with sqlite3.connect(probe / ".botty-shop/ledger.sqlite") as db:
-        for sha, body in pair:
-            db.execute("INSERT INTO records VALUES ('candidates', ?, ?)", (sha, body))
-    matches = shop(probe, "coverage", pair[0][0][:6], fail="ambiguous-handle")["matches"]
+    def probe(name, rows):
+        """A project whose ledger, kept before the log, holds just these records."""
+        path = Path(tmp) / name
+        shop(path, "init")
+        shutil.rmtree(path / ".botty-shop")
+        (path / ".botty-shop").mkdir()
+        with sqlite3.connect(path / ".botty-shop/ledger.sqlite") as db:
+            db.execute("CREATE TABLE records (collection TEXT NOT NULL, key TEXT NOT NULL, "
+                       "value BLOB NOT NULL, PRIMARY KEY (collection, key)) WITHOUT ROWID")
+            db.executemany("INSERT INTO records VALUES (?, ?, ?)", rows)
+        return path
+
+    prefix = pair[0][0][:6]
+    same = probe("probe", [("candidates", sha, body) for sha, body in pair])
+    matches = shop(same, "coverage", prefix, fail="ambiguous-handle")["matches"]
     assert {m["candidate"] for m in matches} == {pair[0][0], pair[1][0]}
     assert {m["intent"] for m in matches} == {json.loads(b)["work_order"]["intent"] for _, b in pair}
+    mixed = probe("mixed", [("candidates", *pair[0]), ("fit-reports", *pair[1])])
+    for args in (("show", prefix), ("open-ncr", "probe", prefix, "x", "y")):
+        across = shop(mixed, *args, fail="ambiguous-handle")["matches"]
+        assert sorted(m["kind"] for m in across) == ["candidate", "report"], args
 
     # --fields and --status pick the same data in every mode and over MCP.
     reads = [
@@ -164,6 +202,8 @@ with tempfile.TemporaryDirectory() as tmp:
         ("verify", {"edition": "rally-v2"}, ["verify", "rally-v2"]),
     ]
     picks = [
+        ("show", {"handle": "rally-v2", "fields": ["release.bom.trim", "published_at"]},
+         ["show", "rally-v2", "--fields", "release.bom.trim,published_at"]),
         ("where-used", {"part": "nose.stock@1", "fields": ["edition", "path", "source.file"]},
          ["where-used", "nose.stock@1", "--fields", "edition,path,source.file"]),
         ("show", {"handle": "rally-v2", "fields": ["sha256"]}, ["show", "rally-v2", "--fields", "sha256"]),
@@ -179,8 +219,14 @@ with tempfile.TemporaryDirectory() as tmp:
         assert not reply["isError"], (name, reply)
         assert reply["structuredContent"] == shop(project, *args), args
         human(project, *args)
-    unreleased = shop(project, "list", "candidates", "--status", "unreleased", "--fields", "names")
-    assert unreleased == [{"names": []}] * len(unreleased)
+    unreleased = ["list", "candidates", "--status", "unreleased", "--fields", "names"]
+    assert shop(van, *unreleased) == [{"names": ["oversize-trial"]}]
+    _, (reply,) = mcp(van, [("list", {"kind": "candidates", "status": "unreleased", "fields": ["names"]})])
+    assert reply["structuredContent"] == [{"names": ["oversize-trial"]}]
+    assert human(van, *unreleased).split() == ["oversize-trial"]
+    slots = shop(project, "show", "rally-v2", "--fields", "release.bom.slots")["release.bom.slots"]
+    assert slots["Front"]["id"] == "nose.sport@2"
+    assert "nose.sport@2" in human(project, "show", "rally-v2", "--fields", "release.bom.slots")
     assert human(project, "show", "rally-v2", "--fields", "sha256").strip() == shop(project, "show", "rally-v2")["sha256"]
     assert human(van, "list", "candidates", "--status", "rejected", "--fields", "names").split() == ["oversize-trial"]
     shop(project, "history", "rally-v2", "--status", "accept", fail="error")

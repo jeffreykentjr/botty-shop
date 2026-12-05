@@ -78,7 +78,7 @@ The observation rows show which baseline observations still match their inputs (
 
 ### Record the disposition
 
-Each alternative gets a disposition and a target (family, trim or stage). An accept applies to the candidate proposed for that alternative; `--candidate` names another.
+Each alternative gets a disposition and a target (family, trim or stage). An accept applies to the candidate proposed for that alternative. When several were proposed, `resolve-request` refuses with `ambiguous-handle` and lists them, and `--candidate` names the one to accept; `show-request` lists every proposal.
 
 ```sh
 botty-shop resolve-request winter fleet artist reject family
@@ -92,9 +92,9 @@ winter: fleet rejected for family by artist
 winter: rally accepted for winter-pack by artist (candidate winter-sport)
 
 winter  baseline rally-v1  "Try the sport nose for winter Rally"
-ALTERNATIVE  CANDIDATE     GLB SHA256  DISPOSITION
-fleet        -             -           reject
-rally        winter-sport  9471898     accept
+ALTERNATIVE  CANDIDATE     GLB SHA256  DISPOSITION  INTENT
+fleet        -             -           reject       -
+rally        winter-sport  9471898     accept       Sport nose for the winter pack
 
 winter-pack
 REQUEST  ALTERNATIVE  VERDICT  CANDIDATE     SELECTS             BRIEF

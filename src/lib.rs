@@ -723,6 +723,42 @@ impl Session {
         );
         Ok(path)
     }
+    /// A relative path to a file that may not exist yet, refused before
+    /// anything is created unless it stays inside the project: no root, no
+    /// `..`, and the nearest existing directory above it, symlinks resolved,
+    /// under the project root.
+    fn inside(&self, file: &str) -> Result<PathBuf> {
+        let refused = || {
+            refusal(
+                "path-outside-project",
+                format!("Path outside project: {file}"),
+                json!({"path": file}),
+            )
+        };
+        let relative = Path::new(file);
+        if file.is_empty()
+            || !relative.components().all(|c| {
+                matches!(
+                    c,
+                    std::path::Component::Normal(_) | std::path::Component::CurDir
+                )
+            })
+        {
+            return Err(refused());
+        }
+        let path = self.root.join(relative);
+        let mut existing = path.parent();
+        while let Some(dir) = existing {
+            if dir.exists() {
+                break;
+            }
+            existing = dir.parent();
+        }
+        match existing.map(Path::canonicalize) {
+            Some(Ok(dir)) if dir.starts_with(&self.root) => Ok(path),
+            _ => Err(refused()),
+        }
+    }
     fn worker(&self, request: Value, dest: Option<&Path>) -> Result<Value> {
         let worker = tempfile::Builder::new().suffix(".mjs").tempfile()?;
         worker
@@ -1169,7 +1205,7 @@ impl Session {
         // Names and edition names resolve as of the horizon too, so a name
         // bound later is unknown there.
         if let Some(reference) = action.as_of() {
-            let seq = self.horizon(reference)?;
+            let seq = self.horizon(reference, true)?;
             self.db.set_horizon(Some(seq));
         }
         match self.canonicalize(action)? {
@@ -1345,6 +1381,7 @@ impl Session {
     /// frozen record, or a candidate's inspection copy. `to` adds an
     /// immutable copy inside the project.
     fn stage(&self, handle: &str, to: Option<&str>) -> Result<Value> {
+        let output = to.map(|to| self.inside(to)).transpose()?;
         let mut result = if let Some(bytes) = self.db.get("editions", handle)? {
             let release = self.frozen(handle, serde_json::from_slice(&bytes)?)?;
             self.export(&release)?;
@@ -1359,16 +1396,10 @@ impl Session {
             self.export(&result)?;
             result
         };
-        if let Some(to) = to {
-            let path = self.root.join(to);
-            let parent = path.parent().context("Missing output directory")?;
-            fs::create_dir_all(parent)?;
-            refuse_unless!(
-                parent.canonicalize()?.starts_with(&self.root) && !to.contains(".."),
-                "path-outside-project",
-                json!({"path": to}),
-                "Path outside project: {to}"
-            );
+        if let (Some(to), Some(path)) = (to, output) {
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
             let glb = result["glb"].as_str().context("Missing export path")?;
             immutable(&path, &fs::read(self.root.join(glb))?)?;
             result["output"] = json!(to);

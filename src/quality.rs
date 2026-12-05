@@ -585,33 +585,33 @@ impl Session {
                     .collect();
                 let mut flips = Value::Null;
                 if live {
-                    let after = self.evidence_gate(&policy, &h, &waivers, Some(c))?;
-                    let changed: Vec<_> = now
-                        .statuses
-                        .iter()
-                        .zip(&after.statuses)
-                        .filter(|(a, b)| a.1 != b.1)
-                        .map(|((id, a), (_, b))| json!({"decision":id,"handle":self.display(id),"scope":events[id]["scope"],
-                            "from":a.map(status_name),"to":b.map(status_name).unwrap_or("withdrawn")}))
-                        .collect();
-                    let editions: Vec<_> = released
-                        .iter()
-                        .filter(|r| {
-                            r["dispositions"].as_array().is_some_and(|ds| {
-                                ds.iter()
-                                    .any(|x| changed.iter().any(|f| f["decision"] == x["id"]))
-                            })
-                        })
-                        .map(|r| r["edition"].clone())
-                        .collect();
-                    flips = json!({"decisions":changed,"requirement_covered":covered(&after),
-                        "evidence_gate_open":after.open,"editions":editions});
+                    flips = self.if_withdrawn(&policy, &h, &waivers, &now, c, &released)?;
+                    flips["requirement_covered"] = json!(
+                        !flips["uncovered"]
+                            .as_array()
+                            .is_some_and(|u| u.contains(&json!(requirement)))
+                            && covered(&now)
+                    );
+                }
+                let mut failed = Value::Null;
+                if let Some(report) = events[*c]["fit_report"].as_str() {
+                    let r = self.record("fit-reports", report)?;
+                    failed = json!(
+                        r["findings"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter(|f| f["status"] == "fail")
+                            .collect::<Vec<_>>()
+                    );
                 }
                 support.push(json!({"observation":c,"handle":self.display(c),"live":live,
                     "applicable":now.applicable.contains(&(d.id.to_owned(), c.to_string())),
+                    "note":events[*c]["note"],"fit_report":events[*c]["fit_report"],"failed":failed,
                     "source":events[*c]["source_observation"],"dependents":dependents,"if_withdrawn":flips}));
             }
             rows.push(json!({"decision":d.id,"handle":self.display(d.id),"status":status_name(*status),"verdict":events[d.id]["verdict"],"author":events[d.id]["author"],
+                "note":events[d.id]["note"],
                 "live_support":d.cited.iter().filter(|c| review.live(&dead, c)).collect::<Vec<_>>(),
                 "cited":support}));
         }
@@ -624,6 +624,50 @@ impl Session {
                 json!({"edition":release["edition"],"receipt_id":release["receipt_id"]});
         }
         Ok(explained)
+    }
+
+    /// What withdrawing one live observation would change on a candidate's
+    /// review: the decisions that flip, the requirements left uncovered, the
+    /// evidence gate, and the released editions whose decisions flip.
+    pub(super) fn if_withdrawn(
+        &self,
+        policy: &ReleasePolicy,
+        h: &Value,
+        waivers: &[Value],
+        now: &EvidenceGate,
+        observation: &str,
+        released: &[Value],
+    ) -> Result<Value> {
+        let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
+        let after = self.evidence_gate(policy, h, waivers, Some(observation))?;
+        let changed: Vec<_> = now
+            .statuses
+            .iter()
+            .zip(&after.statuses)
+            .filter(|(a, b)| a.1 != b.1)
+            .map(|((id, a), (_, b))| {
+                json!({"decision":id,"handle":self.display(id),"scope":events[id]["scope"],
+                "from":a.map(status_name),"to":b.map(status_name).unwrap_or("withdrawn")})
+            })
+            .collect();
+        let uncovered: Vec<&String> = now
+            .covered
+            .iter()
+            .filter(|(scope, was)| **was && !after.covered.get(*scope).copied().unwrap_or(false))
+            .map(|(scope, _)| scope)
+            .collect();
+        let editions: Vec<_> = released
+            .iter()
+            .filter(|r| {
+                r["dispositions"].as_array().is_some_and(|ds| {
+                    ds.iter()
+                        .any(|x| changed.iter().any(|f| f["decision"] == x["id"]))
+                })
+            })
+            .map(|r| r["edition"].clone())
+            .collect();
+        Ok(json!({"decisions":changed,"uncovered":uncovered,
+            "evidence_gate_open":after.open,"editions":editions}))
     }
 
     pub(super) fn open_ncr(

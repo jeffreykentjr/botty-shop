@@ -298,6 +298,7 @@ def van(project, call):
 
 
 def run(project, capture=False, record=False, mcp=False):
+    shown = project
     project = project.resolve()
     if (project / ".botty-shop").exists():
         raise SystemExit("Choose a new project directory for the walkthrough")
@@ -317,8 +318,9 @@ def run(project, capture=False, record=False, mcp=False):
             + "\n"
         )
     print(
-        "Released Street v1, Rally v1 and Rally v2. "
-        "Rejected the oversized tires on the Panel Van and released it on its stock tires."
+        f"Released Street v1, Rally v1 and Rally v2 in {shown}.\n"
+        f"Rejected the oversized tires on the Panel Van and released it on its stock tires in {shown / 'van'}:\n"
+        f"  botty-shop --project {shown / 'van'} list candidates"
     )
     return cases, receipts
 

@@ -96,13 +96,11 @@ pub fn select(command: &str, mut value: Value, pick: &Pick) -> anyhow::Result<Va
     if pick.fields.is_empty() {
         return Ok(value);
     }
-    if let Value::Object(object) = &value
-        && pick.fields.iter().all(|f| object.contains_key(f))
-    {
+    if value.is_object() && pick.fields.iter().all(|f| has(&value, f)) {
         let kept: Map<String, Value> = pick
             .fields
             .iter()
-            .map(|f| (f.clone(), object[f].clone()))
+            .map(|f| (f.clone(), at(&value, f).clone()))
             .collect();
         return Ok(Value::Object(kept));
     }
@@ -284,6 +282,28 @@ fn section(cells: &Cells, value: &Value) -> Option<String> {
                 .collect();
             Some(table(&headers, &body))
         }
+        Value::Object(object) if !object.is_empty() && object.values().all(Value::is_object) => {
+            let mut keys: Vec<&String> = Vec::new();
+            for row in object.values() {
+                for key in row.as_object().into_iter().flat_map(Map::keys) {
+                    if !keys.contains(&key) {
+                        keys.push(key);
+                    }
+                }
+            }
+            let mut headers = vec!["KEY".to_owned()];
+            headers.extend(keys.iter().map(|k| k.replace('_', " ").to_uppercase()));
+            let headers: Vec<&str> = headers.iter().map(String::as_str).collect();
+            let body: Vec<Vec<String>> = object
+                .iter()
+                .map(|(name, row)| {
+                    let mut line = vec![name.clone()];
+                    line.extend(keys.iter().map(|k| cells.cell(&row[k.as_str()])));
+                    line
+                })
+                .collect();
+            Some(table(&headers, &body))
+        }
         Value::Object(object) => {
             let lines: Vec<(&str, String)> = object
                 .iter()
@@ -302,9 +322,15 @@ fn render_fields(value: &Value, pick: &Pick, cells: &Cells) -> String {
         Value::Array(rows) => rows.iter().collect(),
         other => vec![other],
     };
+    // Selected rows are keyed by the field as written, dots included.
+    let at = |row: &'_ Value, field: &str| -> Value {
+        row.get(field)
+            .cloned()
+            .unwrap_or_else(|| at(row, field).clone())
+    };
     if pick.fields.len() == 1
         && let [row] = rows.as_slice()
-        && let Some(text) = section(cells, at(row, &pick.fields[0]))
+        && let Some(text) = section(cells, &at(row, &pick.fields[0]))
     {
         return text;
     }
@@ -314,7 +340,7 @@ fn render_fields(value: &Value, pick: &Pick, cells: &Cells) -> String {
         for row in rows {
             match at(row, field) {
                 Value::Array(xs) => lines.extend(xs.iter().map(raw)),
-                one => lines.push(raw(one)),
+                one => lines.push(raw(&one)),
             }
         }
         return lines.join("\n");
@@ -323,7 +349,7 @@ fn render_fields(value: &Value, pick: &Pick, cells: &Cells) -> String {
     let headers: Vec<&str> = headers.iter().map(String::as_str).collect();
     let body: Vec<Vec<String>> = rows
         .iter()
-        .map(|row| pick.fields.iter().map(|f| raw(at(row, f))).collect())
+        .map(|row| pick.fields.iter().map(|f| raw(&at(row, f))).collect())
         .collect();
     table(&headers, &body)
 }
@@ -402,6 +428,15 @@ mod tests {
         assert_eq!(
             select("where-used", value, &rows).unwrap(),
             json!([{"edition":"e","source.file":"f.glb"}])
+        );
+        let nested = Pick {
+            fields: vec!["release.bom.trim".into()],
+            status: None,
+        };
+        let edition = json!({"kind":"edition","release":{"bom":{"trim":"rally"}},"decisions":[]});
+        assert_eq!(
+            select("show", edition, &nested).unwrap(),
+            json!({"release.bom.trim":"rally"})
         );
     }
 }

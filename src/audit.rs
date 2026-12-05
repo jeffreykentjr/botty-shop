@@ -72,8 +72,23 @@ impl Session {
             installations.push(json!({"load":id,"selected_sha256":load["selected_sha256"],"possible_editions":possible,
                 "status":status,"service_events":self.related("service-events","load",&id)?}));
         }
+        let mut flips = Value::Null;
+        if !dead.contains(ground) {
+            let policy = self.catalog()?.policy;
+            let now = self.evidence_gate(&policy, &current, &[], None)?;
+            let mut released = Vec::new();
+            for name in self.db.keys("editions")? {
+                let release = self.frozen(&name, self.record("editions", &name)?)?;
+                if release["candidate"] == subject {
+                    released.push(release);
+                }
+            }
+            flips = self.if_withdrawn(&policy, &current, &[], &now, ground, &released)?;
+        }
         Ok(
-            json!({"observation":ground,"handle":self.display(ground),"withdrawn":dead.contains(ground),"dependent_observations":derived,"editions":editions,"installations":installations}),
+            json!({"observation":ground,"handle":self.display(ground),"candidate":subject,"scope":source["scope"],
+            "note":source["note"],"withdrawn":dead.contains(ground),"dependent_observations":derived,
+            "if_withdrawn":flips,"editions":editions,"installations":installations}),
         )
     }
 

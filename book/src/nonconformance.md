@@ -12,6 +12,7 @@ botty-shop policy --require car.clearance --concession car.clearance=quality --r
 
 ```text
 required     car.clearance
+rule         publish needs a live accept decision on each requirement, citing a live observation that meets it
 roles        lea: quality
 concessions  car.clearance: quality
 ```
@@ -236,7 +237,7 @@ botty-shop substitutes base WheelRL__Rim
 
 ```text
 recorded rim-trial/4 (#4): withdraws rim-trial/drive
-rim-trial:car.engine  accept → needs-review
+rim-trial/3 on car.engine  accept → needs-review
 
 none
 ```

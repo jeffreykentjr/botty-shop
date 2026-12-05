@@ -1,7 +1,6 @@
 //! `list` and `show`: what the ledger holds, in rows a person can scan and a
 //! summary of any one thing a handle names.
 use super::*;
-use crate::refusal::refusal;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, clap::ValueEnum)]
 #[serde(rename_all = "lowercase")]
@@ -184,7 +183,7 @@ impl Session {
                 .filter(|x| x["status"] == "fail")
                 .map(|x| &x["characteristic"])
                 .collect();
-            rows.push(json!({"report":id,"candidate":candidate,"scope":r["scope"],"revision":r["revision"],
+            rows.push(json!({"report":id,"candidate":candidate,"names":self.names_of(candidate)?,"scope":r["scope"],"revision":r["revision"],
                 "plan":r["plan"],"sample":r["sample"],"status":r["status"],"failed":failed}));
         }
         Ok(rows)
@@ -251,39 +250,12 @@ impl Session {
         if self.db.get("names", handle)?.is_some() {
             return self.show_candidate(&self.candidate_handle(handle)?);
         }
-        if handle.len() >= 6 && handle.bytes().all(|c| c.is_ascii_hexdigit()) {
-            let mut found = Vec::new();
-            for (collection, kind) in [
-                ("candidates", "candidate"),
-                ("events", "record"),
-                ("fit-reports", "report"),
-            ] {
-                for id in self.db.keys_with_prefix(collection, handle)? {
-                    found.push((kind, id));
-                }
-            }
-            match found.as_slice() {
-                [(kind, id)] => {
-                    return match *kind {
-                        "candidate" => self.show_candidate(id),
-                        "record" => self.show_record(id),
-                        _ => self.show_report(id),
-                    };
-                }
-                [] => {}
-                many => {
-                    let listed: Vec<String> = many
-                        .iter()
-                        .map(|(kind, id)| format!("{kind} {}", self.display(id)))
-                        .collect();
-                    return Err(refusal(
-                        "ambiguous-handle",
-                        format!("{handle} matches {}", listed.join(", ")),
-                        json!({"handle": handle, "matches": many.iter()
-                            .map(|(kind, id)| json!({"kind": kind, "id": id})).collect::<Vec<_>>()}),
-                    ));
-                }
-            }
+        use handles::{CANDIDATES, RECORDS, REPORTS};
+        match self.one_prefix(handle, &[CANDIDATES, RECORDS, REPORTS])? {
+            Some((kind, id)) if kind == RECORDS.1 => return self.show_record(&id),
+            Some((kind, id)) if kind == REPORTS.1 => return self.show_report(&id),
+            Some((_, id)) => return self.show_candidate(&id),
+            None => {}
         }
         self.show_candidate(&self.candidate_handle(handle)?)
     }
@@ -306,14 +278,27 @@ impl Session {
                 .and_then(|ds| ds.iter().rfind(|d| d["scope"] == scope).cloned())
                 .unwrap_or(Value::Null)
         };
+        let records = &now["records"];
+        let order: Vec<String> = serde_json::from_value(now["order"].clone()).unwrap_or_default();
+        let events: Map<Value> = serde_json::from_value(records.clone()).unwrap_or_default();
+        let dead = quality::withdrawn(&events, &order);
         scopes
             .iter()
             .map(|scope| {
                 let then = find(&release["dispositions"], scope);
                 let current = find(&now["current"], scope);
+                let decision = current["id"].as_str().or(then["id"].as_str());
+                // The decision's cited observations that are still live.
+                let grounds: Vec<String> = decision
+                    .and_then(|id| records[id]["support"].as_array())
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .filter(|o| !dead.contains(*o))
+                    .map(|o| self.display(o))
+                    .collect();
                 json!({"scope":scope,"at_release":then["status"],"now":current["status"],
-                    "decision":current["id"].as_str().or(then["id"].as_str()),
-                    "handle":current["id"].as_str().or(then["id"].as_str()).map(|id| self.display(id))})
+                    "decision":decision,"handle":decision.map(|id| self.display(id)),"grounds":grounds})
             })
             .collect()
     }
@@ -322,9 +307,30 @@ impl Session {
         let release = self.frozen(edition, self.record("editions", edition)?)?;
         let candidate = release["candidate"].as_str().context("Missing candidate")?;
         let now = self.history(candidate)?;
+        let mut parts = Vec::new();
+        for (position, slot) in release["bom"]["slots"].as_object().into_iter().flatten() {
+            let source = &slot["part"]["source"];
+            parts.push(
+                json!({"position":position,"part":slot["id"],"file":source["file"],
+                "node":source["node"],"mount_m":slot["mount_m"]}),
+            );
+        }
+        for (position, assembly) in release["bom"]["assemblies"]
+            .as_object()
+            .into_iter()
+            .flatten()
+        {
+            parts.push(
+                json!({"position":position,"part":assembly,"file":null,"node":null,"mount_m":null}),
+            );
+        }
+        let published = release["published_unix_ms"]
+            .as_i64()
+            .map(replay::format_instant);
         Ok(
             json!({"kind":"edition","edition":edition,"candidate":candidate,"trim":release["bom"]["trim"],
             "glb":release["glb"],"sha256":release["sha256"],"receipt_id":release["receipt_id"],
+            "published_at":published,"parts":parts,
             "work_order":release["bom"]["work_order"],"target":release["target"],
             "decisions":self.decision_pairs(&release, &now),
             "orders":release["orders"],"concessions":release["concessions"],"release":release}),
@@ -342,7 +348,8 @@ impl Session {
             .flatten()
             .map(|d| {
                 let did = d["id"].as_str().unwrap_or("");
-                json!({"scope":d["scope"],"status":d["status"],"decision":did,"handle":self.display(did)})
+                json!({"scope":d["scope"],"status":d["status"],"decision":did,"handle":self.display(did),
+                    "note":h["records"][did]["note"]})
             })
             .collect();
         let holds: Vec<Value> = self

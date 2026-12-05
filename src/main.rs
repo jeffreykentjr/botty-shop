@@ -19,7 +19,7 @@ struct Cli {
     /// Print the result, or the failure with its code, as JSON.
     #[arg(long, global = true)]
     json: bool,
-    /// Keep only these fields: top-level keys, or dotted paths into each row of the result's table.
+    /// Keep only these fields: top-level keys or dotted paths into the result, such as release.bom.slots, or dotted paths into each row of its table.
     #[arg(long, global = true, value_delimiter = ',')]
     fields: Vec<String>,
     /// Keep only rows with this status; `unreleased` keeps every status except released.
@@ -59,7 +59,7 @@ fn tools() -> Vec<Value> {
             input["$defs"] = schema["$defs"].clone();
             input["type"] = json!("object");
             input["properties"]["fields"] = json!({"type":"array","items":{"type":"string"},
-                "description":"Keep only these fields: top-level keys, or dotted paths into each row of the result's table."});
+                "description":"Keep only these fields: top-level keys or dotted paths into the result, such as release.bom.slots, or dotted paths into each row of its table."});
             input["properties"]["status"] = json!({"type":"string",
                 "description":"Keep only rows with this status; unreleased keeps every status except released."});
             json!({"name":name,"description":variant["description"],"inputSchema":input})

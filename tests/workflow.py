@@ -57,6 +57,11 @@ def exercise(project):
     assert staged["edition"] == "rally-v2" and staged["candidate"] == fixed
     assert (project / staged["output"]).read_bytes() == (project / staged["glb"]).read_bytes()
     cli("stage", "rally-v2", "--to", "../outside.glb", fail="path-outside-project")
+    # A refused path creates nothing, wherever it points.
+    outside = project.parent / "outside-stage"
+    for to in (outside / "deep/car.glb", "../outside-stage/deep/car.glb", "exports/../../outside-stage/car.glb"):
+        cli("stage", "rally-v2", "--to", str(to), fail="path-outside-project")
+    assert not outside.exists()
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         assert all(
             r == receipt

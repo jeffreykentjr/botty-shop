@@ -26,6 +26,12 @@ fn hex(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f'))
 }
 
+/// Collections a hex prefix can name, with the kind each is reported as.
+pub(super) const CANDIDATES: (&str, &str) = ("candidates", "candidate");
+pub(super) const RECORDS: (&str, &str) = ("events", "record");
+pub(super) const REPORTS: (&str, &str) = ("fit-reports", "report");
+const SAMPLES: (&str, &str) = ("fit-samples", "sample");
+
 fn short(id: &str) -> String {
     id.chars().take(7).collect()
 }
@@ -282,9 +288,14 @@ impl Session {
             let candidate = self.candidate_handle(candidate)?;
             return self.in_chain(&candidate, local, handle);
         }
-        if let Some(candidate) = within {
-            return self.in_chain(candidate, handle, handle);
-        }
+        let local = match within {
+            Some(candidate) => match self.in_chain(candidate, handle, handle) {
+                Ok(id) => return Ok(id),
+                Err(e) if !(hex(handle) && handle.len() >= 6) => return Err(e),
+                Err(e) => Some(e),
+            },
+            None => None,
+        };
         if hex(handle) && handle.len() >= 6 {
             let found = self.db.keys_with_prefix("events", handle)?;
             match found.len() {
@@ -301,6 +312,9 @@ impl Session {
                 }
             }
         }
+        if let Some(e) = local {
+            return Err(e);
+        }
         Err(refusal(
             "unknown-handle",
             format!(
@@ -313,7 +327,13 @@ impl Session {
     /// A label, a chain position or a prefix within one candidate's chain.
     fn in_chain(&self, candidate: &str, local: &str, handle: &str) -> Result<String> {
         let (chain, events) = self.events(candidate)?;
-        if !local.is_empty() && local.bytes().all(|c| c.is_ascii_digit()) {
+        let digits = !local.is_empty() && local.bytes().all(|c| c.is_ascii_digit());
+        let position = local
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=chain.len()).contains(n));
+        // Six or more digits that are not a position read as a digest prefix.
+        if digits && (local.len() < 6 || position.is_some()) {
             let n: usize = local.parse().unwrap_or(0);
             refuse_unless!(
                 (1..=chain.len()).contains(&n),
@@ -330,8 +350,18 @@ impl Session {
         }
         if hex(local) && local.len() >= 6 {
             let found: Vec<&String> = chain.iter().filter(|id| id.starts_with(local)).collect();
-            if found.len() == 1 {
-                return Ok(found[0].clone());
+            match found.len() {
+                1 => return Ok(found[0].clone()),
+                0 => {}
+                n => {
+                    let shown: Vec<String> = found.iter().map(|id| self.display(id)).collect();
+                    return Err(refusal(
+                        "ambiguous-handle",
+                        format!("{handle} matches {n} review records: {}", shown.join(", ")),
+                        json!({"handle": handle, "matches": found.iter().zip(&shown)
+                            .map(|(id, h)| json!({"id": id, "handle": h})).collect::<Vec<_>>()}),
+                    ));
+                }
             }
         }
         let labels: Vec<String> = chain
@@ -362,19 +392,10 @@ impl Session {
 
     /// A fit report handle as the report's digest.
     pub(super) fn report_handle(&self, handle: &str, purpose: ReportUse) -> Result<String> {
-        if hex(handle) && handle.len() >= 6 {
-            let found = self.db.keys_with_prefix("fit-reports", handle)?;
-            match found.len() {
-                1 => return Ok(found[0].clone()),
-                0 => {}
-                n => {
-                    return Err(refusal(
-                        "ambiguous-handle",
-                        format!("{handle} matches {n} fit reports"),
-                        json!({"handle": handle, "matches": found}),
-                    ));
-                }
-            }
+        if let Some((kind, id)) = self.one_prefix(handle, &[REPORTS, CANDIDATES])?
+            && kind == REPORTS.1
+        {
+            return Ok(id);
         }
         let candidate = self.candidate_handle(handle)?;
         let mut fitting = Vec::new();
@@ -422,6 +443,41 @@ impl Session {
         }
     }
 
+    /// The one record of the given kinds a hex prefix of six or more
+    /// characters names. A prefix that names records of two kinds, or two
+    /// records of one kind, is ambiguous.
+    pub(super) fn one_prefix(
+        &self,
+        handle: &str,
+        kinds: &[(&str, &'static str)],
+    ) -> Result<Option<(&'static str, String)>> {
+        if !(hex(handle) && handle.len() >= 6) {
+            return Ok(None);
+        }
+        let mut found = Vec::new();
+        for (collection, kind) in kinds {
+            for id in self.db.keys_with_prefix(collection, handle)? {
+                found.push((*kind, id));
+            }
+        }
+        match found.len() {
+            0 | 1 => Ok(found.pop()),
+            n => {
+                let listed: Vec<String> = found
+                    .iter()
+                    .map(|(kind, id)| format!("{kind} {}", self.display(id)))
+                    .collect();
+                Err(refusal(
+                    "ambiguous-handle",
+                    format!("{handle} matches {n} records: {}", listed.join(", ")),
+                    json!({"handle": handle, "matches": found.iter()
+                        .map(|(kind, id)| json!({"kind": kind, "id": id, "handle": self.display(id)}))
+                        .collect::<Vec<_>>()}),
+                ))
+            }
+        }
+    }
+
     /// A candidate's fit reports in the order they were stored.
     pub(super) fn reports_of(&self, candidate: &str) -> Result<Vec<(String, Value)>> {
         let mut rows = Vec::new();
@@ -446,11 +502,12 @@ impl Session {
                 .context("Missing sample")?
                 .to_owned())
         };
-        if hex(handle) && handle.len() >= 6 {
-            let found = self.db.keys_with_prefix("fit-reports", handle)?;
-            if found.len() == 1 {
-                return sample_of(&self.record("fit-reports", &found[0])?);
+        match self.one_prefix(handle, &[SAMPLES, REPORTS, CANDIDATES])? {
+            Some((kind, id)) if kind == SAMPLES.1 => return Ok(id),
+            Some((kind, id)) if kind == REPORTS.1 => {
+                return sample_of(&self.record("fit-reports", &id)?);
             }
+            _ => {}
         }
         let candidate = self.candidate_handle(handle)?;
         let mut samples = BTreeSet::new();
@@ -828,16 +885,54 @@ impl Session {
         cache.events.get(id).cloned()
     }
 
-    /// The newest candidate proposed for one alternative of a request.
-    pub(super) fn proposal(&self, request: &str, alternative: &str) -> Result<Option<String>> {
-        let mut newest = None;
+    /// Every candidate proposed for one alternative of a request, in the
+    /// order they were stored.
+    pub(super) fn proposals(&self, request: &str, alternative: &str) -> Result<Vec<String>> {
+        let mut found = Vec::new();
         for id in self.db.chronological("candidates")? {
             let order = &self.candidate(&id)?["work_order"];
             if order["request"] == request && order["alternative"] == alternative {
-                newest = Some(id);
+                found.push(id);
             }
         }
-        Ok(newest)
+        Ok(found)
+    }
+
+    /// The one candidate proposed for an alternative, which `resolve-request`
+    /// accepts when no `--candidate` is given. Several proposals are refused
+    /// so the maker picks one.
+    fn proposal(&self, request: &str, alternative: &str) -> Result<Option<String>> {
+        let mut found = self.proposals(request, alternative)?;
+        if found.len() <= 1 {
+            return Ok(found.pop());
+        }
+        let mut lines = Vec::new();
+        let mut matches = Vec::new();
+        for id in &found {
+            let bom = self.candidate(id)?;
+            let names = self.names_of(id)?;
+            let intent = &bom["work_order"]["intent"];
+            lines.push(format!(
+                "  {}  {}  {}",
+                short(id),
+                if names.is_empty() {
+                    "-".into()
+                } else {
+                    names.join(", ")
+                },
+                intent.as_str().unwrap_or("")
+            ));
+            matches.push(json!({"candidate": id, "names": names, "intent": intent}));
+        }
+        Err(refusal(
+            "ambiguous-handle",
+            format!(
+                "{request} has {} candidates for {alternative}; name one with --candidate:\n{}",
+                found.len(),
+                lines.join("\n")
+            ),
+            json!({"handle": format!("{request}:{alternative}"), "matches": matches}),
+        ))
     }
 }
 

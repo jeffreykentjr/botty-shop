@@ -171,7 +171,7 @@ A **handle** is anything an argument accepts in place of a digest:
 | Event | `CANDIDATE/LABEL`, `CANDIDATE/N`, `CANDIDATE:SCOPE` for the decision standing on a scope, prefix, digest | `rally-v2/fit`, `rally-v2/3`, `rally-v2:car.engine` |
 | Fit report | a candidate whose one report fits the command, prefix, digest | `--fit-report rally-v2` |
 
-Inside a command that already names the candidate, a bare label or position resolves within it (`decide stock car.engine … --support drive-1`), and `--supersedes current` names the standing decision. Handles are resolved to full digests before a command runs, so records store digests only and the same change order has the same ID whichever spelling named its baseline. An unknown handle fails with `unknown-handle` and suggests close matches; a prefix that matches two records fails with `ambiguous-handle` and lists them.
+Inside a command that already names the candidate, a bare label or position resolves within it (`decide stock car.engine … --support drive-1`), and `--supersedes current` names the standing decision. Handles are resolved to full digests before a command runs, so records store digests only and the same change order has the same ID whichever spelling named its baseline. An unknown handle fails with `unknown-handle` and suggests close matches; a prefix that matches two records, of one kind or of two, fails with `ambiguous-handle` and lists them.
 
 A decision cites observations and stands while at least one is [live](release.md#live-evidence). The rule is a set of functions in `crates/release/src/support.rs`, proved with [Verus](verification.md).
 
@@ -221,4 +221,4 @@ botty-shop where-used nose.sport@2 --as-of rally-v1
 no released edition selects it
 ```
 
-Rally v2 had not shipped when Rally v1 did.
+Rally v2 had not shipped when Rally v1 did. Recorded times never decrease along the log, so a time always names a prefix of it. In a ledger kept before the log, the `import` transaction holds every earlier record at once, so a reference that lands on it is refused with `predates-log`.

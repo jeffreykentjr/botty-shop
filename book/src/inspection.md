@@ -219,6 +219,7 @@ botty-shop policy --unrequire WheelFL.fit --unrequire car.engine --role lea=qual
 
 ```text
 required      -
+rule          publish needs a live accept decision on each requirement, citing a live observation that meets it
 roles         lea: quality
 requirements  car.dusk: approver_role quality, camera chase, independent yes, lighting dusk, revision night-1
 ```
@@ -269,7 +270,7 @@ botty-shop coverage night
 
 ```text
 recorded night/7 (#7): withdraws night/chase-shot
-night:car.dusk  accept → needs-review
+night/6 on car.dusk  accept → needs-review
 
 REQUIREMENT  STATUS     GROUNDS
 car.dusk     uncovered  night/first-read ← night/chase-shot, night/second-read ← night/chase-shot (withdrawn)

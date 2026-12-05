@@ -369,6 +369,16 @@ impl Session {
             };
             observed.push(json!({"load":load["event"],"package":load["package_sha256"],"selected_sha256":sha,"possible_editions_and_paths":possible,"status":status}));
         }
+        // An edition that does not select the part stays only if one of its
+        // loads ran bytes that carry it.
+        released.retain(|r| {
+            r["design_paths"].as_array().is_some_and(|p| !p.is_empty())
+                || r["loads"].as_array().into_iter().flatten().any(|l| {
+                    observed
+                        .iter()
+                        .any(|o| o["load"] == *l && o["status"] == "affected")
+                })
+        });
         for id in self.db.chronological("candidates")? {
             let paths = self.selections(&self.candidate(&id)?, part);
             if !paths.is_empty() {
