@@ -1337,8 +1337,128 @@ fn trace_back(c: &Cells, v: &Value) -> String {
 }
 
 /// The view for one command, if it has one; anything else prints its JSON.
+/// `fit-map`: the verdict first, then the base car, dead options and replays.
+fn fit_map(_c: &Cells, v: &Value) -> String {
+    let findings = v["findings"].as_array().cloned().unwrap_or_default();
+    let of = |code: &str| {
+        findings
+            .iter()
+            .filter(|f| s(&f["code"]) == code)
+            .collect::<Vec<_>>()
+    };
+    let orderable: f64 = s(&v["orderable"]).parse().unwrap_or(0.0);
+    let fitting: f64 = s(&v["fitting"]).parse().unwrap_or(0.0);
+    let share = if orderable > 0.0 {
+        100.0 * fitting / orderable
+    } else {
+        0.0
+    };
+    let mut out = vec![pairs(&[
+        ("orderable", format!("{orderable:.3e} cars")),
+        ("fitting", format!("{fitting:.3e} ({share:.1}%)")),
+        (
+            "base car",
+            if v["base_fits"] == true {
+                "fits".into()
+            } else {
+                "clashes".into()
+            },
+        ),
+    ])];
+    let base = of("base-clash");
+    if !base.is_empty() {
+        out.push(table(
+            &["BASE CAR", "PART", "AGAINST", "CLEARANCE"],
+            &base
+                .iter()
+                .map(|f| {
+                    vec![
+                        s(&f["path"]).into(),
+                        s(&f["part"]).into(),
+                        s(&f["against"]).into(),
+                        format!("{} mm", f["clearance_mm"]),
+                    ]
+                })
+                .collect::<Vec<_>>(),
+        ));
+    }
+    let dead = of("dead-option");
+    if !dead.is_empty() {
+        out.push(table(
+            &["DEAD OPTION", "AT", "BEST CLEARANCE"],
+            &dead
+                .iter()
+                .map(|f| {
+                    vec![
+                        s(&f["part"]).into(),
+                        s(&f["path"]).into(),
+                        format!("{} mm", f["best_clearance_mm"]),
+                    ]
+                })
+                .collect::<Vec<_>>(),
+        ));
+    }
+    let dup = of("duplicate-placement");
+    if !dup.is_empty() {
+        out.push(format!(
+            "{} would put a wheel assembly on another hub",
+            count(dup.len(), "order")
+        ));
+    }
+    for check in v["catalog"].as_array().into_iter().flatten() {
+        out.push(format!(
+            "[{}] {}: {}",
+            s(&check["code"]),
+            s(&check["path"]),
+            s(&check["detail"])
+        ));
+    }
+    if let Some(rules) = v["proposed_rules"].as_object().filter(|r| !r.is_empty()) {
+        out.push(format!(
+            "{} would close the offer (fit-map --write-rules)",
+            count(rules.len(), "exclusion rule")
+        ));
+    }
+    if let Some(replays) = v["replays"].as_array().filter(|r| !r.is_empty()) {
+        out.push(table(
+            &["REPLAY", "HUB", "PREDICTED", "INTERSECTING PAIRS", "AGREES"],
+            &replays
+                .iter()
+                .map(|r| {
+                    let car = r["car"]
+                        .as_object()
+                        .map(|o| {
+                            o.values()
+                                .map(|x| s(x).to_owned())
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        })
+                        .unwrap_or_default();
+                    vec![
+                        if car.is_empty() {
+                            "base car".into()
+                        } else {
+                            car
+                        },
+                        s(&r["hub"]).into(),
+                        format!("{} mm", r["predicted_mm"]),
+                        r["intersecting_pairs"].to_string(),
+                        if r["agrees"] == true {
+                            "yes".into()
+                        } else {
+                            "NO".into()
+                        },
+                    ]
+                })
+                .collect::<Vec<_>>(),
+        ));
+    }
+    out.join("\n\n")
+}
+
 pub fn render(command: &str, v: &Value, c: &Cells) -> Option<String> {
     Some(match command {
+        "fit-map" => fit_map(c, v),
         "init" => pairs(&[
             ("catalog", c.cell(&v["catalog"])),
             ("trims", c.cell(&v["trims"])),

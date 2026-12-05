@@ -1,0 +1,1532 @@
+{
+  "motion": {
+    "WheelFL": {
+      "basis": "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel",
+      "mates": [
+        "Equipment__FrontAxle"
+      ],
+      "min_clearance_m": 0.0,
+      "steer_max_rad": 0.36,
+      "travel_m": 0.0
+    },
+    "WheelFR": {
+      "basis": "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel",
+      "mates": [
+        "Equipment__FrontAxle"
+      ],
+      "min_clearance_m": 0.0,
+      "steer_max_rad": 0.36,
+      "travel_m": 0.0
+    },
+    "WheelRL": {
+      "basis": "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel",
+      "mates": [
+        "Equipment__RearAxle"
+      ],
+      "min_clearance_m": 0.0,
+      "steer_max_rad": 0.0,
+      "travel_m": 0.0
+    },
+    "WheelRR": {
+      "basis": "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel",
+      "mates": [
+        "Equipment__RearAxle"
+      ],
+      "min_clearance_m": 0.0,
+      "steer_max_rad": 0.0,
+      "travel_m": 0.0
+    }
+  },
+  "method": {
+    "band_m": 0.002,
+    "horizon_m": 0.05,
+    "sample_m": 0.002
+  },
+  "bodies": [
+    {
+      "body": "town-three",
+      "orderable": "5564245924286300160",
+      "fitting": "754653654014754816",
+      "fitting_share": 0.13562550330870768,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "Equipment__Front": [
+          "front.chin-spoiler@1",
+          "front.splitter@1"
+        ],
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -246.4,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -125.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -15.4,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "5ff33fcc7a0cb06808d2a54dc17420315191cccfd4f5ceb6f079415be2401306",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 20.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 20.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 373,
+          "poses": 324,
+          "predicted_mm": -246.4
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.brush-guard@1",
+            "Equipment__Wing": "wing.bridge-wing@1",
+            "WheelFL__Tire": "tire.paddle@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
+    },
+    {
+      "body": "parcel-mini",
+      "orderable": "5564245924286300160",
+      "fitting": "48704929136640000",
+      "fitting_share": 0.008753194916144392,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "front.split-grille@1",
+          "clearance_mm": -15.8,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.three-rib@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "front.split-grille@1",
+          "clearance_mm": -15.8,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.three-rib@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "Equipment__Front": [
+          "front.billet@1",
+          "front.canard@1",
+          "front.chin-spoiler@1",
+          "front.crosshatch@1",
+          "front.eggcrate@1",
+          "front.recessed-billet@1",
+          "front.skid-plate@1",
+          "front.slat-grille@1",
+          "front.split-grille@1",
+          "front.splitter@1",
+          "front.twin-waterfall@1",
+          "front.waterfall@1"
+        ],
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.paddle@1",
+          "tire.paddle@2",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.paddle@1",
+          "tire.paddle@2",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.paddle@1",
+          "tire.paddle@2",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.paddle@1",
+          "tire.paddle@2",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -277.8,
+        "code": "clash",
+        "hub": "WheelFL",
+        "lateral_mm": 127.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.oversize@1",
+        "path": "WheelFL__Tire",
+        "steer_deg": 17.4,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "29e3f099e9b453d01cde08f3c664ea7b8fb359ce746f9493d9ae2f65175dee73",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 22,
+          "poses": 324,
+          "predicted_mm": -15.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 22,
+          "poses": 324,
+          "predicted_mm": -15.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 4.7
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 4.7
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFL__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 448,
+          "poses": 324,
+          "predicted_mm": -277.8
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.brush-guard@1",
+            "Equipment__Wing": "wing.bridge-wing@1",
+            "WheelFL__Tire": "tire.studded@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 3.3
+        }
+      ]
+    },
+    {
+      "body": "city-coupe",
+      "orderable": "5564245924286300160",
+      "fitting": "908950869519630336",
+      "fitting_share": 0.1633556248030531,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "Equipment__Front": [
+          "front.chin-spoiler@1",
+          "front.splitter@1"
+        ],
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -225.5,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -125.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -14.4,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "706ac2b5a449ef9437015f0dbe64c80452bc362f15f901f4e5779fe5bf324dcc",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 376,
+          "poses": 324,
+          "predicted_mm": -225.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "Equipment__Wing": "wing.bridge-wing@1",
+            "WheelFL__Tire": "tire.paddle@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
+    },
+    {
+      "body": "touring-estate",
+      "orderable": "5564245924286300160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.18150624978117014,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.touring-estate@1",
+        "clearance_mm": -158.7,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -131.0,
+        "obstacle": "Body",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "8f36c6ecc844c37c4223fbd7ffe20cdd2cfc7a47a1fa168784a3734faa9c21f5",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 16.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 16.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 16.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 16.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 297,
+          "poses": 324,
+          "predicted_mm": -158.7
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.paddle@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
+    },
+    {
+      "body": "club-saloon",
+      "orderable": "5564245924286300160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.18150624978117014,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.club-saloon@1",
+          "clearance_mm": -21.2,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.block-trial@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.club-saloon@1",
+          "clearance_mm": -21.2,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.block-trial@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.club-saloon@1",
+        "clearance_mm": -158.6,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -131.0,
+        "obstacle": "Body",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "cfb1512038cdccf9dd46b7c5832c7c6206750192e0d173c40a16d580e97525c9",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 8,
+          "poses": 324,
+          "predicted_mm": -21.2
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 8,
+          "poses": 324,
+          "predicted_mm": -21.2
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 8.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 8.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 297,
+          "poses": 324,
+          "predicted_mm": -158.6
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
+    },
+    {
+      "body": "longroof",
+      "orderable": "5564245924286300160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.18150624978117014,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.longroof@1",
+          "clearance_mm": -21.0,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.stagger-block@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.longroof@1",
+          "clearance_mm": -21.0,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.stagger-block@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.longroof@1",
+        "clearance_mm": -158.1,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -131.0,
+        "obstacle": "Body",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "14923d64f642d73e3dcb8178420ec51809f67bf492a141a6c834ce50568011b0",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 11,
+          "poses": 324,
+          "predicted_mm": -21.0
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 11,
+          "poses": 324,
+          "predicted_mm": -21.0
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 8.6
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 8.6
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 293,
+          "poses": 324,
+          "predicted_mm": -158.1
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
+    },
+    {
+      "body": "coast-gt",
+      "orderable": "5564245924286300160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.18150624978117014,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.coast-gt@1",
+          "clearance_mm": -20.8,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.chevron@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.coast-gt@1",
+          "clearance_mm": -20.1,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.chevron@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.coast-gt@1",
+        "clearance_mm": -158.9,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -131.0,
+        "obstacle": "Body",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "5ca16b6d5aa3d91e94bd600d691a7d5b06e350212a42660e6754bc2ae2ce90d5",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 10,
+          "poses": 324,
+          "predicted_mm": -20.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 8,
+          "poses": 324,
+          "predicted_mm": -20.1
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 7.7
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 7.8
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 293,
+          "poses": 324,
+          "predicted_mm": -158.9
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
+    },
+    {
+      "body": "panel-van",
+      "orderable": "5564245924286300160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.18150624978117014,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.panel-van@1",
+          "clearance_mm": -20.4,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.herringbone@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.panel-van@1",
+          "clearance_mm": -20.4,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.herringbone@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.panel-van@1",
+        "clearance_mm": -158.4,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -131.0,
+        "obstacle": "Body",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "42dc25ea68079ae12a81751aa36db5fab1dd2c8ff145ca3b931577d3c2dea724",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 10,
+          "poses": 324,
+          "predicted_mm": -20.4
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 8,
+          "poses": 324,
+          "predicted_mm": -20.4
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 7.7
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 7.8
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 310,
+          "poses": 324,
+          "predicted_mm": -158.4
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
+    },
+    {
+      "body": "trail-pickup",
+      "orderable": "5564245924286300160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.18150624978117014,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.trail-pickup@1",
+          "clearance_mm": -14.1,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.diamond@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.trail-pickup@1",
+          "clearance_mm": -14.1,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.diamond@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.oversize@1",
+          "tire.plus-size@1",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.trail-pickup@1",
+        "clearance_mm": -157.8,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -131.0,
+        "obstacle": "Body",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "0b7fabef85f53a2a0aed05a6c25e1f8bb5bfe69f1d0422f55e587d8c29519a76",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 5,
+          "poses": 324,
+          "predicted_mm": -14.1
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 5,
+          "poses": 324,
+          "predicted_mm": -14.1
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 293,
+          "poses": 324,
+          "predicted_mm": -157.8
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
+    },
+    {
+      "body": "paddock-sprint",
+      "orderable": "5564245924286300160",
+      "fitting": "5034984070837174272",
+      "fitting_share": 0.9048816568047338,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "Equipment__Front": [
+          "front.splitter@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -173.8,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -125.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -12.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "bf736a0071a36dba0f0c59d1bf478cfe1584994d635feedfb47edab873b1f067",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 17,
+          "poses": 324,
+          "predicted_mm": -173.8
+        }
+      ]
+    },
+    {
+      "body": "endurance-gt",
+      "orderable": "5564245924286300160",
+      "fitting": "4039781642309468160",
+      "fitting_share": 0.7260249991246805,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelFR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.endurance-gt@1",
+        "clearance_mm": -102.4,
+        "code": "clash",
+        "hub": "WheelFL",
+        "lateral_mm": -125.0,
+        "obstacle": "Body",
+        "part": "tire.oversize@1",
+        "path": "WheelFL__Tire",
+        "steer_deg": -18.2,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "0f232a65235f67f592bf9dbf401e6cb5792513a7337b63980a81ea1541ecad41",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 38.2
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 38.2
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 49.6
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 49.6
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFL__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 469,
+          "poses": 324,
+          "predicted_mm": -102.4
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.diamond@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.0
+        }
+      ]
+    },
+    {
+      "body": "barchetta",
+      "orderable": "5564245924286300160",
+      "fitting": "4039781642309468160",
+      "fitting_share": 0.7260249991246805,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelFR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRL__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ],
+        "WheelRR__Tire": [
+          "tire.oversize@1",
+          "tire.plus-size@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -132.8,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -125.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.oversize@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -11.4,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "c8571f7f4f76262314224831f2798b157534a07c90bf7260ffc83add7e0bbf27",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.9
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.9
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFR__Tire": "tire.oversize@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 518,
+          "poses": 324,
+          "predicted_mm": -132.8
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "Equipment__Wing": "wing.bridge-wing@1",
+            "WheelFL__Tire": "tire.diamond@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.0
+        }
+      ]
+    }
+  ]
+}

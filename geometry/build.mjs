@@ -18,6 +18,22 @@ const result = await build({
   external: ["sharp"],
   legalComments: "eof",
 });
+// The fit adapter is a separate bundle so the composer's digest does not change with it.
+await build({
+  entryPoints: ["fit.mjs"],
+  outfile: "fit-worker.mjs",
+  bundle: true,
+  platform: "node",
+  target: "node22",
+  format: "esm",
+  minify: true,
+  banner: {
+    js: "import {createRequire} from 'node:module'; const require=createRequire(import.meta.url);",
+  },
+  mainFields: ["module", "main"],
+  external: ["sharp"],
+  legalComments: "eof",
+});
 const packages = new Set();
 for (const [input, contribution] of Object.entries(
   result.metafile.outputs["worker.mjs"].inputs,

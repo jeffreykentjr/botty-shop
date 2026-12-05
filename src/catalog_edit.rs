@@ -73,7 +73,7 @@ fn pair<'a>(flag: &str, given: &'a str) -> Result<(&'a str, &'a str)> {
 
 impl Session {
     /// botty.json as a JSON value, read fresh for an edit.
-    fn catalog_value(&self) -> Result<Value> {
+    pub(super) fn catalog_value(&self) -> Result<Value> {
         let path = self.root.join("botty.json");
         let bytes =
             fs::read(&path).with_context(|| format!("Missing catalog {}", path.display()))?;
@@ -82,7 +82,7 @@ impl Session {
 
     /// Check an edited catalog against the schema, then replace botty.json
     /// with it in one rename.
-    fn write_catalog(&self, value: &Value) -> Result<()> {
+    pub(super) fn write_catalog(&self, value: &Value) -> Result<()> {
         serde_json::from_value::<Catalog>(value.clone()).map_err(|e| {
             PreflightReport::from(PreflightError::InvalidCatalog {
                 detail: e.to_string(),

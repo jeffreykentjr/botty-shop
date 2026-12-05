@@ -19,15 +19,19 @@ pub(super) struct Use {
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Assembly {
-    kind: Kind,
+    pub(super) kind: Kind,
     children: Map<Use>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Rule {
-    when: Map<String>,
-    requires: Map<String>,
+    pub(super) when: Map<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) requires: Map<String>,
+    /// Choices this condition rules out, such as a tire that does not fit a body.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) excludes: Map<String>,
 }
 
 pub(super) struct Resolution {
@@ -178,7 +182,7 @@ impl Session {
             found.push(PreflightError::UndeclaredOccurrence { path: path.clone() });
         }
         for (name, rule) in &catalog.rules {
-            if rule.when.is_empty() || rule.requires.is_empty() {
+            if rule.when.is_empty() || (rule.requires.is_empty() && rule.excludes.is_empty()) {
                 found.push(PreflightError::EmptyRule { rule: name.clone() });
                 continue;
             }
@@ -201,6 +205,16 @@ impl Session {
                             role: role.clone(),
                             required: id.clone(),
                             selected: choices.get(role).cloned(),
+                            condition: condition.clone(),
+                        });
+                    }
+                }
+                for (role, id) in &rule.excludes {
+                    if choices.get(role) == Some(id) {
+                        found.push(PreflightError::ExcludedOption {
+                            rule: name.clone(),
+                            role: role.clone(),
+                            part: id.clone(),
                             condition: condition.clone(),
                         });
                     }

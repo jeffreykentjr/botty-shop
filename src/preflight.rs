@@ -75,6 +75,11 @@ pub enum PreflightError {
     ReservedSeparator {
         path: String,
     },
+    /// Two occurrences of the same kind would sit in the same place, leaving another empty.
+    DuplicatePlacement {
+        path: String,
+        other: String,
+    },
     /// A rotation is not a unit quaternion.
     InvalidRotation {
         path: String,
@@ -94,6 +99,23 @@ pub enum PreflightError {
         role: String,
         required: String,
         selected: Option<String>,
+        condition: String,
+    },
+    /// A rule names a position or part that does not exist, so it can never fire.
+    InertRule {
+        rule: String,
+        detail: String,
+    },
+    /// A catalog trim does not resolve to a valid car.
+    TrimInvalid {
+        trim: String,
+        detail: String,
+    },
+    /// A selection meets an option rule's condition and picks a choice it excludes.
+    ExcludedOption {
+        rule: String,
+        role: String,
+        part: String,
         condition: String,
     },
     /// The adapter read a source file whose pin is missing or different.
@@ -153,9 +175,13 @@ impl PreflightError {
             Cycle { .. } => "cycle",
             ReservedSeparator { .. } => "reserved-separator",
             InvalidRotation { .. } => "invalid-rotation",
+            DuplicatePlacement { .. } => "duplicate-placement",
             NonFinite { .. } => "non-finite",
             EmptyRule { .. } => "empty-rule",
             MissingRequired { .. } => "missing-required",
+            ExcludedOption { .. } => "excluded-option",
+            InertRule { .. } => "inert-rule",
+            TrimInvalid { .. } => "trim-invalid",
             StalePin { .. } => "stale-pin",
             RevisionRebind { .. } => "revision-rebind",
             SourceRebind { .. } => "source-rebind",
@@ -183,6 +209,7 @@ impl PreflightError {
             | Cycle { path, .. }
             | ReservedSeparator { path }
             | InvalidRotation { path }
+            | DuplicatePlacement { path, .. }
             | NonFinite { path, .. } => path.clone(),
             UnknownTrim { trim } => format!("trims.{trim}"),
             UnknownFinish { finish } => format!("finishes.{finish}"),
@@ -192,7 +219,13 @@ impl PreflightError {
             }
             UnknownAlternative { request, .. } => format!("requests.{request}.alternatives"),
             MissingSource { file } => format!("pins.{file}"),
-            EmptyRule { rule } | MissingRequired { rule, .. } => format!("rules.{rule}"),
+            TrimInvalid { trim, .. } => format!("trims.{trim}"),
+            EmptyRule { rule }
+            | MissingRequired { rule, .. }
+            | ExcludedOption { rule, .. }
+            | InertRule { rule, .. } => {
+                format!("rules.{rule}")
+            }
             StalePin { file } => format!("pins.{file}"),
             RevisionRebind { group, name } => format!("{group}.{name}"),
             SourceRebind { part } => format!("parts.{part}"),
@@ -203,7 +236,10 @@ impl PreflightError {
     pub fn detail(&self) -> String {
         use PreflightError::*;
         match self {
-            InvalidCatalog { detail } | NonFinite { detail, .. } => detail.clone(),
+            InvalidCatalog { detail }
+            | NonFinite { detail, .. }
+            | InertRule { detail, .. }
+            | TrimInvalid { detail, .. } => detail.clone(),
             UnsupportedSchema { version } => format!("Unsupported catalog version {version}"),
             SchemaFeature { feature } => format!("{feature} require schema version 2"),
             NoMounts => "Declare at least one mount".into(),
@@ -228,6 +264,9 @@ impl PreflightError {
             Cycle { path, assembly } => format!("Assembly cycle at {path}: {assembly}"),
             ReservedSeparator { path } => format!("Reserved path separator in {path}"),
             InvalidRotation { path } => format!("Rotation at {path} must be a unit quaternion"),
+            DuplicatePlacement { path, other } => {
+                format!("{path} would sit exactly where {other} already is")
+            }
             EmptyRule { rule } => format!("Empty option rule {rule}"),
             MissingRequired {
                 rule,
@@ -239,6 +278,12 @@ impl PreflightError {
                 "Option rule {rule}: {condition} requires {role}={required}, selected {}",
                 selected.as_deref().unwrap_or("nothing")
             ),
+            ExcludedOption {
+                rule,
+                role,
+                part,
+                condition,
+            } => format!("Option rule {rule}: {condition} excludes {role}={part}"),
             StalePin { file } => format!(
                 "Missing or stale source pin: {file}; inspect the source and update its revision"
             ),

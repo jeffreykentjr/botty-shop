@@ -7,6 +7,7 @@ mod catalog_edit;
 mod changes;
 mod delivery;
 mod fit;
+mod fitmap;
 mod handles;
 mod ledger;
 mod listing;
@@ -96,6 +97,9 @@ pub struct Catalog {
     base: Map<String>,
     trims: Map<Trim>,
     finishes: Map<Finish>,
+    /// How each wheel position moves in the game, for the catalog fit map.
+    #[serde(default)]
+    motion: Map<fitmap::Motion>,
 }
 
 /// Inspection requirements and authorities that gate publication.
@@ -117,6 +121,18 @@ pub enum Action {
     Concession(quality::Concession),
     /// Install the starter catalog, editable kit, and release policy.
     Init {},
+    /// Check every car the catalog can build for wheel clearance through steering and travel.
+    FitMap {
+        /// Rebuild the base car, the deepest clash and the tightest fit through the
+        /// composer and check them with an independent overlap test.
+        #[arg(long)]
+        #[serde(default)]
+        replay: bool,
+        /// Add the proposed exclusion rules to botty.json, then report again.
+        #[arg(long)]
+        #[serde(default)]
+        write_rules: bool,
+    },
     /// List the selected scene's real node and material names and all input file hashes.
     Inspect { file: String },
     /// Check a resolved configuration and build a transient GLB.
@@ -626,6 +642,7 @@ impl Shop {
         let root = self.root.canonicalize()?;
         let write = match &action {
             Action::Policy(edit) => edit.edits(),
+            Action::FitMap { write_rules, .. } => *write_rules,
             Action::Propose(_)
             | Action::Evidence(_)
             | Action::Decide(_)
@@ -923,6 +940,9 @@ impl Session {
         if s.baseline.is_none() && !s.preserve.is_empty() {
             found.push(PreflightError::PreserveWithoutBaseline);
         }
+        for (path, other) in fitmap::duplicate_placements(&slots) {
+            found.push(PreflightError::DuplicatePlacement { path, other });
+        }
         // The geometry adapter only runs on a selection that resolved cleanly.
         PreflightReport::check(std::mem::take(&mut found))?;
         let temp = tempfile::NamedTempFile::new()?;
@@ -1210,6 +1230,10 @@ impl Session {
         }
         match self.canonicalize(action)? {
             Init {} => self.init(),
+            FitMap {
+                replay,
+                write_rules,
+            } => self.fit_map(replay, write_rules),
             Coverage { candidate, .. } => {
                 self.coverage(&self.catalog()?.policy, &self.history(&candidate)?)
             }
