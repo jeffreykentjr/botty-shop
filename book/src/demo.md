@@ -50,8 +50,8 @@ botty-shop show rally-v2
 ```text
 rally-v2   candidate 569217f (trim rally)
 glb        .botty-shop/exports/rally-v2.glb  sha256 9471898
-receipt    226f468
-published  2026-12-05T20:26:13.276Z
+receipt    6f2e5a6
+published  2026-12-05T20:51:13.387Z
 change     Fit the supplier's revised nose
            baseline rally-v1; preserves Body, WheelRR
 POSITION  PART          SOURCE
@@ -159,7 +159,7 @@ botty-shop why rally-v2 WheelFL.fit --at-release
 ```
 
 ```text
-WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 226f468)
+WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 6f2e5a6)
 rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
   note: Front wheel fits.
   rally-v2/fit  live, applicable, no dependents
@@ -174,13 +174,14 @@ botty-shop verify rally-v2
 ```
 
 ```text
-ledger    26 transactions, hash chain intact, 58 records match their logged digests
-signed    engine rehearsal 3, fit inspector 4, showcase maker 19, each trusted when it signed
-release   rally-v2 replays from receipt 226f468: 2 of 2 decisions match, gate open, 5 review records
+ledger    30 transactions, hash chain intact, 65 records match their logged digests
+signed    engine rehearsal 3, fit inspector 4, showcase maker 23, each trusted when it signed
+release   rally-v2 replays from receipt 6f2e5a6: 2 of 2 decisions match, gate open, 5 review records
+attested  by showcase maker, envelope 5f37941, statement matches the ledger
 verified  yes
 ```
 
-The gate opens again on the frozen review and each decision replays as recorded. `log` shows what changed since:
+The gate opens again on the frozen review and each decision replays as recorded. The showcase also attested the release, and the signed attestation still matches the ledger ([Provenance](provenance.md)). `log` shows what changed since:
 
 ```sh
 botty-shop log --since rally-v2
@@ -188,11 +189,12 @@ botty-shop log --since rally-v2
 
 ```text
 TX  TIME                      COMMAND   CHANNEL  SIGNER          RECORDS
-25  2026-12-05T20:26:14.549Z  policy    cli      showcase maker  catalog bae2b8a
-26  2026-12-05T20:26:14.572Z  withdraw  cli      fit inspector   withdrawal rally-v2/6 of rally-v2/fit
+28  2026-12-05T20:51:13.392Z  attest    cli      showcase maker  attestation of rally-v2
+29  2026-12-05T20:51:14.635Z  policy    cli      showcase maker  catalog 7c2bc6b
+30  2026-12-05T20:51:14.640Z  withdraw  cli      fit inspector   withdrawal rally-v2/6 of rally-v2/fit
 ```
 
-The policy edit stored the new catalog; the withdrawal ran under it. Each transaction names its signer. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
+The attestation followed the release, the policy edit stored the new catalog, and the withdrawal ran under it. Each transaction names its signer. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
 
 ## Ask why the tire trial was refused
 
@@ -305,7 +307,7 @@ botty-shop where-used cargo.extension-ladder@1
 
 ```text
 SIGNER          PUBLIC KEY        ROLES
-showcase maker  427d7e3b564ff54c  release-manager
+showcase maker  163d72aa619009db  release-manager
 
 stored ladder (trim panel-van)
 candidate   ff484a0
@@ -320,7 +322,7 @@ edition    ladder-van
 candidate  ff484a0, trim panel-van
 glb        .botty-shop/exports/ladder-van.glb
 sha256     7a15c80
-receipt    5d95b99 after ledger tx 2
+receipt    49111b8 after ledger tx 2
 no decisions
 
 EDITION     PATH             SOURCE

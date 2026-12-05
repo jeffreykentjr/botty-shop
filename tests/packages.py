@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +13,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import keys  # noqa: E402 (local tools directory)
 
 keys.isolate()
+os.environ["BOTTY_SHOP_PACKAGER"] = "track packager"
 from drive import deliveries
 from package_car import build
 from showcase import run
@@ -57,6 +59,11 @@ with tempfile.TemporaryDirectory() as tmp:
     loaded = {row["event"]: row for row in cli("loads", "rally-v2")}
     assert loaded["correct"]["matches_release"] and loaded["correct"]["bytes_of"] == "rally-v2"
     assert loaded["old"]["bytes_of"] == "rally-v1" and not loaded["old"]["matches_release"]
+    assert {row["packager"] for row in loaded.values()} == {"track packager"}
+    # The packager's signature covers load.json; without it the load is refused.
+    shutil.copytree(project / "old", project / "unsigned")
+    (project / "unsigned/load.dsse.json").unlink()
+    cli("register-load", "unsigned", "unsigned", fail="unsigned-load")
     baseline = "rally-v1"
     cli(
         "request",
@@ -184,6 +191,11 @@ with tempfile.TemporaryDirectory() as tmp:
         "upgrade",
     )
     assert len(cli("garage-history", "tour")) == 3
+    # League runs the stale pack: requested Rally v2, ran Rally v1's bytes.
+    chain = cli("provenance", "league")
+    assert chain["verified"], chain["problems"]
+    assert (chain["load"]["requested_edition"], chain["load"]["bytes_of"]) == ("rally-v2", "rally-v1")
+    assert chain["release"]["edition"] == "rally-v1"
     impacted = cli("impact", "nose.stock@1")
     by_save = {s["instance"]: s for s in impacted["saves"]}
     assert [e["status"] for e in by_save["tour"]["history"]] == [

@@ -14,10 +14,11 @@ python3 tools/showcase.py my-garage
 botty-shop --project my-garage show rally-v2
 botty-shop --project my-garage/van why oversize-trial car.clearance
 botty-shop --project my-garage/van fit-map
+botty-shop --project my-garage provenance rally-v2
 python3 tools/drive.py --project my-garage --edition rally-v2
 ```
 
-The showcase releases Street v1, Rally v1 and Rally v2 with the supplier's revised nose in `my-garage`. In a second project, `my-garage/van`, it rejects the supplier's oversized tires on the Panel Van, which overlap every wheel arch by 70 mm, and releases the van on its stock tires. `show rally-v2` prints what shipped: the part at each position, its change order, GLB digest, and the decisions at release beside the decisions now, each with the observations it stands on. `why oversize-trial car.clearance` prints the rejection, its note and the failing arch measurements. `fit-map` checks every car the van's catalog can sell, about 5.6 × 10¹⁸, through the game's steering lock, and finds that the van's own front tires reach 20 mm into the arch at full lock. Open <http://127.0.0.1:8040/> to drive it. Run `python3 tools/drive.py` with no arguments to browse every released car in the repository.
+The showcase releases Street v1, Rally v1 and Rally v2 with the supplier's revised nose in `my-garage`. In a second project, `my-garage/van`, it rejects the supplier's oversized tires on the Panel Van, which overlap every wheel arch by 70 mm, and releases the van on its stock tires. `show rally-v2` prints what shipped: the part at each position, its change order, GLB digest, and the decisions at release beside the decisions now, each with the observations it stands on. `why oversize-trial car.clearance` prints the rejection, its note and the failing arch measurements. `fit-map` checks every car the van's catalog can sell, about 5.6 × 10¹⁸, through the game's steering lock, and finds that the van's own front tires reach 20 mm into the arch at full lock. `provenance rally-v2` walks the release back to its source files, with the signer of every link and a signed in-toto attestation. Open <http://127.0.0.1:8040/> to drive it. Run `python3 tools/drive.py` with no arguments to browse every released car in the repository.
 
 Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute demo](book/src/demo.md). Build it with `mdbook build book`.
 
@@ -36,6 +37,7 @@ Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute de
 | Edition and its `at_release` record | Release record |
 | Registered load, saved-car service history | As-built record |
 | Signer pinned with `trust`, signed transaction | Authorized signatory, electronic signature |
+| `attest` envelope, `provenance` | Release attestation (in-toto, SLSA provenance), as-built genealogy |
 
 ## Verification
 

@@ -17,6 +17,7 @@ members = ["crates/release"]
 [dependencies]
 botty-release = { path = "crates/release" }
 anyhow = "1"
+base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
 ed25519-dalek = "2.2"
 getrandom = "0.4"

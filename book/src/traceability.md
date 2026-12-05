@@ -14,9 +14,10 @@ python3 tools/showcase.py trace
 
 ### Build and load the packages
 
-Packaging needs Godot 4.7 on PATH or in `GODOT_BIN`. Each command builds a Godot pack (PCK) with the track, its scripts, the requested car and a fallback car, then records the pack's inventory and runs it in a separate Godot process from an empty directory.
+Packaging needs Godot 4.7 on PATH or in `GODOT_BIN`. Each command builds a Godot pack (PCK) with the track, its scripts, the requested car and a fallback car, then records the pack's inventory and runs it in a separate Godot process from an empty directory. The packager then signs the load with their key; the showcase pins `track packager` as the project's packager ([signed package loads](provenance.md#signed-package-loads)).
 
 ```sh
+export BOTTY_SHOP_PACKAGER="track packager"
 python3 tools/package_car.py rally-v2 trace/clean
 python3 tools/package_car.py rally-v2 trace/old --fixture old
 python3 tools/package_car.py rally-v2 trace/missing --fixture missing
@@ -28,11 +29,11 @@ rally-v2: loaded requested.car (54695b3588b4)
 rally-v2: loaded fallback.car (54695b3588b4)
 ```
 
-`old` puts Rally v1's bytes under the requested filename; `missing` omits the requested car, so the loader falls back to Rally v1. Each directory holds `recipe.json`, `manifest.json`, `load.json` and `track.pck`. `load.json` hashes the bytes the loader passed to the glTF importer.
+`old` puts Rally v1's bytes under the requested filename; `missing` omits the requested car, so the loader falls back to Rally v1. Each directory holds `recipe.json`, `manifest.json`, `load.json`, the packager's signature over it in `load.dsse.json`, and `track.pck`. `load.json` hashes the bytes the loader passed to the glTF importer.
 
 ### Register the loads
 
-`register-load` checks package digest, recipe digest and inventory against the release record before storing.
+`register-load` checks the packager's signature, then the package digest, recipe digest and inventory against the release record before storing.
 
 ```sh
 cd trace
@@ -43,9 +44,9 @@ botty-shop loads rally-v2
 ```
 
 ```text
-registered tour-clean: requested.car 9471898 for rally-v2
-registered tour-old: requested.car 54695b3 for rally-v2
-registered tour-missing: fallback.car 54695b3 for rally-v2
+registered tour-clean: requested.car 9471898 for rally-v2, signed by track packager
+registered tour-old: requested.car 54695b3 for rally-v2, signed by track packager
+registered tour-missing: fallback.car 54695b3 for rally-v2, signed by track packager
 
 rally-v2 release sha256 9471898
 LOAD          RESOURCE       LOADED   BYTES OF  FALLBACK
@@ -169,18 +170,18 @@ botty-shop trace-back tour
 
 ```text
 tour/first: load tour-clean installed 9471898
-  rally-v2 (receipt 670096e)
+  rally-v2 (receipt a9b7377)
   REQUIREMENT  AT RELEASE  NOW           EVIDENCE
   car.engine   accept      accept        inspections/rally-v2-engines.json
   WheelFL.fit  accept      needs-review  inspections/godot-rally-v2.png
 tour/second: load tour-old installed 54695b3
-  rally-v1 (receipt 72fadb1)
+  rally-v1 (receipt 89a7605)
   REQUIREMENT  AT RELEASE  NOW     EVIDENCE
   car.engine   accept      accept  inspections/rally-v1-engines.json
   WheelFL.fit  accept      accept  inspections/godot-rally-v1.png
 ```
 
-The second installation traces to Rally v1 even though its package was built for Rally v2, and Rally v1's evidence is intact. `--json` carries each attachment's SHA-256 for checking against what reviewers saw.
+The second installation traces to Rally v1 even though its package was built for Rally v2, and Rally v1's evidence is intact. `--json` carries each attachment's SHA-256 for checking against what reviewers saw. [Provenance](provenance.md) follows the current installation further, with the signer and a verdict for every link down to the source files.
 
 ## As-built answers from the log
 

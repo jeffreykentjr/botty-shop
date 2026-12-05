@@ -12,6 +12,7 @@ mod handles;
 mod ledger;
 mod listing;
 mod preflight;
+pub mod provenance;
 mod quality;
 pub mod refusal;
 mod replay;
@@ -38,6 +39,9 @@ use std::{
 };
 
 type Map<T> = BTreeMap<String, T>;
+
+/// The bundled composer that turns a resolved BOM into a GLB.
+const COMPOSER: &[u8] = include_bytes!("../geometry/worker.mjs");
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
@@ -353,6 +357,26 @@ pub enum Action {
         /// the local key with this name.
         #[arg(long)]
         trust: Option<String>,
+        /// Recompose the edition's GLB in a scratch directory from its pinned source files and
+        /// require the released bytes.
+        #[arg(long)]
+        #[serde(default)]
+        rebuild: bool,
+        /// Rebuild with this composer bundle, a file inside the project, instead of the bundled one.
+        #[arg(long)]
+        composer: Option<String>,
+        /// Check this attestation file, inside the project, instead of the one the ledger holds.
+        #[arg(long)]
+        attestation: Option<String>,
+    },
+    /// Sign an in-toto statement with SLSA provenance for a released edition as a release
+    /// manager, keep it in the ledger and write it beside the released GLB.
+    Attest { edition: String },
+    /// Walk a saved car, an edition, or a GLB file or digest back to its pinned source files,
+    /// with the signer of every link and whether it verifies.
+    Provenance {
+        #[arg(value_name = "SAVE|EDITION|GLB")]
+        target: String,
     },
     /// Pin trusted signers in botty.json with their public keys and roles.
     Trust {
@@ -750,6 +774,7 @@ impl Shop {
             | Action::Request { .. }
             | Action::ResolveRequest { .. }
             | Action::RegisterLoad { .. }
+            | Action::Attest { .. }
             | Action::Publish(_)
             | Action::AddPart(_)
             | Action::Trust { .. }
@@ -791,14 +816,19 @@ impl Shop {
             session.authorize(Some(&bytes))?;
         }
         let publish = matches!(action, Action::Publish(_));
+        let attest = matches!(action, Action::Attest { .. });
         let value = session.execute(action)?;
         let receipt = publish.then(|| value.clone());
+        let attested = attest.then(|| value.clone());
         let json = view::select(&command, value, pick)?;
         let text = human.then(|| view::render(&command, &json, pick, &|id| session.display(id)));
         session.commit()?;
         // The GLB export is a recoverable projection of a committed edition.
         if let Some(receipt) = receipt {
             session.export(&receipt)?;
+        }
+        if let Some(receipt) = attested {
+            session.export_attestation(&receipt)?;
         }
         Ok(Output { json, text })
     }
@@ -916,17 +946,26 @@ impl Session {
         }
     }
     fn worker(&self, request: Value, dest: Option<&Path>) -> Result<Value> {
+        self.compose_in(&self.root, COMPOSER, request, dest)
+    }
+    /// Run a composer bundle on a request from inside `dir`, which every
+    /// source path in the request is relative to.
+    fn compose_in(
+        &self,
+        dir: &Path,
+        bundle: &[u8],
+        request: Value,
+        dest: Option<&Path>,
+    ) -> Result<Value> {
         let worker = tempfile::Builder::new().suffix(".mjs").tempfile()?;
-        worker
-            .as_file()
-            .write_all(include_bytes!("../geometry/worker.mjs"))?;
+        worker.as_file().write_all(bundle)?;
         let mut cmd = Command::new("node");
         cmd.arg(worker.path());
         if let Some(p) = dest {
             cmd.arg(p);
         }
         let mut child = cmd
-            .current_dir(&self.root)
+            .current_dir(dir)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -936,7 +975,7 @@ impl Session {
         let output = child.wait_with_output()?;
         let stderr = String::from_utf8_lossy(&output.stderr);
         if !output.status.success()
-            && let Some(file) = missing_file(&stderr, &self.root)
+            && let Some(file) = missing_file(&stderr, dir)
         {
             return Err(PreflightReport::from(PreflightError::MissingSource { file }).into());
         }
@@ -1205,6 +1244,13 @@ impl Session {
                 &bytes,
             )?;
             self.db.insert("candidates", &candidate, &serialized)?;
+            if self.db.get("builds", &candidate)?.is_none() {
+                self.db.insert(
+                    "builds",
+                    &candidate,
+                    &encoded(&provenance::build_record(&candidate)?)?,
+                )?;
+            }
             if self.events(&candidate)?.0.is_empty() {
                 self.append(&candidate, json!({"type":"proposal"}))?;
             }
@@ -1504,7 +1550,21 @@ impl Session {
             Concession(grant) => self.concession(grant),
             Publish(release) => self.publish(release),
             WhereUsed { part, .. } => self.where_used(&part),
-            Verify { edition, trust } => self.verify(edition.as_deref(), trust.as_deref()),
+            Verify {
+                edition,
+                trust,
+                rebuild,
+                composer,
+                attestation,
+            } => self.verify(
+                edition.as_deref(),
+                trust.as_deref(),
+                rebuild,
+                composer.as_deref(),
+                attestation.as_deref(),
+            ),
+            Attest { edition } => self.attest(&edition),
+            Provenance { target } => self.provenance(&target),
             Trust { names, key, role } => self.trust(&names, key.as_deref(), &role),
             Untrust { name } => self.untrust(&name),
             Log { since } => self.log(since.as_deref()),

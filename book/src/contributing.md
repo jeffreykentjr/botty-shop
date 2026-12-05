@@ -25,7 +25,7 @@ cargo test --locked -p botty-release --features weak
 cargo build --locked
 python3 tools/club_racer.py
 python3 tools/inspect_deliveries.py
-for t in workflow handles assemblies fit quality ledger publication_race handoff coachworks fleet_wheels; do
+for t in workflow handles assemblies fit quality ledger provenance publication_race handoff coachworks fleet_wheels; do
   python3 tests/$t.py
 done
 ```
@@ -40,12 +40,13 @@ done
 | `fit.py` | Fit measurement on rescaled wheel meshes, arch clearance at both sizes and a chassis datum |
 | `quality.py` | An NCR on the Panel Van's oversized tires and its repair, a scoped concession for the plus-size tires, and evidence withdrawal |
 | `ledger.py` | Release replay after a policy edit and a withdrawal, `--as-of` answers matching earlier ones across an NCR, a load and a withdrawal, the log over CLI and MCP, `--as-of` refused inside an import, and tampering that reads refuse and `verify` names |
+| `provenance.py` | Release attestations checked by the in-toto project's Python libraries and by `verify`, with tampered envelopes; rebuilds with a changed source and a changed composer; unsigned, forged and unauthorized package loads; the stale-pack chain from a saved car. Needs uv. |
 | `publication_race.py` | The weakened race counterexample replay and a CLI-against-MCP publication race |
 | `handoff.py` | Rebuilding a release from a handoff archive, with one source restricted |
 | `coachworks.py` | The optional parts shelf on nine cars, checked against exported vertices |
 | `fleet_wheels.py` | Two supplier wheel sets on every fleet body, with each installed hub remeasured |
 | `blender_order.py` | The Blender round trip. Needs Blender. |
-| `packages.py`, `supplier.py` | Packaged game loads and a supplier rim qualified by an engine run. Need Godot 4.7 (`GODOT_BIN`). |
+| `packages.py`, `supplier.py` | Signed packaged game loads, the stale-pack chain, and a supplier rim qualified by an engine run. Need Godot 4.7 (`GODOT_BIN`). |
 
 ## Formal checks
 

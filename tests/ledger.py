@@ -98,8 +98,10 @@ def replay(project):
     assert release["ledger_root"]["hash"] == receipt["ledger_root"]
     assert release["ledger_root"]["published_tx"] == receipt["ledger_seq"] + 1
 
-    # The log shows the policy edit, which stored the new catalog, then the withdrawal under it.
-    edit, entry = cli("log", "--since", "rally-v2")
+    # The log shows Rally v2's attestation, the policy edit, which stored the
+    # new catalog, then the withdrawal under it.
+    attest, edit, entry = cli("log", "--since", "rally-v2")
+    assert [(w["kind"], w["handle"]) for w in attest["writes"]] == [("attestation", "rally-v2")]
     edited = sha256(catalog.read_bytes())
     assert (edit["action"], edit["catalog"]) == ("policy", edited)
     assert [(w["collection"], w["key"], w["kind"]) for w in edit["writes"]] == [("catalogs", edited, "catalog")]
@@ -138,6 +140,13 @@ def load(project, cli, edition, event):
         "fallback_reason": "",
     }
     (folder / "load.json").write_text(json.dumps(observed))
+    signed = subprocess.run(
+        [BIN, "key", "sign", "track packager", str(folder / "load.json"), "--type", "application/vnd.botty-shop.load+json"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    (folder / "load.dsse.json").write_text(signed.stdout)
     cli("register-load", event, f"loads/{event}")
 
 

@@ -18,15 +18,16 @@ Released Street v1, Rally v1 and Rally v2 in winter-garage.
 Rejected the oversized tires on the Panel Van and released it on its stock tires in winter-garage/van:
   botty-shop --project winter-garage/van list candidates
 
-60b4c27e04274a1ba8d955f85a18e2f80f994652b4a1f18748668b011428fa69  artist
-b5a5556292fdf85ce44c7af21e7345d4b00e9f3a9dd8eef01ac48f3cc28475a2  maker
+43e99a7a29819af0773316c272f1cf1bfa20c69d51cb965dc8c40d78fc77d023  artist
+f1d28f7ff2dabe724df3047fde054a3f7d70affc76824d31e0ef870c61f888e5  maker
 
 SIGNER            PUBLIC KEY        ROLES
-artist            60b4c27e04274a1b  -
-engine rehearsal  06cc96dddef1f26e  inspector
-fit inspector     404ddb7b0143f3d3  inspector
-maker             b5a5556292fdf85c  -
-showcase maker    427d7e3b564ff54c  maker, release-manager
+artist            43e99a7a29819af0  -
+engine rehearsal  3b8e331da0776fc7  inspector
+fit inspector     e09e3a140f54b345  inspector
+maker             f1d28f7ff2dabe72  -
+showcase maker    163d72aa619009db  maker, release-manager
+track packager    cf9de2f1a303de5c  packager
 ```
 
 ### Raise the change request
@@ -177,7 +178,7 @@ edition    winter-1042
 candidate  569217f, trim rally
 glb        .botty-shop/exports/winter-1042.glb
 sha256     9471898
-receipt    d3804c5 after ledger tx 30
+receipt    a093ec0 after ledger tx 34
 target     winter console build 1042
 orders     winter-nose
 DECISION    SCOPE        STATUS

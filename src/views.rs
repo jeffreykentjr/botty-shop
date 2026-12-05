@@ -1026,6 +1026,37 @@ fn verify(c: &Cells, v: &Value) -> String {
             ),
         ));
     }
+    let a = &v["attestation"];
+    if !a.is_null() {
+        facts.push((
+            "attested",
+            format!(
+                "by {}, envelope {}, statement matches the ledger",
+                s(&a["signer"]),
+                c.short(&a["sha256"])
+            ),
+        ));
+    }
+    let b = &v["rebuild"];
+    if !b.is_null() {
+        facts.push((
+            "rebuilt",
+            format!(
+                "{} from {} with composer {}, {}",
+                c.short(&b["sha256"]),
+                count(
+                    b["sources"].as_array().map_or(0, Vec::len),
+                    "pinned source file"
+                ),
+                c.short(&b["composer"]["used"]),
+                if b["identical"] == true {
+                    "byte-identical to the release"
+                } else {
+                    "different bytes"
+                }
+            ),
+        ));
+    }
     let problems = list(c, &v["problems"]);
     facts.push((
         "verified",
@@ -1036,6 +1067,187 @@ fn verify(c: &Cells, v: &Value) -> String {
         },
     ));
     pairs(&facts)
+}
+
+fn attest(c: &Cells, v: &Value) -> String {
+    pairs(&[
+        (
+            "attested",
+            format!("{} in {}", s(&v["edition"]), s(&v["attestation"])),
+        ),
+        (
+            "subject",
+            format!(
+                "{} sha256 {}",
+                s(&v["subject"]["name"]),
+                c.short(&v["subject"]["digest"]["sha256"])
+            ),
+        ),
+        (
+            "predicate",
+            format!(
+                "SLSA provenance v1, {} resolved dependencies, {}",
+                v["resolved_dependencies"].as_u64().unwrap_or(0),
+                count(v["byproducts"].as_u64().unwrap_or(0) as usize, "byproduct")
+            ),
+        ),
+        (
+            "signed",
+            format!("{}, envelope {}", s(&v["signer"]), c.short(&v["sha256"])),
+        ),
+    ])
+}
+
+fn provenance(c: &Cells, v: &Value) -> String {
+    let yes = |r: &Value| c.cell(&r["verified"]);
+    let tx = |r: &Value| c.cell(&r["tx"]);
+    let mut body = Vec::new();
+    let mut notes = Vec::new();
+    let g = &v["glb"];
+    if !g.is_null() {
+        body.push(vec![
+            "glb".into(),
+            format!("{}, bytes of {}", c.short(&g["sha256"]), s(&g["edition"])),
+            "-".into(),
+            "-".into(),
+            yes(g),
+        ]);
+    }
+    let save = &v["save"];
+    if !save.is_null() {
+        body.push(vec![
+            "save".into(),
+            format!(
+                "{}/{}, load {}",
+                s(&save["instance"]),
+                s(&save["event"]),
+                s(&save["load"])
+            ),
+            c.cell(&save["signer"]),
+            tx(save),
+            yes(save),
+        ]);
+    }
+    let l = &v["load"];
+    if !l.is_null() {
+        body.push(vec![
+            "load".into(),
+            format!(
+                "{}, {} {}, bytes of {}",
+                s(&l["event"]),
+                s(&l["selected_resource"]),
+                c.short(&l["selected_sha256"]),
+                c.cell(&l["bytes_of"])
+            ),
+            c.cell(&l["packager"]),
+            tx(l),
+            yes(l),
+        ]);
+        if l["matches_release"] == false {
+            let reason = if s(&l["fallback_reason"]).is_empty() {
+                format!("ran {}", s(&l["selected_resource"]))
+            } else {
+                format!("fell back to {}", s(&l["selected_resource"]))
+            };
+            notes.push((
+                "stale pack",
+                format!(
+                    "{} was built for {} ({}) and {reason} with the bytes of {} ({})",
+                    s(&l["event"]),
+                    s(&l["requested_edition"]),
+                    c.short(&l["requested_sha256"]),
+                    c.cell(&l["bytes_of"]),
+                    c.short(&l["selected_sha256"])
+                ),
+            ));
+        }
+    }
+    let r = &v["release"];
+    body.push(vec![
+        "release".into(),
+        format!("{}, GLB {}", s(&r["edition"]), c.short(&r["sha256"])),
+        c.cell(&r["signer"]),
+        tx(r),
+        yes(r),
+    ]);
+    let a = &v["attestation"];
+    if a.is_null() {
+        body.push(vec![
+            "attestation".into(),
+            "none".into(),
+            "-".into(),
+            "-".into(),
+            "-".into(),
+        ]);
+    } else {
+        body.push(vec![
+            "attestation".into(),
+            format!("envelope {}", c.short(&a["sha256"])),
+            c.cell(&a["signer"]),
+            tx(a),
+            yes(a),
+        ]);
+    }
+    for d in v["decisions"].as_array().into_iter().flatten() {
+        body.push(vec![
+            "decision".into(),
+            format!(
+                "{} {}, {} at release, {} now",
+                s(&d["handle"]),
+                s(&d["scope"]),
+                s(&d["at_release"]),
+                s(&d["now"])
+            ),
+            c.cell(&d["signer"]),
+            tx(d),
+            yes(d),
+        ]);
+    }
+    for o in v["observations"].as_array().into_iter().flatten() {
+        let attachment = match o["attachment"]["file"].as_str() {
+            Some(file) => format!(", {file} {}", c.short(&o["attachment"]["sha256"])),
+            None => String::new(),
+        };
+        body.push(vec![
+            "observation".into(),
+            format!("{} {}{attachment}", s(&o["handle"]), s(&o["scope"])),
+            c.cell(&o["signer"]),
+            tx(o),
+            yes(o),
+        ]);
+    }
+    for p in v["parts"].as_array().into_iter().flatten() {
+        body.push(vec![
+            "part".into(),
+            format!("{} at {}", s(&p["part"]), s(&p["role"])),
+            c.cell(&p["signer"]),
+            tx(p),
+            yes(p),
+        ]);
+    }
+    for f in v["sources"].as_array().into_iter().flatten() {
+        body.push(vec![
+            "source".into(),
+            format!("{} {}", s(&f["file"]), c.short(&f["sha256"])),
+            c.cell(&f["signer"]),
+            tx(f),
+            yes(f),
+        ]);
+    }
+    let problems = list(c, &v["problems"]);
+    notes.push((
+        "verified",
+        if problems.is_empty() {
+            "yes".into()
+        } else {
+            problems.join("\n")
+        },
+    ));
+    format!(
+        "{}\n{}",
+        table(&["LINK", "RECORD", "SIGNER", "TX", "VERIFIED"], &body),
+        pairs(&notes)
+    )
 }
 
 fn orders(c: &Cells, v: &Value) -> String {
@@ -1587,6 +1799,8 @@ pub fn render(command: &str, v: &Value, c: &Cells) -> Option<String> {
         }
         "log" => log(c, v),
         "verify" => verify(c, v),
+        "attest" => attest(c, v),
+        "provenance" => provenance(c, v),
         "trace" => trace(v),
         "holds" => table_or(
             &["NCR", "HELD ON", "CHARACTERISTIC", "REASON"],
@@ -1793,13 +2007,14 @@ pub fn render(command: &str, v: &Value, c: &Cells) -> Option<String> {
             )
         ),
         "register-load" => format!(
-            "registered {}: {} {} for {}",
+            "registered {}: {} {} for {}, signed by {}",
             s(&v["event"]),
             s(&v["selected_resource"]),
             c.short(&v["selected_sha256"]),
             s(v.get("edition")
                 .filter(|e| e.is_string())
-                .unwrap_or(&v["trial_label"]))
+                .unwrap_or(&v["trial_label"])),
+            s(&v["packager"])
         ),
         "loads" => {
             let Some(first) = v.as_array().and_then(|rows| rows.first()) else {

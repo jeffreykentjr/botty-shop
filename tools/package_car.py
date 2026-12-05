@@ -1,4 +1,9 @@
-"""Build a portable Godot test-track pack, inspect its contents and record a load."""
+"""Build a portable Godot test-track pack, inspect its contents and record a signed load.
+
+After the game run, the packager signs load.json with their Botty Shop key
+(BOTTY_SHOP_PACKAGER or --packager) into load.dsse.json, a DSSE envelope that
+register-load checks against the packagers botty.json pins.
+"""
 
 import argparse
 import hashlib
@@ -20,6 +25,7 @@ def shop_binary():
         return os.environ["BOTTY_SHOP_BIN"]
     return str(built) if built.exists() else shutil.which("botty-shop") or str(built)
 
+LOAD_TYPE = "application/vnd.botty-shop.load+json"
 TRACK = ROOT / "demos/godot/track"
 FILES = (
     "project.godot",
@@ -53,7 +59,22 @@ def observe(engine, pack, mode, cwd):
     raise RuntimeError(run.stderr + run.stdout)
 
 
-def build(engine, rows, edition, fallback, output, fault, animations, staged=False):
+def sign(packager, load):
+    """The DSSE envelope of `load` signed with the packager's key."""
+    signed = subprocess.run(
+        [shop_binary(), "key", "sign", packager, str(load), "--type", LOAD_TYPE],
+        capture_output=True,
+        text=True,
+    )
+    if signed.returncode:
+        raise RuntimeError(signed.stderr)
+    return signed.stdout
+
+
+def build(engine, rows, edition, fallback, output, fault, animations, staged=False, packager=None):
+    packager = packager or os.environ.get("BOTTY_SHOP_PACKAGER")
+    if not packager:
+        raise ValueError("Name the packager's signing key with --packager or BOTTY_SHOP_PACKAGER")
     model, receipt, _ = rows[edition]
     alt, alt_receipt, _ = rows[fallback]
     recipe = {
@@ -123,6 +144,7 @@ def build(engine, rows, edition, fallback, output, fault, animations, staged=Fal
             (result / (name + ".json")).write_text(
                 json.dumps(value, indent=2, sort_keys=True) + "\n"
             )
+        (result / "load.dsse.json").write_text(sign(packager, result / "load.json"))
         result.rename(output)
     print(
         f"{edition}: loaded {load['selected_resource']} ({load['selected_sha256'][:12]})"
@@ -143,6 +165,9 @@ def main():
     )
     parser.add_argument(
         "--candidate", help="Inspect a staged candidate before its first publication"
+    )
+    parser.add_argument(
+        "--packager", help="Sign load.json with this key; defaults to BOTTY_SHOP_PACKAGER"
     )
     args = parser.parse_args()
     engine = os.environ.get("GODOT_BIN", "godot")
@@ -174,6 +199,7 @@ def main():
         args.fixture,
         args.create_animations,
         staged=bool(args.candidate),
+        packager=args.packager,
     )
 
 

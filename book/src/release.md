@@ -61,14 +61,14 @@ botty-shop decide stock car.engine reviewer accept "Drive test accepted" --suppo
 ```
 
 ```text
-7a6840119d892f55932d3a7cb687916ca072c6a0184a6af7eb6734c3eeca517d  reviewer
-23d88d353795ad06bddf8b6300de9719dfd39d374cf62a87156bc66d4ba233a1  tester
+203842c10a1b3abb60c34324165a2743e78c41a1f98b2740a817c4a986e5be73  reviewer
+7138e96b0c5c668c09183e274126d66e6db4be88aa40fc9107415a0828e29753  tester
 
 SIGNER          PUBLIC KEY        ROLES
-inspector       96fd738fa93abcc4  -
-reviewer        7a6840119d892f55  -
-showcase maker  427d7e3b564ff54c  release-manager
-tester          23d88d353795ad06  -
+inspector       dbeeb0d217f45813  -
+reviewer        203842c10a1b3abb  -
+showcase maker  163d72aa619009db  release-manager
+tester          7138e96b0c5c668c  -
 
 recorded stock/fit-view (#2): WheelFL.fit observation by inspector
 recorded stock/3 (#3): accept WheelFL.fit by reviewer, citing stock/fit-view
@@ -93,7 +93,7 @@ edition    rally-v1
 candidate  d390a5e, trim rally
 glb        .botty-shop/exports/rally-v1.glb
 sha256     54695b3
-receipt    9323ba2 after ledger tx 8
+receipt    8c6a0da after ledger tx 8
 DECISION    SCOPE        STATUS
 rally-v1/3  WheelFL.fit  accept
 rally-v1/6  car.engine   accept
@@ -135,17 +135,17 @@ botty-shop trust dana --role fit-reviewer
 catalog  botty.json
 trims    street, rally
 
-6a54b1368a5e2991c3035615b1bc5179a11dfe814a7f49b8e1ff3f6a907435c7  sam
-3f1c1a960b60e4804152e91165228018722b7d74b53eb3614b32892214f8b492  dana
+0083e99f1b0c5792539dfd101fd307aee99768aea0443f2ec523fbc499406519  sam
+c30957b4cdb583e8b3dfc18fc301fc166b5c9d2722aaa5826294a530f5bf22c9  dana
 
 SIGNER          PUBLIC KEY        ROLES
-sam             6a54b1368a5e2991  -
-showcase maker  427d7e3b564ff54c  release-manager
+sam             0083e99f1b0c5792  -
+showcase maker  163d72aa619009db  release-manager
 
 SIGNER          PUBLIC KEY        ROLES
-dana            3f1c1a960b60e480  fit-reviewer
-sam             6a54b1368a5e2991  -
-showcase maker  427d7e3b564ff54c  release-manager
+dana            c30957b4cdb583e8  fit-reviewer
+sam             0083e99f1b0c5792  -
+showcase maker  163d72aa619009db  release-manager
 ```
 
 ```sh
@@ -249,8 +249,8 @@ flags rally-v1
 
 rally-v1   candidate d390a5e (trim rally)
 glb        .botty-shop/exports/rally-v1.glb  sha256 54695b3
-receipt    9323ba2
-published  2026-12-05T20:26:54.191Z
+receipt    8c6a0da
+published  2026-12-05T20:53:24.604Z
 change     Stock rally build
 POSITION  PART          SOURCE
 Body      body.rally@1  parts/rally-v1.glb node Body
@@ -287,7 +287,7 @@ botty-shop why rally-v1 car.engine --at-release
 ```
 
 ```text
-car.engine on rally-v1: required, covered, evidence gate open; as released (receipt 9323ba2)
+car.engine on rally-v1: required, covered, evidence gate open; as released (receipt 8c6a0da)
 rally-v1/6  accept by reviewer; 2 of 2 cited observations live
   note: Drive test accepted
   rally-v1/drive-1  live, applicable, no dependents
@@ -305,9 +305,9 @@ botty-shop verify rally-v1
 ```
 
 ```text
-ledger    12 transactions, hash chain intact, 33 records match their logged digests
+ledger    12 transactions, hash chain intact, 35 records match their logged digests
 signed    inspector 3, reviewer 2, showcase maker 5, tester 2, each trusted when it signed
-release   rally-v1 replays from receipt 9323ba2: 2 of 2 decisions match, gate open, 6 review records
+release   rally-v1 replays from receipt 8c6a0da: 2 of 2 decisions match, gate open, 6 review records
 verified  yes
 ```
 
@@ -321,9 +321,9 @@ botty-shop log --since rally-v1
 
 ```text
 TX  TIME                      COMMAND   CHANNEL  SIGNER          RECORDS
-10  2026-12-05T20:26:54.685Z  propose   cli      showcase maker  candidate street, proposal street/1, name street, part body.street@1
-11  2026-12-05T20:26:54.701Z  withdraw  cli      inspector       withdrawal rally-v1/7 of rally-v1/drive-1
-12  2026-12-05T20:26:54.717Z  withdraw  cli      tester          withdrawal rally-v1/8 of rally-v1/drive-2
+10  2026-12-05T20:53:25.065Z  propose   cli      showcase maker  candidate street, proposal street/1, name street, part body.street@1
+11  2026-12-05T20:53:25.073Z  withdraw  cli      inspector       withdrawal rally-v1/7 of rally-v1/drive-1
+12  2026-12-05T20:53:25.080Z  withdraw  cli      tester          withdrawal rally-v1/8 of rally-v1/drive-2
 ```
 
 The refused publications wrote nothing and logged nothing. `why rally-v1 car.engine --as-of rally-v1` answers from the ledger as it stood at transaction 8, the publication.

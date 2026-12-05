@@ -19,6 +19,8 @@ from keys import shop_binary  # noqa: E402
 # that records no author; the inspectors sign their observations.
 MAKER = "showcase maker"
 INSPECTORS = ("engine rehearsal", "fit inspector")
+# Signs the load each game package records; register-load requires it.
+PACKAGER = "track packager"
 
 CARS = ROOT / "evidence/cars"
 INSPECTIONS = ROOT / "evidence/inspections"
@@ -47,6 +49,9 @@ POSITIONAL = {
     "policy": [],
     "init": [],
     "trust": ["names"],
+    "attest": ["edition"],
+    "provenance": ["target"],
+    "verify": ["edition"],
 }
 CORNERS = ("FL", "FR", "RL", "RR")
 
@@ -109,6 +114,7 @@ def rally(project, call, capture):
     call("init")
     call("trust", [MAKER], role=["maker", "release-manager"])
     call("trust", list(INSPECTORS), role=["inspector"])
+    call("trust", [PACKAGER], role=["packager"])
     refused = call("check", "rally", set=["Front=wheel.fl@1"], fail="preflight")
     assert {(v["code"], v["path"]) for v in refused["violations"]} == {("kind-mismatch", "Front")}
     street = call("propose", "street", name="street", intent="Retain the original street trim")
@@ -220,6 +226,12 @@ def rally(project, call, capture):
         receipt = call("publish", label, name)
         assert digest(project / receipt["glb"]) == sha
         receipts[name] = receipt
+        attested = call("attest", name)
+        assert attested["subject"]["digest"]["sha256"] == sha, attested
+    rebuilt = call("verify", "rally-v2", rebuild=True)
+    assert rebuilt["rebuild"]["identical"] and rebuilt["attestation"]["verified"], rebuilt
+    chain = call("provenance", receipts["rally-v2"]["glb"])
+    assert chain["verified"] and chain["release"]["edition"] == "rally-v2", chain["problems"]
     editions = call("where-used", "nose.stock@1")["uses"]
     assert {(e["edition"], e["role"]) for e in editions} == {
         ("street-v1", "Front"),
@@ -234,6 +246,7 @@ def van(project, call):
     prepare("panel-van", project)
     call("trust", [MAKER], role=["maker", "release-manager"])
     call("trust", list(INSPECTORS), role=["inspector"])
+    call("trust", [PACKAGER], role=["packager"])
     assert call("policy", require=["car.clearance"])["required"] == ["car.clearance"]
     trial = call(
         "propose",
@@ -298,6 +311,8 @@ def van(project, call):
     )
     receipt = call("publish", "stock-tires", "panel-van")
     assert digest(project / receipt["glb"]) == fixed["bom"]["file"]["sha256"]
+    call("attest", "panel-van")
+    assert call("provenance", "panel-van")["verified"]
     changed = set(call("compare", "oversize-trial", "stock-tires")["changed"])
     assert changed == {"export", *(f"part:Wheel{c}__Tire" for c in CORNERS)}, changed
     assert trial["candidate"] != fixed["candidate"]
@@ -311,7 +326,7 @@ def run(project, capture=False, record=False, mcp=False):
         raise SystemExit("Choose a new project directory for the walkthrough")
     project.mkdir(exist_ok=True, parents=True)
     os.environ["BOTTY_SHOP_SIGNER"] = MAKER
-    keys.ensure(MAKER, *INSPECTORS)
+    keys.ensure(MAKER, *INSPECTORS, PACKAGER)
     call = shop(project, mcp)
     cases, receipts = rally(project, call, capture)
     van_call = shop(project / "van", mcp)

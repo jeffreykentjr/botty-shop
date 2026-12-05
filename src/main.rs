@@ -1,8 +1,8 @@
 use anyhow::{Context, Result};
 use botty_shop::refusal::{error_object, error_text};
-use botty_shop::signing;
 use botty_shop::view::Pick;
 use botty_shop::{Action, Channel, Shop};
+use botty_shop::{provenance, signing};
 use clap::{Parser, Subcommand};
 use schemars::schema_for;
 use serde_json::{Value, json};
@@ -55,6 +55,14 @@ enum KeyCommand {
         #[arg(required = true)]
         names: Vec<String>,
     },
+    /// Sign a file with the named key and print the DSSE envelope, as a packager signs load.json.
+    Sign {
+        name: String,
+        file: PathBuf,
+        /// The envelope's payload type, such as application/vnd.botty-shop.load+json.
+        #[arg(long = "type")]
+        payload_type: String,
+    },
 }
 
 /// Create or read keys and print each public key.
@@ -63,6 +71,30 @@ fn keys(command: KeyCommand, as_json: bool) -> Result<()> {
     let (names, create) = match command {
         KeyCommand::New { names } => (names, true),
         KeyCommand::Show { names } => (names, false),
+        KeyCommand::Sign {
+            name,
+            file,
+            payload_type,
+        } => {
+            let signed = signing::load(&dir, &name).and_then(|key| {
+                let payload =
+                    std::fs::read(&file).with_context(|| format!("Read {}", file.display()))?;
+                Ok(provenance::seal(&key, &payload_type, &payload))
+            });
+            return match signed {
+                Ok(envelope) => {
+                    println!("{envelope}");
+                    Ok(())
+                }
+                Err(e) => {
+                    if as_json {
+                        println!("{}", serde_json::to_string_pretty(&error_object(&e))?);
+                    }
+                    eprintln!("Error: {}", error_text(&e));
+                    std::process::exit(1);
+                }
+            };
+        }
     };
     let mut rows = Vec::new();
     for name in names {

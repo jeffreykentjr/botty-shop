@@ -84,50 +84,28 @@ impl Session {
     /// Recompute the log's hash chain, check every signature against the
     /// signers in force at its transaction and every record against the
     /// digest its transaction logged. Given an edition, also replay its
-    /// release from its record. Any problem fails the command with the report.
-    pub(super) fn verify(&self, edition: Option<&str>, trust: Option<&str>) -> Result<Value> {
-        let audit = self.db.audit()?;
-        let mut problems: Vec<String> = audit.broken.iter().cloned().collect();
-        for seq in &audit.unsigned {
-            problems.push(format!("Transaction {seq} is unsigned"));
-        }
-        for seq in &audit.forged {
-            problems.push(format!(
-                "Transaction {seq} carries a signature its public key did not make"
-            ));
-        }
-        // A trust root given by name is the public key of the local key of
-        // that name.
-        let trust = match trust {
-            Some(t) if signing::check_public_key(t).is_err() => {
-                Some(signing::load(&signing::keys_dir()?, t)?.public_key())
-            }
-            other => other.map(str::to_owned),
-        };
-        self.db.set_auditing(true);
-        let signers = self.check_signers(trust.as_deref(), &mut problems);
-        self.db.set_auditing(false);
-        let signers = signers?;
-        for (collection, key) in &audit.altered {
-            problems.push(format!(
-                "Record {collection} {key} differs from its logged digest"
-            ));
-        }
-        for (collection, key) in &audit.missing {
-            problems.push(format!("Logged record {collection} {key} is missing"));
-        }
-        if audit.transactions == 0 && !audit.unstamped.is_empty() {
-            problems.push(format!(
-                "The ledger predates its transaction log; the next write logs its {} records as one import",
-                audit.unstamped.len()
-            ));
-        } else {
-            for (collection, key) in &audit.unstamped {
-                problems.push(format!(
-                    "Record {collection} {key} was written outside the transaction log"
-                ));
-            }
-        }
+    /// release from its record, check its attestation and, with `rebuild`,
+    /// recompose its GLB. Any problem fails the command with the report.
+    pub(super) fn verify(
+        &self,
+        edition: Option<&str>,
+        trust: Option<&str>,
+        rebuild: bool,
+        composer: Option<&str>,
+        attestation: Option<&str>,
+    ) -> Result<Value> {
+        ensure!(
+            edition.is_some() || !(rebuild || composer.is_some() || attestation.is_some()),
+            "--rebuild, --composer and --attestation check one edition; name it"
+        );
+        ensure!(
+            rebuild || composer.is_none(),
+            "--composer chooses the composer for --rebuild"
+        );
+        let check = self.ledger_check(trust)?;
+        let audit = &check.audit;
+        let mut problems = check.problems.clone();
+        let signers = check.signed_by.clone();
         let rows = |rows: &[(String, String)]| -> Vec<Value> {
             rows.iter()
                 .map(|(collection, key)| json!({"collection":collection,"key":key}))
@@ -142,6 +120,13 @@ impl Session {
             let replayed = self.replay(name, &mut problems);
             self.db.set_auditing(false);
             report["release"] = replayed?;
+            self.db.set_auditing(true);
+            let attested = self.check_attestation(name, attestation, &mut problems);
+            self.db.set_auditing(false);
+            report["attestation"] = attested?;
+            if rebuild {
+                report["rebuild"] = self.rebuild(name, composer, &mut problems)?;
+            }
         }
         report["verified"] = json!(problems.is_empty());
         report["problems"] = json!(problems);
@@ -157,7 +142,12 @@ impl Session {
     /// author or observer is its signer, and an acceptance needs the
     /// requirement's approver role. Returns how many transactions each
     /// signer signed.
-    fn check_signers(&self, trust: Option<&str>, problems: &mut Vec<String>) -> Result<Value> {
+    pub(super) fn check_signers(
+        &self,
+        trust: Option<&str>,
+        problems: &mut Vec<String>,
+        bad: &mut BTreeSet<i64>,
+    ) -> Result<Value> {
         let log = self.db.transactions(0)?;
         let catalogs: Vec<Option<Value>> = log
             .iter()
@@ -183,66 +173,109 @@ impl Session {
         let mut prior: Option<&Value> = None;
         for (i, t) in log.iter().enumerate() {
             let seq = t.body.seq;
-            let next = catalogs[i].as_ref();
-            // An import is logged before the catalog its transaction records,
-            // so it is admitted under the next catalog.
-            let next_or_later = next.or_else(|| catalogs[i..].iter().flatten().next());
-            let (Some(name), Some(key)) = (&t.body.signer, &t.body.public_key) else {
-                prior = next.or(prior);
-                continue;
-            };
-            *counts.entry(name.clone()).or_default() += 1;
-            let signer = match signing::admit(prior, next_or_later, name, key) {
-                Ok(signer) => signer,
-                Err(e) => {
-                    problems.push(format!("Transaction {seq} ({}): {e}", t.body.action));
-                    prior = next.or(prior);
-                    continue;
-                }
-            };
-            let policy = next.or(prior).map(|c| &c["policy"]);
-            // An import logs records written before the log existed; their
-            // authors did not sign them.
-            let imported = t.body.action == "import";
-            for w in t.body.writes.iter().filter(|_| !imported) {
-                if matches!(w.collection.as_str(), "heads" | "catalogs") {
-                    continue;
-                }
-                let Some(record) = self
-                    .db
-                    .current(&w.collection, &w.key)
-                    .ok()
-                    .flatten()
-                    .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-                else {
-                    continue;
-                };
-                for field in ["author", "observer"] {
-                    if let Some(by) = record[field].as_str()
-                        && by != name
-                    {
-                        problems.push(format!(
-                            "Transaction {seq} ({}): {name} signed a record by {by}",
-                            t.body.action
-                        ));
-                    }
-                }
-                if record["type"] == "ruling"
-                    && record["verdict"] == "accept"
-                    && let Some(scope) = record["scope"].as_str()
-                    && let Some(role) =
-                        policy.and_then(|p| p["requirements"][scope]["approver_role"].as_str())
-                    && !signer.roles.contains(role)
-                {
-                    problems.push(format!(
-                        "Transaction {seq} ({}): {name} accepted {scope} without the {role} role",
-                        t.body.action
-                    ));
-                }
+            let before = problems.len();
+            self.check_transaction(t, &catalogs, i, &mut prior, &mut counts, problems)?;
+            if problems.len() > before {
+                bad.insert(seq);
             }
-            prior = next.or(prior);
         }
         Ok(json!(counts))
+    }
+
+    /// Admit one transaction's signer and check the records it wrote: a
+    /// record's author or observer is its signer, an acceptance needs the
+    /// requirement's approver role, a load carries a packager's signature
+    /// and an attestation a release manager's.
+    fn check_transaction<'a>(
+        &self,
+        t: &ledger::Logged,
+        catalogs: &'a [Option<Value>],
+        i: usize,
+        prior: &mut Option<&'a Value>,
+        counts: &mut Map<u64>,
+        problems: &mut Vec<String>,
+    ) -> Result<()> {
+        let seq = t.body.seq;
+        let next = catalogs[i].as_ref();
+        let before = *prior;
+        *prior = next.or(before);
+        // An import is logged before the catalog its transaction records,
+        // so it is admitted under the next catalog.
+        let next_or_later = next.or_else(|| catalogs[i..].iter().flatten().next());
+        let (Some(name), Some(key)) = (&t.body.signer, &t.body.public_key) else {
+            return Ok(());
+        };
+        *counts.entry(name.clone()).or_default() += 1;
+        let signer = match signing::admit(before, next_or_later, name, key) {
+            Ok(signer) => signer,
+            Err(e) => {
+                problems.push(format!("Transaction {seq} ({}): {e}", t.body.action));
+                return Ok(());
+            }
+        };
+        let in_force = next.or(before);
+        let policy = in_force.map(|c| &c["policy"]);
+        let signers = in_force
+            .map(signing::pinned)
+            .transpose()
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        // An import logs records written before the log existed; their
+        // authors did not sign them.
+        let imported = t.body.action == "import";
+        for w in t.body.writes.iter().filter(|_| !imported) {
+            if matches!(w.collection.as_str(), "heads" | "catalogs") {
+                continue;
+            }
+            let Some(record) = self
+                .db
+                .current(&w.collection, &w.key)
+                .ok()
+                .flatten()
+                .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            else {
+                continue;
+            };
+            let mut problem = |what: String| {
+                problems.push(format!("Transaction {seq} ({}): {what}", t.body.action));
+            };
+            for field in ["author", "observer"] {
+                if let Some(by) = record[field].as_str()
+                    && by != name
+                {
+                    problem(format!("{name} signed a record by {by}"));
+                }
+            }
+            if record["type"] == "ruling"
+                && record["verdict"] == "accept"
+                && let Some(scope) = record["scope"].as_str()
+                && let Some(role) =
+                    policy.and_then(|p| p["requirements"][scope]["approver_role"].as_str())
+                && !signer.roles.contains(role)
+            {
+                problem(format!("{name} accepted {scope} without the {role} role"));
+            }
+            match w.collection.as_str() {
+                "loads" => {
+                    if let Err(e) = provenance::check_load(&record, &signers) {
+                        problem(e.to_string());
+                    }
+                }
+                "attestations" => {
+                    if let Err(e) = provenance::opened(
+                        &record,
+                        provenance::IN_TOTO,
+                        &signers,
+                        signing::RELEASE_MANAGER,
+                    ) {
+                        problem(format!("attestation {}: {e}", w.key));
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(())
     }
 
     /// Replay one release from its record: the BOM and GLB digests, the
@@ -252,7 +285,7 @@ impl Session {
     /// ledger as it stood then: the transaction before publication must have
     /// the recorded hash, and the holds, concessions and effectivity records
     /// in force must be the ones the record shows.
-    fn replay(&self, name: &str, problems: &mut Vec<String>) -> Result<Value> {
+    pub(super) fn replay(&self, name: &str, problems: &mut Vec<String>) -> Result<Value> {
         let bytes = self
             .db
             .get("editions", name)?
@@ -462,7 +495,7 @@ impl Session {
 
 impl Session {
     /// One logged write as its kind, the handle a maker types for it and a
-    /// short phrase. Heads, part interfaces, receipts and fit samples only
+    /// short phrase. Heads, part interfaces, receipts, fit samples and build records only
     /// accompany another record and have no kind.
     fn describe(&self, collection: &str, key: &str) -> Result<(Value, Value, Value)> {
         let named = |kind: &str, handle: String, summary: String| {
@@ -470,7 +503,7 @@ impl Session {
         };
         let short = |id: &str| id.chars().take(7).collect::<String>();
         match collection {
-            "heads" | "part-interfaces" | "releases" | "fit-samples" => {
+            "heads" | "part-interfaces" | "releases" | "fit-samples" | "builds" => {
                 Ok((Value::Null, Value::Null, Value::Null))
             }
             "candidates" => {
@@ -527,6 +560,11 @@ impl Session {
                 )
             }
             "parts" => named("part", key.to_owned(), format!("part {key}")),
+            "attestations" => named(
+                "attestation",
+                key.to_owned(),
+                format!("attestation of {key}"),
+            ),
             "names" => named("name", key.to_owned(), format!("name {key}")),
             "catalogs" => named("catalog", short(key), format!("catalog {}", short(key))),
             "fit-plans" => {

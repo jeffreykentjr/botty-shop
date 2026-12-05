@@ -105,7 +105,7 @@ botty-shop history rally-v2 --as-of rally-v2
 ```
 
 ```text
-rally-v2 released records 1-5 (receipt 226f468)
+rally-v2 released records 1-5 (receipt 6f2e5a6)
 #  RECORD           TYPE         SCOPE        VERDICT  BY                STATE
 1  rally-v2/1       proposal
 2  rally-v2/engine  observation  car.engine            engine rehearsal  live
@@ -128,7 +128,7 @@ note             Both engines loaded the delivery and exercised four wheel bindi
 method           import and wheel motion
 attachment       inspections/rally-v2-engines.json
 parent           rally-v2/1
-id               cdb61ff
+id               30335b9
 ```
 
 ```sh
@@ -235,13 +235,14 @@ botty-shop trust inspector --role inspector
 ```
 
 ```text
-96fd738fa93abcc4e94fa467f60ecadf67f4061cddf6c068034fca3e2f8fdd4b  inspector
+dbeeb0d217f4581334a20b7829a8a7f8cf5bc8559beba8c84d36326cea30e9af  inspector
 
 SIGNER            PUBLIC KEY        ROLES
-engine rehearsal  06cc96dddef1f26e  inspector
-fit inspector     404ddb7b0143f3d3  inspector
-inspector         96fd738fa93abcc4  inspector
-showcase maker    427d7e3b564ff54c  maker, release-manager
+engine rehearsal  3b8e331da0776fc7  inspector
+fit inspector     e09e3a140f54b345  inspector
+inspector         dbeeb0d217f45813  inspector
+showcase maker    163d72aa619009db  maker, release-manager
+track packager    cf9de2f1a303de5c  packager
 ```
 
 A command that records an author or observer (`evidence`, `decide`, `withdraw`, `resolve-request`, `schedule`, `concession` and `first-article`) signs with the key of that name, so the name on a record is the key that signed it. Other writes sign as `--signer NAME` or `BOTTY_SHOP_SIGNER`; an MCP server signs the same way, with the signer set when it starts.
@@ -265,7 +266,7 @@ botty-shop verify --trust "showcase maker"
 ```
 
 ```text
-ledger    27 transactions, hash chain intact, 59 records match their logged digests
-signed    engine rehearsal 3, fit inspector 4, showcase maker 20, each trusted when it signed
+ledger    31 transactions, hash chain intact, 66 records match their logged digests
+signed    engine rehearsal 3, fit inspector 4, showcase maker 24, each trusted when it signed
 verified  yes
 ```

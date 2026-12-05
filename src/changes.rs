@@ -159,7 +159,30 @@ impl Session {
                 self.local(path.to_str().context("Expected a UTF-8 path")?)?,
             )?)
         };
-        let load: Value = serde_json::from_slice(&read("load.json")?)?;
+        let load_bytes = read("load.json")?;
+        let load: Value = serde_json::from_slice(&load_bytes)?;
+        // The packager signs load.json after the game run; a load counts
+        // only with that signature from a signer pinned as a packager.
+        let Ok(signed) = read("load.dsse.json") else {
+            return Err(refusal(
+                "unsigned-load",
+                format!("{directory} has no load.dsse.json; sign load.json as a packager"),
+                json!({"directory": directory}),
+            ));
+        };
+        let envelope: Value = serde_json::from_slice(&signed)?;
+        let (payload, packager) = provenance::opened(
+            &envelope,
+            provenance::LOAD_TYPE,
+            &self.catalog()?.signers,
+            provenance::PACKAGER,
+        )?;
+        refuse_unless!(
+            payload == load_bytes,
+            "invalid-signature",
+            json!({"directory": directory}),
+            "load.json differs from the load its packager signed"
+        );
         let manifest: Value = serde_json::from_slice(&read("manifest.json")?)?;
         let recipe = read("recipe.json")?;
         let plan: Value = serde_json::from_slice(&recipe)?;
@@ -224,6 +247,8 @@ impl Session {
             row["subject"] = json!("staged");
         }
         row["event"] = json!(event);
+        row["packager"] = json!(packager);
+        row["envelope"] = envelope;
         self.save("loads", event, row)
     }
 }

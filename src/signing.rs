@@ -49,6 +49,12 @@ impl Key {
         Ok(hex::encode(self.signing.sign(&bytes).to_bytes()))
     }
 
+    /// Sign arbitrary bytes, such as a DSSE envelope's pre-authentication
+    /// encoding.
+    pub fn sign_bytes(&self, message: &[u8]) -> Vec<u8> {
+        self.signing.sign(message).to_bytes().to_vec()
+    }
+
     /// A fresh key that is never written anywhere, for tests.
     #[cfg(test)]
     pub fn generate(name: &str) -> Self {
@@ -183,6 +189,16 @@ pub fn verify(public_key: &str, hash: &str, signature: &str) -> bool {
         return false;
     };
     key.verify_strict(&message, &Signature::from_bytes(&signature))
+        .is_ok()
+}
+
+/// Whether `signature` is the signature of `public_key` over `message`.
+pub fn verify_bytes(public_key: &str, message: &[u8], signature: &[u8]) -> bool {
+    let (Some(key), Ok(signature)) = (verifying_key(public_key), <[u8; 64]>::try_from(signature))
+    else {
+        return false;
+    };
+    key.verify_strict(message, &Signature::from_bytes(&signature))
         .is_ok()
 }
 
