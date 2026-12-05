@@ -1,6 +1,12 @@
 # Verification
 
-The release gate must never pass a candidate without live evidence for every required inspection. Botty Shop states the gate as a [TLA+](https://lamport.azurewebsites.net/tla/tla.html) **model** and proves the Rust that implements it against that model with **Verus**. The crate `crates/release` holds the withdrawal closure and the release gate, which the service calls for `publish`, `coverage`, `why` and `history`, and one proved transition per model action. Weakened copies of the model and of the crate must fail. **Dive** validates every short schedule through the proved transitions, and the trace of each real ledger, as behaviors of the model. **Kani** checks the id resolution between the ledger and the proved functions, and a **replay** drives each counterexample against the CLI. At runtime, typed preflight rejects a bad selection before anything is composed, and SQLite triggers keep the ledger append-only, as the proofs assume.
+The release gate must never pass a candidate without live evidence for every required inspection. Botty Shop states that rule as a [TLA+](https://lamport.azurewebsites.net/tla/tla.html) model, `models/Release.tla`, and holds the service to it three ways:
+
+- **Verus proves the shipped rules.** The crate `crates/release` holds the withdrawal closure and the release gate, which the service calls for `publish`, `coverage`, `why` and `history`, and one transition per model action. Sail runs the proofs, and a build without the publish guard fails them.
+- **Dive validates every recorded run.** Every six-event schedule through the proved transitions, and every review chain the [demo](demo.md) records in its ledger, is checked as a behavior of the model.
+- **The service refuses the model's counterexample.** With the guard weakened, the model fails on `Propose -> Publish`. A test replays that trace against the CLI, which refuses to publish.
+
+Kani checks the id resolution between the ledger and the proved functions. At runtime, typed preflight rejects a bad selection before anything is composed, and SQLite triggers keep the ledger append-only, as the proofs assume.
 
 One script runs every formal check and refreshes `evidence/`:
 
@@ -201,7 +207,7 @@ dive validate-trace models/Release.tla --config models/Release.cfg --trace engin
 valid: the 8-state trace validates
 ```
 
-The frozen record keeps the acceptance and its live evidence at release, so `Safe` holds although the current review has no live evidence. `verify.py traces` runs `tools/showcase.py` in a fresh directory and validates both required inspections on each of its four candidates, plus the two traces `trace_exports_each_recorded_action` exports, which add a superseded rejection, a reopened decision and a withdrawal that reaches an interpreted observation. All ten are valid. The model has two observations per requirement, so `trace` refuses a requirement with a third, and it has no concessions, so a release made under one does not validate. Traces mark every cited observation applicable, so applicability (camera, lighting, independence and derived captures) is checked by `tests/quality.py`, which requires `decide` to refuse each kind of inapplicable acceptance.
+The frozen record keeps the acceptance and its live evidence at release, so `Safe` holds although the current review has no live evidence. `verify.py traces` runs `tools/showcase.py`, the [demo](demo.md), in a fresh directory and validates both required inspections on each of its four candidates, plus the two traces `trace_exports_each_recorded_action` exports, which add a superseded rejection, a reopened decision and a withdrawal that reaches an interpreted observation. All ten are valid. The model has two observations per requirement, so `trace` refuses a requirement with a third, and it has no concessions, so a release made under one does not validate. Traces mark every cited observation applicable, so applicability (camera, lighting, independence and derived captures) is checked by `tests/quality.py`, which requires `decide` to refuse each kind of inapplicable acceptance.
 
 ## Kani on id resolution
 

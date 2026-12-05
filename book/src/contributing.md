@@ -47,7 +47,7 @@ done
 
 ## Formal checks
 
-[Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on `crates/release` and checks TLA+ with its [Dive](https://github.com/Chelis-Lang/dive) temporal worker. The Dive command line validates traces, and [Kani](https://github.com/model-checking/kani) checks the id resolution. Install them:
+[Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on `crates/release` and checks the TLA+ models with its temporal worker. The [Dive](https://github.com/Chelis-Lang/dive) command line validates traces against `models/Release.tla`, and [Kani](https://github.com/model-checking/kani) checks the id resolution. Install them from crates.io:
 
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --component rust-src
@@ -58,15 +58,16 @@ cargo install kani-verifier --version 0.68.0 --locked && cargo kani setup
 cargo install dive-cli --version 0.2.0 --locked
 ```
 
-`cargo install` places Sail's temporal worker beside `sail` but omits the manifest that authenticates it ([sail#866](https://github.com/Chelis-Lang/sail/issues/866)); release archives include it. Stage it from a Sail checkout at the same release:
+`cargo install` places Sail's temporal worker beside `sail` but omits the manifest that authenticates it ([sail#866](https://github.com/Chelis-Lang/sail/issues/866)). Write it with the staging script from Sail's repository at the same release, then run the checks:
 
 ```sh
-python3 sail/scripts/stage-temporal-worker.py ~/.cargo/bin/sail-runtime-worker ~/.cargo/bin
+git clone --depth 1 --branch v0.4.0 https://github.com/Chelis-Lang/sail /tmp/sail
+python3 /tmp/sail/scripts/stage-temporal-worker.py ~/.cargo/bin/sail-runtime-worker ~/.cargo/bin
 sail runtime capabilities            # "temporal": {"installed": true, …}
 python3 tools/verify.py              # or a subset: verus, tla, explore, traces, kani
 ```
 
-`verify.py` proves `crates/release` with `sail verify` and requires the `weak` build to fail on `Review::publish`, checks both TLA+ models (guarded and weakened), validates every six-event schedule through the proved transitions and the trace of every candidate in a fresh showcase project with `dive validate-trace`, runs the Kani harnesses in `crates/release/src/resolve.rs` and each against its mutant, and rewrites `evidence/`. A full run takes about three minutes, mostly Kani. It fails if a proof fails, the weak build verifies, a guarded model is refuted, a weakened model holds, a trace from the proved build or a ledger is rejected, a weak trace is rejected anywhere but `Publish`, a harness fails or a mutant survives. Sail's Kani backend runs first; when it cannot start, `verify.py` uses stock `cargo kani` and records that in `evidence/kani.json`. Builds and traces stay under `target/`. [Verification](verification.md) explains each check.
+`verify.py` proves `crates/release` with `sail verify` from an empty cache and requires the `weak` build to fail on `Review::publish`. It checks both TLA+ models, guarded and weakened, and validates with `dive validate-trace` every six-event schedule through the proved transitions and the trace of every review the demo records in a fresh project. It replays the weakened model's counterexample against the CLI, runs the Kani harnesses in `crates/release/src/resolve.rs` and each against its mutant, and rewrites `evidence/`. A full run takes about three minutes. It fails if a proof fails, the weak build verifies, a guarded model is refuted, a weakened model holds, a trace from the proved build or a ledger is rejected, a weak trace is rejected anywhere but `Publish`, the CLI publishes the counterexample, a harness fails or a mutant survives. Sail's Kani backend runs first; when it cannot start, `verify.py` uses stock `cargo kani` and records that in `evidence/kani.json`. Builds and traces stay under `target/`. [Verification](verification.md) explains each check.
 
 Run `verify.py` before merging changes to `crates/release`, `models/` or the service code that reads the review chain, and commit the refreshed results.
 
