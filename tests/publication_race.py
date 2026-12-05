@@ -15,8 +15,9 @@ import keys  # noqa: E402 (local tools directory)
 
 keys.isolate()
 BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
-receipt = json.loads((ROOT / "evidence/weakened-race.json").read_text())
-assert receipt["outcome"] == "refuted", receipt["outcome"]
+design = json.loads((ROOT / "evidence/verification/design.json").read_text())
+receipt = design["EditionRace"]["without_guard"]
+assert receipt["verdict"] == "fails", receipt["verdict"]
 assert receipt["trace"]["ending"]["name"] == "Safe"
 trace = receipt["trace"]["states"]
 

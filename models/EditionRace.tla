@@ -1,4 +1,8 @@
 ---- MODULE EditionRace ----
+(* Verification job: check the design. The release rule under a race: two
+   writers publish to one edition name. Safe says the winner's accepted
+   inspection was live and its build window and concession held at commit.
+   Dive checks Safe in every reachable state. *)
 CONSTANT Weak
 Writers == {"first", "second"}
 VARIABLES waiting, live, preview, waiver, winner, supported, authorized

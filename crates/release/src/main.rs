@@ -1,3 +1,6 @@
+//! Verification job: check real runs. `botty-release explore` writes every
+//! short schedule through the proved transitions for Dive to validate.
+//!
 //! Run schedules of review events through the proved transitions and record
 //! every state they pass through as a Dive trace over `models/Release.tla`.
 //!

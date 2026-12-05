@@ -1,3 +1,7 @@
+//! Verification job: prove the code. Verus proves each transition here is
+//! the matching action of `models/Release.tla` and keeps `Safe`; that is the
+//! proof that `publish` never releases what the rule forbids.
+//!
 //! One candidate's review against one requirement, kept as the ledger keeps
 //! it: an append-ordered chain of records. Each transition appends what the
 //! service would append and is proved to be the matching action of

@@ -51,7 +51,7 @@ done
 
 ## Formal checks
 
-[Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on `crates/release` and checks the TLA+ models with its temporal worker. The [Dive](https://github.com/Chelis-Lang/dive) command line validates traces against `models/Release.tla`, and [Kani](https://github.com/model-checking/kani) checks the id resolution. Install them from crates.io:
+[Verification](verification.md) explains the three jobs. [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models and validates runs against them, [Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on `crates/release`, and [Kani](https://github.com/model-checking/kani) runs the separate `kani` step. Install them from crates.io:
 
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --component rust-src
@@ -62,26 +62,25 @@ cargo install kani-verifier --version 0.68.0 --locked && cargo kani setup
 cargo install dive-cli --version 0.2.0 --locked
 ```
 
-`cargo install` places Sail's temporal worker beside `sail` but omits the manifest that authenticates it ([sail#866](https://github.com/Chelis-Lang/sail/issues/866)). Write it with the staging script from Sail's repository at the same release, then run the checks:
+Then run the jobs:
 
 ```sh
-git clone --depth 1 --branch v0.4.0 https://github.com/Chelis-Lang/sail /tmp/sail
-python3 /tmp/sail/scripts/stage-temporal-worker.py ~/.cargo/bin/sail-runtime-worker ~/.cargo/bin
-sail runtime capabilities            # "temporal": {"installed": true, …}
-python3 tools/verify.py              # or a subset: verus, tla, explore, traces, kani
+python3 tools/verify.py              # design, code and runs
+python3 tools/verify.py design       # one job
+python3 tools/verify.py kani         # Kani on ledger id resolution
 ```
 
-`verify.py` proves `crates/release` with `sail verify` from an empty cache and requires the `weak` build to fail on `Review::publish`. It checks both TLA+ models, guarded and weakened, and validates with `dive validate-trace` every six-event schedule through the proved transitions and the trace of every review the demo records in a fresh project. It replays the weakened model's counterexample against the CLI, runs the Kani harnesses in `crates/release/src/resolve.rs` and each against its mutant, and rewrites `evidence/`. A full run takes about three minutes. It fails if a proof fails, the weak build verifies, a guarded model is refuted, a weakened model holds, a trace from the proved build or a ledger is rejected, a weak trace is rejected anywhere but `Publish`, the CLI publishes the counterexample, a harness fails or a mutant survives. Sail's Kani backend runs first; when it cannot start, `verify.py` uses stock `cargo kani` and records that in `evidence/kani.json`. Builds and traces stay under `target/`. [Verification](verification.md) explains each check.
+Each job rewrites its receipt in `evidence/verification/`, and `kani` rewrites `evidence/kani.json`. A full run of the three jobs takes about a minute and a half. It fails if a model's `Safe` is broken, a proof fails, a run is rejected, or the copy of the rule without the publish guard passes any of the three. Builds and traces stay under `target/`.
 
-Run `verify.py` before merging changes to `crates/release`, `models/` or the service code that reads the review chain, and commit the refreshed results.
+Run `verify.py` before merging changes to `crates/release`, `models/` or the service code that reads the review chain, and commit the refreshed receipts.
 
 ## Changing release semantics
 
 Inspection and publication changes start in the model:
 
-1. Update `models/Release.tla` or `models/EditionRace.tla`; `python3 tools/verify.py tla` must show the guarded model holding and the weakened one refuted.
-2. Mirror the change in `crates/release/src/model.rs` and the transitions in `review.rs`, then change the rules in `support.rs` until `python3 tools/verify.py verus explore` passes.
-3. If a model action changes, update its mapping in `src/trace.rs`, `tests/release_guard.rs` or `tests/publication_race.py` so ledger traces still validate and the counterexample still replays.
+1. Update `models/Release.tla` or `models/EditionRace.tla` until `python3 tools/verify.py design` passes.
+2. Mirror the change in `crates/release/src/model.rs` and the transitions in `review.rs`, then change the rules in `support.rs` until `python3 tools/verify.py code runs` passes.
+3. If a model action changes, update its mapping in `src/trace.rs`, `tests/release_guard.rs` or `tests/publication_race.py` so ledger traces still validate and the replay tests still pass.
 4. Exercise the behavior through CLI and MCP.
 
 ## The book

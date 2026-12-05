@@ -311,7 +311,7 @@ release   rally-v1 replays from receipt 8c6a0da: 2 of 2 decisions match, gate op
 verified  yes
 ```
 
-Any difference fails the command with one line per problem and exit status 1; with `--json` and over MCP the report carries `code: "verification-failed"`. Without an edition, `verify` checks only the ledger. Verus [proves `replay`](verification.md#replaying-a-release): a record replays exactly when it stores the gate's result on its frozen review, a record claiming an acceptance that review does not support never replays, and records appended after publication cannot change the answer.
+Any difference fails the command with one line per problem and exit status 1; with `--json` and over MCP the report carries `code: "verification-failed"`. Without an edition, `verify` checks only the ledger. Verus [proves `replay`](verification.md#prove-the-code): a record replays exactly when it stores the gate's result on its frozen review, a record claiming an acceptance that review does not support never replays, and records appended after publication cannot change the answer.
 
 `log --since rally-v1` lists what the ledger recorded after the release, one transaction per write command:
 
@@ -332,4 +332,4 @@ The refused publications wrote nothing and logged nothing. `why rally-v1 car.eng
 
 When two makers publish different inspected candidates under one name, `BEGIN IMMEDIATE` serializes them: the first binds the name, the second gets `edition-immutable`. `python3 tests/publication_race.py` races a CLI writer against an MCP writer and checks that exactly one wins.
 
-Because `publish` evaluates evidence itself, a withdrawal recorded after a maker's `coverage` check still blocks. [Verification](verification.md#the-race-model) models both cases and shows the counterexample from a weakened version.
+Because `publish` evaluates evidence itself, a withdrawal recorded after a maker's `coverage` check still blocks. [Verification](verification.md#check-the-design) models both cases.

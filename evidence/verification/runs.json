@@ -1,0 +1,212 @@
+{
+  "summary": "Dive accepts every recorded run as a behavior of the release model: all 17954 runs of up to 6 events through the proved transitions and all 10 reviews the demo and tests record.",
+  "tool": "dive 0.2.0 (3122643ae78e)",
+  "command": "dive validate-trace models/Release.tla --trace TRACE --claim behavior",
+  "sources": {
+    "crates/release/Cargo.toml": "0424f64a31434b75c5f25d0a54563f0f9b0f3612fe8101bb4047304d36dc8732",
+    "crates/release/src/lib.rs": "0b9ee2824b841567f6ac610a0ce16aacc54c13ee7a01b65d2915fba9823a1238",
+    "crates/release/src/main.rs": "53f29bbe1afa8d3b454f2be3da486579bfb01dabae1220e0d1db35d770055ea6",
+    "crates/release/src/model.rs": "2fb591a802281323f4c1337add727d482bf511c106e20e890d775dd24a24b8f8",
+    "crates/release/src/resolve.rs": "68996a15b5d0f4562622af93dfa4efb824a87771ec5f6f413b22e76d2b8eb6c2",
+    "crates/release/src/review.rs": "5752b0f9ccd70a0e6bcd51ec80b4211550ba017abacf7d681fd2375b50d30476",
+    "crates/release/src/support.rs": "ee83ff3bc097353a17c77cc7cd1abad0e1f79a8e587b1566ff160cf764c2e34f",
+    "crates/release/src/trace.rs": "1f970e83dddc84220f2cfcfe05c8c70f64bf1515b5a282c96762d2dcc46c8667"
+  },
+  "schedules": {
+    "events": 6,
+    "runs": 17954,
+    "valid": 17954,
+    "rejected": 0,
+    "distinct_states": 250,
+    "command": "botty-release explore 6 DIR"
+  },
+  "ledger": {
+    "command": "botty-shop --json trace CANDIDATE REQUIREMENT",
+    "traces": [
+      {
+        "source": "tools/showcase.py",
+        "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+        "trim": "street",
+        "editions": [
+          "street-v1"
+        ],
+        "requirement": "WheelFL.fit",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Decide",
+          "Publish"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tools/showcase.py",
+        "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+        "trim": "street",
+        "editions": [
+          "street-v1"
+        ],
+        "requirement": "car.engine",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Decide",
+          "Publish"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tools/showcase.py",
+        "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+        "trim": "rally",
+        "editions": [
+          "rally-v1"
+        ],
+        "requirement": "WheelFL.fit",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Decide",
+          "Publish"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tools/showcase.py",
+        "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+        "trim": "rally",
+        "editions": [
+          "rally-v1"
+        ],
+        "requirement": "car.engine",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Decide",
+          "Publish"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tools/showcase.py",
+        "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
+        "trim": "rally",
+        "editions": [
+          "rally-v2"
+        ],
+        "requirement": "WheelFL.fit",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Decide",
+          "Publish"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tools/showcase.py",
+        "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
+        "trim": "rally",
+        "editions": [
+          "rally-v2"
+        ],
+        "requirement": "car.engine",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Decide",
+          "Publish"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tools/showcase.py",
+        "candidate": "d161e8706798ad5319591a7af9e9811cf6a6b82392421c61ee5f4c0342242bd3",
+        "trim": "panel-van",
+        "editions": [],
+        "requirement": "car.clearance",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Decide"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tools/showcase.py",
+        "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
+        "trim": "panel-van",
+        "editions": [
+          "panel-van"
+        ],
+        "requirement": "car.clearance",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Decide",
+          "Publish"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tests/release_guard.rs::trace_exports_each_recorded_action",
+        "requirement": "car.engine",
+        "actions": [
+          "Propose",
+          "Inspect",
+          "Inspect",
+          "Decide",
+          "Decide",
+          "Publish",
+          "Reopen",
+          "Withdraw",
+          "Withdraw"
+        ],
+        "result": "valid"
+      },
+      {
+        "source": "tests/release_guard.rs::trace_exports_each_recorded_action",
+        "requirement": "WheelFL.fit",
+        "actions": [
+          "Policy",
+          "Propose",
+          "Publish"
+        ],
+        "result": "valid"
+      }
+    ]
+  },
+  "without_guard": {
+    "runs": 25012,
+    "valid": 17954,
+    "rejected": 7058,
+    "distinct_states": 551,
+    "rejected_at": [
+      "Publish"
+    ],
+    "valid_against_unguarded_model": 25012,
+    "propose_publish": {
+      "schedule": [
+        "propose",
+        "publish"
+      ],
+      "proved_build": "botty-release: `publish` cannot happen after 1 step(s)",
+      "matches_design_counterexample": true,
+      "guarded": {
+        "result": "invalid",
+        "failure": {
+          "check": "next",
+          "detail": "the step into this state does not satisfy the next-state relation line 35, col 9 to line 35, col 79 of module Release",
+          "state": 2
+        }
+      },
+      "unguarded": {
+        "result": "valid"
+      }
+    },
+    "cli_replay": {
+      "test": "tests/release_guard.rs::weakened_model_counterexample_is_refused",
+      "outcome": "passed"
+    }
+  }
+}

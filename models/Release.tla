@@ -1,4 +1,10 @@
 ---- MODULE Release ----
+(* Verification job: check the design. The release rule as a model: one
+   candidate, one inspection that policy can require and two observations.
+   Safe says a published record was never rejected and, when the inspection
+   was required, was accepted on evidence that still stood. Dive checks Safe
+   in every reachable state; crates/release proves the shipped code against
+   these actions, and recorded runs are validated against them. *)
 EXTENDS FiniteSets
 CONSTANT Weak
 Grounds == {"a", "b"}

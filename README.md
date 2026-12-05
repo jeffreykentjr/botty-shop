@@ -41,11 +41,17 @@ Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute de
 
 ## Verification
 
-[Verus](https://github.com/verus-lang/verus) proves the release rules the service ships. `crates/release` holds the withdrawal closure and the release gate that `publish`, `coverage`, `why`, `history` and `verify` call, and one transition per action of the TLA+ model `models/Release.tla`, each proved to be that action and to keep the model's `Safe` invariant. [Sail](https://github.com/Chelis-Lang/sail) runs the proofs, and a build without the publish guard fails them.
+Botty Shop's formal work verifies one release rule: nothing is released unless every requirement in its policy has accepted evidence that still stands. Three jobs check it, one tool each:
 
-[Dive](https://github.com/Chelis-Lang/dive) validates every recorded run against the model: all 17,954 six-event schedules through the proved transitions, and the trace `botty-shop trace` exports from each ledger the demo writes. The model holds over 580 distinct states. With the guard weakened it fails in two steps, `Propose` then `Publish`, and a Rust test replays that counterexample against the CLI, which refuses it. A second model covers two writers racing for one edition.
+1. **Check the design.** [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models in `models/` in every state they can reach.
+2. **Prove the code.** [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail), proves `crates/release`, the release check `publish` calls.
+3. **Check real runs.** Dive validates recorded runs against the TLA+ model: every short schedule through the proved code and every review the demo records.
 
-[Kani](https://github.com/model-checking/kani) checks the id resolution between the ledger and the proved functions. The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis), and SQLite triggers make the ledger append-only. Every write is logged in a hash-chained transaction log and signed with an Ed25519 key that `botty.json` trusts, kept outside the project, so `botty-shop verify` names any record edited behind the triggers, rejects a log rebuilt without a trusted key and replays a release from its record, and review and trace queries answer as of an earlier edition, transaction or time. `python3 tools/verify.py` reruns every formal check and refreshes `evidence/`.
+`python3 tools/verify.py` runs the three jobs and writes one receipt per job to `evidence/verification/`. The [Verification](book/src/verification.md) chapter explains each job and every number in its receipt. [Kani](https://github.com/model-checking/kani) checks the id resolution in `crates/release/src/resolve.rs` as a separate step, `python3 tools/verify.py kani`.
+
+## Record integrity
+
+The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis), and SQLite triggers make the ledger append-only. Every write is logged in a hash-chained transaction log and signed with an Ed25519 key that `botty.json` trusts, kept outside the project, so `botty-shop verify` names any record edited behind the triggers, rejects a log rebuilt without a trusted key and replays a release from its record, and review and trace queries answer as of an earlier edition, transaction or time.
 
 The [roadmap](ROADMAP.md) lists open ideas.
 

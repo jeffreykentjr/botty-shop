@@ -195,7 +195,7 @@ A project is a directory with `botty.json`, the source parts and a hidden `.bott
 
 The first proposal writes `catalogs`, `candidates`, `events`, `heads`, `parts` and `part-interfaces`; `names`, `editions`, `releases`, fit plans, samples and reports, `requests`, `orders` (effectivity records), `nonconformances`, `loads`, `service-events` and the other quality records appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state. The ledger runs in write-ahead-log mode, so queries answer from the last committed state while a write holds the lock. `propose` and `inspect-fit` compose and measure the GLB before taking the lock, so parallel agents wait only for the ledger write; under the lock the command checks that `botty.json` is the file it composed from and refuses with `catalog-changed` if it was edited in between. The review fields that queries look up, such as a record's candidate, parent, scope and edition, are indexed columns read from each record's JSON.
 
-The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Every read checks the record against the digest its transaction logged, which catches edits made after dropping the triggers. [Verification](verification.md#append-only-ledger) tests both guards.
+The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Every read checks the record against the digest its transaction logged, which catches edits made after dropping the triggers. [Append-only ledger](#append-only-ledger) tests both guards.
 
 Review events, review heads and release records are read into Rust types where the ledger hands them over: an observation, ruling, withdrawal or proposal, a head's event id, and a release record with its typed dispositions. A record with a missing, extra or mistyped field fails with `malformed-record`, naming the record and the field. Each type writes back to the exact bytes it was read from, and `verify` checks that for every such record in the ledger; `--json` reports the count as `ledger.typed`.
 
@@ -273,3 +273,53 @@ ledger    31 transactions, hash chain intact, 66 records match their logged dige
 signed    engine rehearsal 3, fit inspector 4, showcase maker 24, each trusted when it signed
 verified  yes
 ```
+
+## Append-only ledger
+
+Records live in one SQLite table, `records(collection, key, value)`, in `.botty-shop/ledger.sqlite`. Six triggers in `src/ledger.rs` make it append-only for any SQL client: three refuse updates, deletes and replaces outside `heads`; three govern each candidate's review head, the one movable pointer, which must start at the candidate's first event, can only advance to a child of the current head and can never be deleted or renamed.
+
+The [transaction log](#the-transaction-log) beside it, `tx` and `writes`, has six more. Logged transactions and writes cannot be updated or deleted, a new transaction must take the next number and name the newest hash as its predecessor, and writes can only join the newest transaction.
+
+Rewriting the [release example](release.md) ledger with Python's `sqlite3`:
+
+```text
+UPDATE records SET value=CAST('0e776498…' AS BLOB) WHERE collection='heads'
+  -> append-only ledger: a review head only moves forward
+DELETE FROM records WHERE collection='events'
+  -> append-only ledger: records cannot be deleted
+UPDATE records SET value=CAST('{}' AS BLOB) WHERE collection='releases'
+  -> append-only ledger: records cannot be updated
+DELETE FROM records WHERE collection='heads'
+  -> append-only ledger: records cannot be deleted
+INSERT OR REPLACE INTO records SELECT * FROM records WHERE collection='events' LIMIT 1
+  -> append-only ledger: records cannot be replaced
+UPDATE tx SET channel='mcp' WHERE seq=8
+  -> append-only ledger: transactions cannot be updated
+DELETE FROM tx WHERE seq=11
+  -> append-only ledger: transactions cannot be deleted
+INSERT INTO tx SELECT 12, prev, 'f' || hash, recorded_unix_ms, action, channel, catalog, signer, public_key, signature FROM tx WHERE seq=11
+  -> append-only ledger: a transaction extends the chain
+DELETE FROM writes WHERE tx=10
+  -> append-only ledger: writes cannot be deleted
+INSERT INTO writes SELECT 3, collection, key, sha256 FROM writes WHERE tx=10
+  -> append-only ledger: writes join the newest transaction
+```
+
+Moving a head back past a withdrawal would hide it from the next `publish`. The triggers still let any SQL client insert a new key, and with them dropped a client can edit anything. The log catches both: every read checks a record against the digest its transaction logged and refuses one that no transaction logged (`unlogged-record`), listings leave such records out, and `verify` checks them all. After dropping the update trigger and blanking the dispositions in `rally-v1`:
+
+```sh
+botty-shop history rally-v1
+botty-shop verify
+```
+
+```text
+Error: Release record digest mismatch: editions rally-v1 differs from its logged digest
+Error: Verification found 1 problem
+  Record editions rally-v1 differs from its logged digest
+```
+
+`verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. The shop recreates any dropped trigger the next time it opens the ledger.
+
+Recomputing digests and hashes after an edit does not get past `verify`, because every transaction carries its signer's signature over its hash and `verify` admits each signer under the signers `botty.json` trusted at that transaction ([Signed transactions](#signed-transactions)). `tests/signed_ledger.rs` tampers with copies of a signed project: a chain rebuilt with correct hashes and re-signed by an untrusted key, an observation edited with and without its digests and hashes rebuilt, and an acceptance written around the shop under a trusted key that lacks the requirement's approver role. `verify` rejects each and verifies the intact copy with `--trust`.
+
+`ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; `tests/workflow.py` repeats the refusals and the digest check on a full project, and `tests/ledger.py` tampers with a showcase ledger: an edited part binding, a deleted name, a forged release and a name inserted outside the log, which `show` refuses, and a rewritten transaction.

@@ -333,12 +333,15 @@ fn set_policy(project: &Path, required: bool) {
 /// weakened model is refused here.
 #[test]
 fn weakened_model_counterexample_is_refused() {
-    let receipt: Value = serde_json::from_slice(
-        &std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("evidence/weakened-model.json"))
-            .unwrap(),
+    let design: Value = serde_json::from_slice(
+        &std::fs::read(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("evidence/verification/design.json"),
+        )
+        .unwrap(),
     )
     .unwrap();
-    assert_eq!(receipt["outcome"], "refuted");
+    let receipt = &design["Release"]["without_guard"];
+    assert_eq!(receipt["verdict"], "fails");
     assert_eq!(receipt["trace"]["ending"]["name"], "Safe");
     let states = receipt["trace"]["states"].as_array().unwrap();
     let project = tempfile::tempdir().unwrap();

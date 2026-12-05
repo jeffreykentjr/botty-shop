@@ -1,0 +1,235 @@
+{
+  "summary": "The release rule (Safe) holds in every reachable state of both TLA+ models: all 580 of Release and all 64 of EditionRace.",
+  "tool": "dive 0.2.0 (3122643ae78e)",
+  "command": "dive check models/MODULE.tla",
+  "models": {
+    "models/Release.tla": "a932f226502e5b42ab568c28b31061370e4a3e329fb9d752d7176b09e732e7c2",
+    "models/Release.cfg": "da7a5da08f49117f42497b5efef2437abae52503a285faafdfbecf655aefa9b8",
+    "models/EditionRace.tla": "1341a92a63dcdaec339459cdeefd00204c3c6e7e5ed48c3b3cc4ef5b4406389b",
+    "models/EditionRace.cfg": "da7a5da08f49117f42497b5efef2437abae52503a285faafdfbecf655aefa9b8"
+  },
+  "Release": {
+    "invariant": "Safe",
+    "verdict": "holds",
+    "reachable_states": 580,
+    "states_left_unexplored": 0,
+    "depth": 11,
+    "statistics": {
+      "depth": 11,
+      "distinct": 580,
+      "generated": 4160,
+      "initial_generated": 1,
+      "left_on_queue": 0,
+      "reported_by_tlc": true
+    },
+    "without_guard": {
+      "verdict": "fails",
+      "steps": [
+        "Propose",
+        "Publish"
+      ],
+      "statistics": {
+        "depth": 3,
+        "distinct": 9,
+        "generated": 11,
+        "initial_generated": 1,
+        "left_on_queue": 6,
+        "reported_by_tlc": true
+      },
+      "trace": {
+        "ending": {
+          "kind": "invariant",
+          "name": "Safe"
+        },
+        "states": [
+          {
+            "action": null,
+            "values": {
+              "cited": {
+                "set": []
+              },
+              "frozen": {
+                "record": {
+                  "claimed": false,
+                  "decision": "empty",
+                  "evidence": false,
+                  "policy": false
+                }
+              },
+              "observed": {
+                "set": []
+              },
+              "proposed": false,
+              "required": true,
+              "ruling": "open",
+              "withdrawn": {
+                "set": []
+              }
+            }
+          },
+          {
+            "action": {
+              "name": "Propose"
+            },
+            "values": {
+              "cited": {
+                "set": []
+              },
+              "frozen": {
+                "record": {
+                  "claimed": false,
+                  "decision": "empty",
+                  "evidence": false,
+                  "policy": false
+                }
+              },
+              "observed": {
+                "set": []
+              },
+              "proposed": true,
+              "required": true,
+              "ruling": "open",
+              "withdrawn": {
+                "set": []
+              }
+            }
+          },
+          {
+            "action": {
+              "name": "Publish"
+            },
+            "values": {
+              "cited": {
+                "set": []
+              },
+              "frozen": {
+                "record": {
+                  "claimed": false,
+                  "decision": "open",
+                  "evidence": false,
+                  "policy": true
+                }
+              },
+              "observed": {
+                "set": []
+              },
+              "proposed": true,
+              "required": true,
+              "ruling": "open",
+              "withdrawn": {
+                "set": []
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "EditionRace": {
+    "invariant": "Safe",
+    "verdict": "holds",
+    "reachable_states": 64,
+    "states_left_unexplored": 0,
+    "depth": 7,
+    "statistics": {
+      "depth": 7,
+      "distinct": 64,
+      "generated": 169,
+      "initial_generated": 1,
+      "left_on_queue": 0,
+      "reported_by_tlc": true
+    },
+    "without_guard": {
+      "verdict": "fails",
+      "steps": [
+        "Claim",
+        "Withdraw",
+        "Commit"
+      ],
+      "statistics": {
+        "depth": 4,
+        "distinct": 26,
+        "generated": 41,
+        "initial_generated": 1,
+        "left_on_queue": 17,
+        "reported_by_tlc": true
+      },
+      "trace": {
+        "ending": {
+          "kind": "invariant",
+          "name": "Safe"
+        },
+        "states": [
+          {
+            "action": null,
+            "values": {
+              "authorized": false,
+              "live": true,
+              "preview": true,
+              "supported": false,
+              "waiting": {
+                "set": []
+              },
+              "waiver": true,
+              "winner": "empty"
+            }
+          },
+          {
+            "action": {
+              "name": "Claim"
+            },
+            "values": {
+              "authorized": false,
+              "live": true,
+              "preview": true,
+              "supported": false,
+              "waiting": {
+                "set": [
+                  "first"
+                ]
+              },
+              "waiver": true,
+              "winner": "empty"
+            }
+          },
+          {
+            "action": {
+              "name": "Withdraw"
+            },
+            "values": {
+              "authorized": false,
+              "live": false,
+              "preview": true,
+              "supported": false,
+              "waiting": {
+                "set": [
+                  "first"
+                ]
+              },
+              "waiver": true,
+              "winner": "empty"
+            }
+          },
+          {
+            "action": {
+              "name": "Commit"
+            },
+            "values": {
+              "authorized": true,
+              "live": false,
+              "preview": true,
+              "supported": false,
+              "waiting": {
+                "set": [
+                  "first"
+                ]
+              },
+              "waiver": true,
+              "winner": "first"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

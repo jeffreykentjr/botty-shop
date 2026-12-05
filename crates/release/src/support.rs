@@ -1,3 +1,7 @@
+//! Verification job: prove the code. This is the release check itself:
+//! [`gate`] is what the service's `publish` runs, and Verus proves that every
+//! exec function here computes the spec function in its `ensures` clause.
+//!
 //! Support and the release gate over an append-ordered review chain.
 //!
 //! Records refer to earlier records by position. A record is withdrawn when

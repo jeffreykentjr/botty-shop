@@ -73,7 +73,7 @@ Error: Preflight found 1 violation
   [stale-pin] pins.parts/rally-v2.glb: Missing or stale source pin: parts/rally-v2.glb; inspect the source and update its revision
 ```
 
-Restore it with `truncate -s -1 parts/rally-v2.glb`. [Verification](verification.md#typed-preflight) lists every preflight code.
+Restore it with `truncate -s -1 parts/rally-v2.glb`. [Preflight codes](#preflight-codes) lists every code.
 
 ## The catalog
 
@@ -144,6 +144,33 @@ sport       ready     1      WheelFL         wheel.fl@1  parts/rally-v1.glb
 ```
 
 `python3 tests/assemblies.py` builds a two-trim example with a raised wheel and an incompatible order.
+
+## Preflight codes
+
+`check` and `propose` validate the catalog and selection before composing a GLB. Each violation is a `PreflightError` in `src/preflight.rs` with a stable code, path and detail, and one run reports them all:
+
+```sh
+botty-shop check rally --set Front=wheel.fl@1 --set WheelRR=missing@1 \
+  --mount WheelFL=0,NaN,0 --finish chrome
+```
+
+```text
+Error: Preflight found 4 violations
+  [unknown-part] WheelRR: Unknown part missing@1
+  [kind-mismatch] Front: Front requires front, received wheel (wheel.fl@1)
+  [non-finite] WheelFL: Expected three finite chassis coordinates
+  [unknown-finish] finishes.chrome: Unknown finish chrome
+```
+
+The CLI prints the violations as lines on stderr and exits 1. With `--json` it also prints the report on stdout as `{"code": "preflight", "violations": [{"code": …, "path": …, "detail": …}]}`, and MCP returns the same report as `structuredContent` with `isError: true`. Tests assert on codes.
+
+| Area | Codes |
+| --- | --- |
+| Catalog | `invalid-catalog`, `unsupported-schema`, `schema-feature`, `no-mounts`, `invalid-identifier`, `empty-rule` |
+| Selection | `malformed-argument`, `unknown-trim`, `unknown-finish`, `unknown-mount`, `unknown-part`, `unknown-request`, `missing-selection`, `undeclared-occurrence`, `kind-mismatch`, `missing-required` |
+| Assemblies and geometry | `invalid-assembly`, `cycle`, `reserved-separator`, `invalid-rotation`, `non-finite` |
+| Sources and revisions | `stale-pin`, `missing-source`, `revision-rebind`, `source-rebind` |
+| Change orders | `preserve-without-baseline`, `preserved-changed`, `request-baseline`, `unknown-alternative` |
 
 ## Bring a model from an art tool
 
@@ -320,5 +347,5 @@ A failure carries the same `code` and details as `--json`. Each refusal has its 
 | `tools/handoff.py` | Exports an edition's source closure and notices for supplier handoff, and restores it elsewhere. `--restricted-sources DIR` supplies studio-only files on restore. |
 | `tools/package_car.py` | Builds a Godot test-track pack, records the load and signs it as `--packager` or `BOTTY_SHOP_PACKAGER`. Requires Godot. |
 | `tools/intoto_verify.py` | Checks a release attestation with the in-toto project's Python libraries. Run with `uv run`. |
-| `tools/verify.py` | Runs the Verus, TLA+, trace and Kani checks. See [Verification](verification.md). |
+| `tools/verify.py` | Runs the three verification jobs, `design`, `code` and `runs`, and the separate `kani` step. See [Verification](verification.md). |
 | `tools/check_english.py` | Checks authored documentation for American spelling. Run with `uv run`. |

@@ -1,3 +1,7 @@
+//! Verification job: prove the code. The design model `models/Release.tla`
+//! restated as Verus specs, so the proofs in [`crate::review`] are stated
+//! against the same actions and the same `Safe` that Dive checks.
+//!
 //! The state and actions of `models/Release.tla`, written as Verus specs.
 //!
 //! [`State`] holds the model's seven variables. Each spec function below is

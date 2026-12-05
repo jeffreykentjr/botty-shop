@@ -1,28 +1,27 @@
-"""Run every formal check and refresh the receipts in evidence/.
+"""Run Botty Shop's formal checks and refresh their receipts.
 
-    python3 tools/verify.py                  # every check
-    python3 tools/verify.py verus explore    # a subset
+Botty Shop verifies one release rule: nothing is released unless every
+requirement in its policy has accepted evidence that still stands. Three
+jobs check it, one tool each, and each job writes one receipt:
 
-verus    proves crates/release with `sail verify`, then requires the build
-         with the `weak` feature, which drops the publish guard, to fail on
-         `Review::publish`'s postcondition that `Safe` holds. Both runs use
-         a private, empty Sail cache, so Z3 solves every check afresh.
-tla      checks both TLA+ models, guarded and weakened, through Sail's Dive
-         temporal runtime.
-explore  runs every schedule of six review events through the proved
-         transitions and validates each trace with `dive validate-trace`.
-         The weak build's traces that publish past the guard must be
-         rejected at their `Publish` step.
-traces   runs tools/showcase.py in a fresh project and validates the trace of
-         every candidate and requirement it recorded, then replays the
-         weakened model's counterexample against the CLI, which refuses it.
-kani     checks the id resolution in crates/release/src/resolve.rs with
-         `cargo kani` and requires each harness to catch its mutant.
+    design  TLA+ models of the release rule, checked by Dive
+            -> evidence/verification/design.json
+    code    the Rust release check `publish` calls, proved by Verus through Sail
+            -> evidence/verification/code.json
+    runs    recorded runs, validated against the TLA+ model by Dive
+            -> evidence/verification/runs.json
 
-Receipts keep verdicts, counts, tool versions and digests, and no
-machine-local paths. Build output and traces stay under target/.
+    python3 tools/verify.py              # all three jobs
+    python3 tools/verify.py design code  # a subset
+    python3 tools/verify.py kani         # Kani on ledger id resolution
+
+Each job also checks a build of the rule without its publish guard and
+requires that build to fail. Receipts open with a one-line summary and keep
+verdicts, counts, tool versions and digests, with no machine-local paths.
+Build output and traces stay under target/.
 """
 
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
@@ -38,14 +37,14 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 CRATE = ROOT / "crates" / "release"
 EVIDENCE = ROOT / "evidence"
+RECEIPTS = "verification"
 WORK = ROOT / "target" / "verify"
 MODEL = "models/Release.tla"
 GUARDED = ROOT / "models" / "Release.cfg"
 DEPTH = 6
-MODELS = [
-    ("Release", "release-model", "weakened-model"),
-    ("EditionRace", "publication-race", "weakened-race"),
-]
+# The design job's models: the release rule, and two writers racing for one
+# edition name.
+MODELS = ["Release", "EditionRace"]
 
 
 def version(*command):
@@ -55,27 +54,118 @@ def version(*command):
 def write(name, receipt):
     text = json.dumps(receipt, indent=2) + "\n"
     assert str(Path.home()) not in text and str(ROOT) not in text, name
-    (EVIDENCE / name).write_text(text)
+    path = EVIDENCE / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    print(f"  receipt {path.relative_to(ROOT)}")
 
 
-def sources():
-    """SHA-256 of every file the release crate compiles from."""
-    files = [CRATE / "Cargo.toml", *sorted((CRATE / "src").glob("*.rs"))]
+def digests(files):
     return {
         str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest()
         for f in files
     }
 
 
-def weak_config():
-    """Release.cfg with `Weak = TRUE`, the model whose `Publish` has no guard."""
+def sources():
+    """SHA-256 of every file the release crate compiles from."""
+    return digests([CRATE / "Cargo.toml", *sorted((CRATE / "src").glob("*.rs"))])
+
+
+def unguarded_config(module):
+    """The model's configuration with `Weak = TRUE`, which drops its guard."""
     WORK.mkdir(parents=True, exist_ok=True)
-    path = WORK / "Weak.cfg"
-    path.write_text(GUARDED.read_text().replace("FALSE", "TRUE"))
+    path = WORK / f"{module}-unguarded.cfg"
+    path.write_text((ROOT / "models" / f"{module}.cfg").read_text().replace("FALSE", "TRUE"))
     return path
 
 
-# Verus
+# Job 1, design: check the TLA+ models with Dive.
+
+
+def dive_value(value):
+    """A `dive check` value in the trace format `dive validate-trace` reads.
+    The models hold only sets, records and scalars."""
+    if isinstance(value, list):
+        return {"set": [dive_value(v) for v in value]}
+    if isinstance(value, dict):
+        return {"record": {k: dive_value(v) for k, v in value.items()}}
+    return value
+
+
+def dive_check(module, config):
+    """`dive check` on one model, as its JSON report."""
+    result = subprocess.run(
+        ["dive", "check", f"models/{module}.tla", "--config", str(config)]
+        + ["--sequential", "--exit-codes", "native", "--output", "json"],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    assert result.stdout.strip(), result.stderr
+    return json.loads(result.stdout)
+
+
+def check_model(module):
+    guarded = dive_check(module, ROOT / "models" / f"{module}.cfg")
+    stats = guarded["statistics"]
+    assert guarded["verdict"] == "success" and stats["left_on_queue"] == 0, guarded
+    loose = dive_check(module, unguarded_config(module))
+    assert loose["verdict"] == "invariant-violation" and loose["property"] == "Safe", loose
+    trace = {
+        "ending": {"kind": "invariant", "name": loose["property"]},
+        "states": [
+            {
+                "action": {"name": s["action"]} if s["action"] else None,
+                "values": {k: dive_value(v) for k, v in s["values"].items()},
+            }
+            for s in loose["counterexample"]["states"]
+        ],
+    }
+    steps = [s["action"]["name"] for s in trace["states"][1:]]
+    print(
+        f"  {module}: Safe holds in all {stats['distinct']} reachable states "
+        f"(depth {stats['depth']})"
+    )
+    return {
+        "invariant": "Safe",
+        "verdict": "holds",
+        "reachable_states": stats["distinct"],
+        "states_left_unexplored": stats["left_on_queue"],
+        "depth": stats["depth"],
+        "statistics": stats,
+        "without_guard": {
+            "verdict": "fails",
+            "steps": steps,
+            "statistics": loose["statistics"],
+            "trace": trace,
+        },
+    }
+
+
+def design():
+    print("design: TLA+ models of the release rule, checked by Dive")
+    models = {m: check_model(m) for m in MODELS}
+    release, race = models["Release"], models["EditionRace"]
+    write(
+        f"{RECEIPTS}/design.json",
+        {
+            "summary": (
+                "The release rule (Safe) holds in every reachable state of both "
+                f"TLA+ models: all {release['reachable_states']} of Release and all "
+                f"{race['reachable_states']} of EditionRace."
+            ),
+            "tool": version("dive", "--version"),
+            "command": "dive check models/MODULE.tla",
+            "models": digests(
+                [ROOT / "models" / f"{m}.{x}" for m in MODELS for x in ("tla", "cfg")]
+            ),
+            **models,
+        },
+    )
+
+
+# Job 2, code: prove the release crate with Verus, run through Sail.
 
 
 def fresh_sail_cache():
@@ -160,15 +250,16 @@ def smt_checks(crate):
     return totals
 
 
-def verus():
+def code():
+    print("code: the Rust release check publish calls, proved by Verus through Sail")
     cache, cleanup = fresh_sail_cache()
     try:
-        verus_with(cache)
+        code_with(cache)
     finally:
         cleanup()
 
 
-def verus_with(cache):
+def code_with(cache):
     doc, report, crate, stderr = sail_verify(cache)
     functions = [
         {k: f[k] for k in ("function", "fn_mode", "verdict", "evidence_tier")}
@@ -178,9 +269,10 @@ def verus_with(cache):
     assert all(f["verdict"] == "verified" for f in functions), functions
     checks = smt_checks(crate)
     assert checks["solved"] > 0 and checks["served"] == 0, checks
+    verus = crate["verus"]
     print(
-        f"Verus crates/release: {crate['verus']['verified']} verified, "
-        f"{crate['verus']['errors']} errors, {checks['solved']} SMT checks solved fresh"
+        f"  crates/release: all {len(functions)} functions verified, "
+        f"{verus['errors']} errors"
     )
     weak_doc, _, weak, weak_stderr = sail_verify(cache, "weak")
     failed = [f["function"] for f in weak["functions"] if f["verdict"] != "verified"]
@@ -188,26 +280,27 @@ def verus_with(cache):
     assert weak_doc["exit_code"] != 0 and not weak["verus"]["success"], weak_stderr
     assert failed == ["botty_release::review::Review::publish"], failed
     assert "out.0.view().safe()" in postconditions, (postconditions, weak_stderr)
-    print(
-        f"Verus crates/release --features weak: {weak['verus']['verified']} verified, "
-        f"{weak['verus']['errors']} error, {failed[0]} fails:"
-    )
-    for clause in postconditions:
-        print(f"  ensures {clause}")
     write(
-        "verus.json",
+        f"{RECEIPTS}/code.json",
         {
-            "runner": "sail verify",
-            "sail": report["sail_version"],
+            "summary": (
+                f"Verus proves crates/release with {verus['errors']} errors: all "
+                f"{len(functions)} functions verified, including support::gate, the "
+                "release check publish calls, and Review::publish, which keeps Safe."
+            ),
+            "tool": f"sail {report['sail_version']}",
+            "command": "cd crates/release && sail verify",
             "crate": "crates/release",
+            "functions_verified": len(functions),
+            "errors": verus["errors"],
             "sources": sources(),
             "solver": {k: report["solver"][k] for k in ("name", "version", "sha256")},
-            "verus": crate["verus"],
+            "verus": verus,
             # Solved in this run: the cache starts empty.
             "smt_checks": checks,
             "functions": functions,
-            "weak": {
-                "features": ["weak"],
+            "without_guard": {
+                "command": "cd crates/release && sail verify --features weak",
                 "verus": weak["verus"],
                 "failed": failed,
                 "postconditions": postconditions,
@@ -216,72 +309,7 @@ def verus_with(cache):
     )
 
 
-# TLA+
-
-
-def model(module, weak):
-    """Check one TLA+ configuration; the weakened one must be refuted."""
-    files = {
-        name: (ROOT / "models" / name).read_text()
-        for name in (module + ".tla", module + ".cfg")
-    }
-    if weak:
-        files[module + ".cfg"] = files[module + ".cfg"].replace("FALSE", "TRUE")
-    job = dict(
-        obligation_id=module,
-        requirement_ids=["release-gate"],
-        wall_time_ms=30000,
-        request=dict(
-            version=1,
-            model=dict(root=module + ".tla", config=module + ".cfg", files=files),
-            operation=dict(kind="check", max_states=5000, max_depth=100),
-        ),
-    )
-    result = subprocess.run(
-        ["sail", "runtime", "execute", "--file", "-"],
-        input=json.dumps(dict(version=1, input=dict(kind="temporal", job=job))),
-        text=True,
-        capture_output=True,
-    )
-    assert result.stdout, result.stderr
-    run = json.loads(result.stdout)["output"]["result"]
-    response = run["response"]
-    native = response["native_report"]
-    assert response["outcome"] == ("refuted" if weak else "holds"), native.get(
-        "message"
-    )
-    assert native["verdict"] == ("invariant-violation" if weak else "success")
-    receipt = {
-        key: run[key] for key in ("request_sha256", "backend_revision", "worker_sha256")
-    }
-    receipt.update(
-        sail=version("sail", "--version"),
-        bounds=job["request"]["operation"],
-        outcome=response["outcome"],
-        completion=response["completion"],
-        verdict=native["verdict"],
-        statistics=native["statistics"],
-        trace=(native.get("counterexample") or {}).get("trace"),
-    )
-    return receipt
-
-
-def tla():
-    for module, good, weakened in MODELS:
-        for weak, stem in ((False, good), (True, weakened)):
-            receipt = model(module, weak)
-            write(stem + ".json", receipt)
-            stats = receipt["statistics"]
-            trace = receipt["trace"]
-            steps = [s["action"]["name"] for s in trace["states"][1:]] if trace else []
-            print(
-                f"TLA+ {module}{' weakened' if weak else ''}: {receipt['outcome']}, "
-                f"{stats['distinct']} distinct states, depth {stats['depth']}"
-                + (f", counterexample {' -> '.join(steps)}" if steps else "")
-            )
-
-
-# Traces
+# Job 3, runs: validate recorded runs against the TLA+ model with Dive.
 
 
 def validate(trace, config=GUARDED):
@@ -320,10 +348,13 @@ def build_release(*features):
     return target / "debug" / "botty-release"
 
 
-def explore():
-    weak_cfg = weak_config()
-    receipt = {"dive": version("dive", "--version"), "sources": sources(), "depth": DEPTH}
-    for name, features in (("guarded", ()), ("weak", ("weak",))):
+def schedules():
+    """Every schedule of up to DEPTH review events through the proved transitions,
+    validated by Dive. The build without the guard must be rejected exactly
+    at its unguarded `Publish` steps."""
+    unguarded = unguarded_config("Release")
+    receipt = {"events": DEPTH}
+    for name, features in (("proved", ()), ("without_guard", ("weak",))):
         binary = build_release(*features)
         directory = WORK / f"explore-{name}"
         shutil.rmtree(directory, ignore_errors=True)
@@ -339,39 +370,36 @@ def explore():
             for s in json.loads(t.read_text())["states"]
         }
         entry = {
-            "traces": len(traces),
+            "runs": len(traces),
             "valid": len(traces) - len(rejected),
             "rejected": len(rejected),
             "distinct_states": len(states),
         }
-        line = (
-            f"Explore {name}: {len(traces)} traces of {DEPTH} events through "
-            f"{len(states)} distinct states, {entry['valid']} valid"
-        )
         if not features:
             assert not rejected, rejected[:3]
+            entry["command"] = f"botty-release explore {DEPTH} DIR"
+            print(
+                f"  schedules: {entry['valid']} of {len(traces)} runs of up to {DEPTH} events "
+                "through the proved transitions valid"
+            )
         else:
-            # Every rejection is a Publish step the weakened model allows.
+            # Every rejection is a Publish step the unguarded model allows.
             actions = {failing_action(t, r) for t, r in rejected}
             assert rejected and actions == {"Publish"}, actions
-            loose = validate_all(traces, weak_cfg)
+            loose = validate_all(traces, unguarded)
             assert all(r["result"] == "valid" for r in loose)
             entry["rejected_at"] = sorted(actions)
-            entry["valid_with_weak_true"] = len(loose)
-            line += (
-                f", {len(rejected)} rejected at Publish; "
-                f"all {len(loose)} valid with Weak = TRUE"
-            )
+            entry["valid_against_unguarded_model"] = len(loose)
         receipt[name] = entry
-        print(line)
         shutil.rmtree(directory)
-    receipt["publication_without_inspection"] = unguarded(weak_cfg)
-    write("explore.json", receipt)
+    receipt["without_guard"]["propose_publish"] = propose_publish(unguarded)
+    return receipt
 
 
-def unguarded(weak_cfg):
-    """`propose publish`: refused by the proved build; the weak build's trace
-    is the weakened TLC counterexample, which Dive rejects at `Publish`."""
+def propose_publish(unguarded):
+    """`propose publish`: refused by the proved build; the build without the
+    guard repeats the design job's counterexample, which Dive rejects at
+    `Publish`."""
     schedule = ["propose", "publish"]
     refused = subprocess.run(
         [build_release(), "run", *schedule], text=True, capture_output=True
@@ -383,25 +411,22 @@ def unguarded(weak_cfg):
         text=True,
         capture_output=True,
     )
-    path = WORK / "publication-without-inspection.json"
+    path = WORK / "propose-publish.json"
     path.write_text(ran.stdout)
     states = [s["values"] for s in json.loads(ran.stdout)["states"]]
-    tlc = json.loads((EVIDENCE / "weakened-model.json").read_text())["trace"]
-    same = states == [s["values"] for s in tlc["states"]]
-    guarded, loose = validate(path), validate(path, weak_cfg)
-    assert same, "the weak build's trace differs from the TLC counterexample"
+    design = json.loads((EVIDENCE / RECEIPTS / "design.json").read_text())
+    counterexample = design["Release"]["without_guard"]["trace"]
+    same = states == [s["values"] for s in counterexample["states"]]
+    guarded, loose = validate(path), validate(path, unguarded)
+    assert same, "the unguarded build's trace differs from the design counterexample"
     assert guarded["result"] == "invalid" and failing_action(path, guarded) == "Publish"
     assert loose["result"] == "valid"
-    print(
-        "Explore propose -> publish: refused by the proved build; the weak build "
-        "repeats the TLC counterexample, rejected at Publish and valid with Weak = TRUE"
-    )
     return {
         "schedule": schedule,
         "proved_build": refused.stderr.strip(),
-        "weak_build_matches_tlc_counterexample": same,
+        "matches_design_counterexample": same,
         "guarded": {"result": guarded["result"], "failure": guarded["failure"]},
-        "weak_true": {"result": loose["result"]},
+        "unguarded": {"result": loose["result"]},
     }
 
 
@@ -456,8 +481,8 @@ def showcase_traces(directory):
 
 
 def test_traces(directory):
-    """Run the release guard tests: the weakened model's counterexample must
-    be refused on replay, and the trace test exports its traces here."""
+    """Run the release guard tests: the CLI must refuse the design job's
+    counterexample on replay, and the trace test exports its traces here."""
     tests = ["weakened_model_counterexample_is_refused", "trace_exports_each_recorded_action"]
     result = subprocess.run(
         ["cargo", "test", "--locked", "--quiet", "--test", "release_guard", "--", *tests],
@@ -469,7 +494,6 @@ def test_traces(directory):
     assert result.returncode == 0 and f"{len(tests)} passed" in result.stdout, (
         result.stdout + result.stderr
     )
-    print(f"Replay {tests[0]}: the CLI refuses Propose -> Publish")
     rows = [
         {
             "source": f"tests/release_guard.rs::{tests[1]}",
@@ -481,7 +505,9 @@ def test_traces(directory):
     return rows, {"test": f"tests/release_guard.rs::{tests[0]}", "outcome": "passed"}
 
 
-def traces():
+def ledger_traces():
+    """The trace `botty-shop trace` exports for every review the demo and the
+    trace test record, each validated by Dive."""
     subprocess.run(["cargo", "build", "--locked", "--quiet"], cwd=ROOT, check=True)
     directory = WORK / "ledger-traces"
     shutil.rmtree(directory, ignore_errors=True)
@@ -493,14 +519,32 @@ def traces():
         row["actions"] = actions(row.pop("path"))
         row["result"] = report["result"]
         assert report["result"] == "valid", (row, report)
-        label = f"{row['trim']} {row['candidate'][:12]}" if "trim" in row else "test"
-        print(
-            f"Trace {label} {row['requirement']}: {report['result']}, "
-            f"{' -> '.join(row['actions'])}"
-        )
+    print(f"  ledger: {len(rows)} of {len(rows)} reviews the demo and tests record valid")
+    return rows, replay
+
+
+def runs():
+    print("runs: recorded runs, validated against the TLA+ model by Dive")
+    explored = schedules()
+    rows, replay = ledger_traces()
+    loose = explored["without_guard"]
+    loose["cli_replay"] = replay
+    proved = explored["proved"]
     write(
-        "traces.json",
-        {"dive": version("dive", "--version"), "traces": rows, "replay": replay},
+        f"{RECEIPTS}/runs.json",
+        {
+            "summary": (
+                f"Dive accepts every recorded run as a behavior of the release model: "
+                f"all {proved['runs']} runs of up to {DEPTH} events through the proved "
+                f"transitions and all {len(rows)} reviews the demo and tests record."
+            ),
+            "tool": version("dive", "--version"),
+            "command": "dive validate-trace models/Release.tla --trace TRACE --claim behavior",
+            "sources": sources(),
+            "schedules": {"events": DEPTH, **proved},
+            "ledger": {"command": "botty-shop --json trace CANDIDATE REQUIREMENT", "traces": rows},
+            "without_guard": loose,
+        },
     )
 
 
@@ -681,8 +725,32 @@ def kani():
     write("kani.json", receipt)
 
 
+JOBS = {"design": design, "code": code, "runs": runs}
+STEPS = {**JOBS, "kani": kani}
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Verify the release rule: nothing is released unless every "
+        "requirement in its policy has accepted evidence that still stands.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="jobs:\n"
+        "  design  TLA+ models of the release rule, checked by Dive\n"
+        "  code    the Rust release check publish calls, proved by Verus through Sail\n"
+        "  runs    recorded runs, validated against the TLA+ model by Dive\n"
+        "  kani    Kani on ledger id resolution (separate from the three jobs)\n\n"
+        "With no job, runs design, code and runs. Receipts go to\n"
+        "evidence/verification/JOB.json; kani writes evidence/kani.json.",
+    )
+    parser.add_argument("jobs", nargs="*", metavar="job", help="design, code, runs or kani")
+    chosen = parser.parse_args().jobs or list(JOBS)
+    unknown = sorted(set(chosen) - set(STEPS))
+    if unknown:
+        parser.error(f"unknown job {', '.join(unknown)}; choose from {', '.join(STEPS)}")
+    for name in STEPS:
+        if name in chosen:
+            STEPS[name]()
+
+
 if __name__ == "__main__":
-    steps = {"verus": verus, "tla": tla, "explore": explore, "traces": traces, "kani": kani}
-    chosen = sys.argv[1:] or list(steps)
-    for name in chosen:
-        steps[name]()
+    main()

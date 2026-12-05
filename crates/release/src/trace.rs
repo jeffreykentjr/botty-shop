@@ -1,3 +1,6 @@
+//! Verification job: check real runs. Writes runs as Dive traces, which
+//! `dive validate-trace` checks against `models/Release.tla`.
+//!
 //! Dive traces over the variables of `models/Release.tla`.
 //!
 //! A trace is a list of model states, each labeled with the action that led
