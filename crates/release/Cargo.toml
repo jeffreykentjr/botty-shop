@@ -1,0 +1,22 @@
+[package]
+name = "botty-release"
+version = "0.1.0"
+edition = "2024"
+description = "Botty Shop's release gate and review transitions, proved with Verus"
+license = "MIT"
+publish = false
+repository = "https://github.com/jeffreykentjr/botty-shop"
+
+[dependencies]
+vstd = "=0.0.0-2026-10-18-0147"
+
+[features]
+# Drops the guard from `Review::publish`. Verus must then fail to prove its
+# postconditions, and the traces this build writes must fail validation.
+weak = []
+
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_only)", "cfg(kani)"] }

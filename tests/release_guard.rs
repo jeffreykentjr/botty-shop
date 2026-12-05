@@ -433,3 +433,97 @@ fn why_reports_live_support_and_what_a_withdrawal_flips() {
     assert_eq!(survivor["if_withdrawn"]["evidence_gate_open"], false);
     assert_eq!(decision["cited"][0]["if_withdrawn"], Value::Null);
 }
+
+/// `trace` exports the ledger as steps of models/Release.tla: a superseding
+/// decision is a second `Decide`, the release a `Publish` that freezes the
+/// accepted live evidence, a withdrawn decision `Reopen`, and a withdrawal
+/// that reaches an interpreted observation one `Withdraw` per ground.
+#[test]
+fn trace_exports_each_recorded_action() {
+    let project = tempfile::tempdir().unwrap();
+    let p = project.path();
+    let candidate = propose(p);
+    set_policy(p, true);
+    let id = |v: Value| v["id"].as_str().unwrap().to_owned();
+    let engine = |args: &[&str]| {
+        let mut all = vec![args[0], candidate.as_str(), "car.engine"];
+        all.extend(&args[1..]);
+        id(ok(p, &all))
+    };
+    let capture = engine(&["evidence", "inspector", "Bench capture"]);
+    let reading = engine(&[
+        "evidence",
+        "inspector",
+        "Idle reading",
+        "--source-observation",
+        &capture,
+    ]);
+    let early = engine(&[
+        "decide",
+        "reviewer",
+        "reject",
+        "Too early",
+        "--support",
+        &capture,
+    ]);
+    let accepted = engine(&[
+        "decide",
+        "reviewer",
+        "accept",
+        "Runs",
+        "--support",
+        &reading,
+        "--supersedes",
+        &early,
+    ]);
+    ok(p, &["publish", &candidate, "street-v1"]);
+    ok(
+        p,
+        &["withdraw", &candidate, &accepted, "reviewer", "Reopened"],
+    );
+    ok(
+        p,
+        &["withdraw", &candidate, &capture, "inspector", "Wrong build"],
+    );
+
+    let trace = ok(p, &["trace", &candidate, "car.engine"]);
+    let states = trace["states"].as_array().unwrap();
+    let actions: Vec<_> = states[1..]
+        .iter()
+        .map(|s| s["action"]["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        actions,
+        [
+            "Propose", "Inspect", "Inspect", "Decide", "Decide", "Publish", "Reopen", "Withdraw",
+            "Withdraw"
+        ]
+    );
+    assert!(allowed(&states[5]["values"]));
+    assert_eq!(
+        states[6]["values"]["frozen"]["record"],
+        json!({"claimed": true, "decision": "accept", "evidence": true, "policy": true})
+    );
+    assert_eq!(
+        set(&states[8]["values"]["withdrawn"]),
+        ["a".to_owned()].into()
+    );
+    assert_eq!(set(&states[9]["values"]["withdrawn"]).len(), 2);
+
+    // A requirement the policy does not gate starts by dropping it.
+    let ungated = ok(p, &["trace", &candidate, "WheelFL.fit"]);
+    let actions: Vec<_> = ungated["states"].as_array().unwrap()[1..]
+        .iter()
+        .map(|s| s["action"]["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(actions, ["Policy", "Propose", "Publish"]);
+
+    // tools/verify.py validates both traces with `dive validate-trace`.
+    if let Some(directory) = std::env::var_os("BOTTY_SHOP_TRACES") {
+        let directory = Path::new(&directory);
+        for (requirement, trace) in [("car.engine", &trace), ("WheelFL.fit", &ungated)] {
+            let path = directory.join(format!("{requirement}.json"));
+            std::fs::write(path, trace.to_string()).unwrap();
+        }
+    }
+}

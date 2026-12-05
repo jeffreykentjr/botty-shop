@@ -8,13 +8,7 @@ impl Session {
         let subject = source["candidate"].as_str().context("Missing candidate")?;
         let (chain, events) = self.events(subject)?;
         let dead = quality::withdrawn(&events, &chain);
-        let graph = quality::support_graph(&events, &chain);
-        let derived: BTreeSet<String> = chain
-            .iter()
-            .zip(policy::derived(&graph, ground))
-            .filter(|(_, hit)| *hit)
-            .map(|(id, _)| id.clone())
-            .collect();
+        let derived = quality::derived(&events, &chain, ground);
         let current = self.history(subject)?;
         let mut editions = Vec::new();
         let mut by_hash = Map::<Vec<(String, bool)>>::new();

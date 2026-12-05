@@ -139,7 +139,7 @@ botty-shop history rally-v2 | jq '.order[1] as $k | .records[$k]'
 }
 ```
 
-A decision cites observations and stands while at least one is [live](release.md#live-evidence). The rule is pure functions in `src/policy.rs`, checked by the [Kani and Verus proofs](verification.md).
+A decision cites observations and stands while at least one is [live](release.md#live-evidence). The rule is a set of functions in `crates/release/src/support.rs`, proved with [Verus](verification.md).
 
 ## Editions and release records
 

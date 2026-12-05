@@ -1,4 +1,6 @@
 use super::*;
+use botty_release::resolve::{self, Entry};
+use botty_release::support::{self, Citation, Record, Requirement as Gated, Status};
 
 #[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
@@ -31,16 +33,15 @@ pub struct ObservationContext {
     pub review_ref: Option<String>,
 }
 
-/// Review records reduced to the support graph the pure rules in `policy` work on.
-pub(super) fn support_graph<'a>(
-    history: &'a Map<Value>,
-    chain: &'a [String],
-) -> Vec<policy::Event<&'a str>> {
+/// Review records with their references still given as ids: the record a
+/// withdrawal names or a ruling supersedes, and the observation a record was
+/// interpreted from.
+pub(super) fn entries<'a>(history: &'a Map<Value>, chain: &'a [String]) -> Vec<Entry<&'a str>> {
     chain
         .iter()
         .map(|id| {
             let e = &history[id];
-            policy::Event {
+            Entry {
                 id: id.as_str(),
                 retracts: e["withdraws"].as_str().or(e["supersedes"].as_str()),
                 source: e["source_observation"].as_str(),
@@ -50,66 +51,165 @@ pub(super) fn support_graph<'a>(
 }
 
 /// IDs of withdrawn or superseded records, including observations interpreted
-/// from a withdrawn source.
+/// from a withdrawn source, as the verified closure computes them.
 pub(super) fn withdrawn(history: &Map<Value>, chain: &[String]) -> BTreeSet<String> {
-    let graph = support_graph(history, chain);
+    let dead = support::withdrawn(&resolve::chain(&entries(history, chain)), None);
     chain
         .iter()
-        .zip(policy::withdrawn(&graph))
+        .zip(dead)
         .filter(|(_, dead)| *dead)
         .map(|(id, _)| id.clone())
         .collect()
 }
 
-/// Current inspection decisions in chain order, with their cited observations.
-pub(super) fn decisions<'a>(
-    history: &'a Map<Value>,
-    chain: &'a [String],
-    cited: &'a [Vec<&'a str>],
-) -> Result<Vec<policy::Decision<'a, &'a str>>> {
+/// IDs of `root` and every observation interpreted from it, in chain order.
+pub(super) fn derived(history: &Map<Value>, chain: &[String], root: &str) -> BTreeSet<String> {
+    let entries = entries(history, chain);
+    let hit = match resolve::position(&entries, &root) {
+        Some(p) => support::derived(&resolve::chain(&entries), p),
+        None => vec![false; chain.len()],
+    };
     chain
         .iter()
-        .filter(|id| history[*id]["type"] == "ruling")
-        .zip(cited)
-        .map(|(id, cited)| {
-            let verdict = match history[id]["verdict"].as_str() {
-                Some("accept") => policy::Verdict::Accept,
-                Some("reject") => policy::Verdict::Reject,
-                _ => anyhow::bail!("Invalid verdict on {id}"),
-            };
-            Ok(policy::Decision {
-                id: id.as_str(),
-                verdict,
-                cited,
-            })
-        })
+        .zip(hit)
+        .filter(|(_, hit)| *hit)
+        .map(|(id, _)| id.clone())
         .collect()
 }
 
-/// Cited observation IDs for each ruling in chain order.
-pub(super) fn citations<'a>(
-    history: &'a Map<Value>,
-    chain: &[String],
-) -> Result<Vec<Vec<&'a str>>> {
-    chain
-        .iter()
-        .filter(|id| history[*id]["type"] == "ruling")
-        .map(|id| {
-            history[id]["support"]
+/// How a status reads in history, coverage and why.
+pub(super) fn status_name(status: Status) -> &'static str {
+    match status {
+        Status::Accept => "accept",
+        Status::Reject => "reject",
+        Status::NeedsReview => "needs-review",
+    }
+}
+
+/// One ruling as recorded: its id, its position in the chain, its verdict and
+/// the observation ids it cites.
+pub(super) struct Ruling<'a> {
+    pub id: &'a str,
+    pub position: usize,
+    pub verdict: support::Verdict,
+    pub cited: Vec<&'a str>,
+}
+
+/// One candidate's review chain resolved for the verified functions in
+/// `botty_release::support`, which take positions where the ledger has ids.
+pub(super) struct ReviewChain<'a> {
+    entries: Vec<Entry<&'a str>>,
+    records: Vec<Record>,
+    /// Every ruling in chain order.
+    pub rulings: Vec<Ruling<'a>>,
+}
+
+impl<'a> ReviewChain<'a> {
+    pub(super) fn new(history: &'a Map<Value>, chain: &'a [String]) -> Result<Self> {
+        let entries = entries(history, chain);
+        let records = resolve::chain(&entries);
+        let mut rulings = Vec::new();
+        for (position, id) in chain.iter().enumerate() {
+            let e = &history[id];
+            if e["type"] != "ruling" {
+                continue;
+            }
+            let verdict = match e["verdict"].as_str() {
+                Some("accept") => support::Verdict::Accept,
+                Some("reject") => support::Verdict::Reject,
+                _ => anyhow::bail!("Invalid verdict on {id}"),
+            };
+            let cited = e["support"]
                 .as_array()
                 .context("Invalid supports")?
                 .iter()
                 .map(|s| s.as_str().context("Invalid support"))
-                .collect()
+                .collect::<Result<_>>()?;
+            rulings.push(Ruling {
+                id: id.as_str(),
+                position,
+                verdict,
+                cited,
+            });
+        }
+        Ok(Self {
+            entries,
+            records,
+            rulings,
         })
-        .collect()
+    }
+
+    /// The records the verified functions read.
+    pub(super) fn records(&self) -> &[Record] {
+        &self.records
+    }
+
+    /// The chain position a citation of `id` resolves to.
+    pub(super) fn citation(&self, id: &str) -> usize {
+        resolve::citation(&self.entries, &id)
+    }
+
+    /// Withdrawn flags in chain order, after a hypothetical withdrawal of
+    /// `root` if one is given.
+    pub(super) fn dead(&self, root: Option<&str>) -> Vec<bool> {
+        let root = root.and_then(|r| resolve::position(&self.entries, &r));
+        support::withdrawn(&self.records, root)
+    }
+
+    /// Whether the record `id` is in the chain and not withdrawn.
+    pub(super) fn live(&self, dead: &[bool], id: &str) -> bool {
+        support::is_live(dead, self.citation(id))
+    }
+
+    /// Records derived from `root`, in chain order.
+    pub(super) fn derived(&self, root: &str) -> Vec<bool> {
+        match resolve::position(&self.entries, &root) {
+            Some(p) => support::derived(&self.records, p),
+            None => vec![false; self.records.len()],
+        }
+    }
+
+    /// The rulings as the gate reads them. `scope(k)` numbers ruling `k`'s
+    /// requirement, `applicable(k, j)` says whether its `j`th citation meets
+    /// that requirement, and `waived(k)` whether a concession waives it.
+    pub(super) fn decisions(
+        &self,
+        scope: impl Fn(usize) -> usize,
+        applicable: impl Fn(usize, usize) -> bool,
+        waived: impl Fn(usize) -> bool,
+    ) -> Vec<support::Decision> {
+        self.rulings
+            .iter()
+            .enumerate()
+            .map(|(k, r)| support::Decision {
+                record: r.position,
+                scope: scope(k),
+                verdict: r.verdict,
+                cited: r
+                    .cited
+                    .iter()
+                    .enumerate()
+                    .map(|(j, c)| Citation {
+                        record: self.citation(c),
+                        applicable: applicable(k, j),
+                    })
+                    .collect(),
+                waived: waived(k),
+            })
+            .collect()
+    }
+
+    /// Status of each ruling: `None` once withdrawn or superseded.
+    pub(super) fn standing(&self, dead: &[bool]) -> Vec<Option<Status>> {
+        support::standing(dead, &self.decisions(|_| 0, |_, _| false, |_| false))
+    }
 }
 
-/// One candidate's release gate as `policy::gate` computed it, with ids and
-/// requirement names in place of indices.
+/// One candidate's release gate as `botty_release::support::gate` computed
+/// it, with ids and requirement names in place of indices.
 pub(super) struct EvidenceGate {
     /// Each decision in chain order; `None` once withdrawn or superseded.
-    pub statuses: Vec<(String, Option<policy::Status>)>,
+    pub statuses: Vec<(String, Option<Status>)>,
     pub blocking: Vec<String>,
     pub missing: Vec<String>,
     /// Every gated requirement and every requirement a decision answers.
@@ -120,7 +220,7 @@ pub(super) struct EvidenceGate {
 }
 
 /// Requirements publication gates on: required inspections and every requirement rule.
-fn gated(policy: &ReleasePolicy) -> Vec<String> {
+pub(super) fn gated(policy: &ReleasePolicy) -> Vec<String> {
     policy
         .required
         .iter()
@@ -238,9 +338,10 @@ impl Session {
         Ok(false)
     }
 
-    /// The release gate for one candidate, computed by `policy::gate` from its
-    /// review chain, optionally after a hypothetical withdrawal of one record.
-    /// `publish`, `coverage` and `why` all read it.
+    /// The release gate for one candidate, computed by the verified
+    /// `botty_release::support::gate` from its review chain, optionally after
+    /// a hypothetical withdrawal of one record. `publish`, `coverage` and
+    /// `why` all read it.
     pub(super) fn evidence_gate(
         &self,
         policy: &ReleasePolicy,
@@ -250,74 +351,83 @@ impl Session {
     ) -> Result<EvidenceGate> {
         let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
         let chain: Vec<String> = serde_json::from_value(h["order"].clone())?;
-        let graph = support_graph(&events, &chain);
-        let cited = citations(&events, &chain)?;
-        let decisions = decisions(&events, &chain, &cited)?;
-        let scopes: Vec<&str> = decisions
+        let review = ReviewChain::new(&events, &chain)?;
+        let rulings = &review.rulings;
+        let scopes: Vec<&str> = rulings
             .iter()
-            .map(|d| events[d.id]["scope"].as_str().unwrap_or(""))
+            .map(|r| events[r.id]["scope"].as_str().unwrap_or(""))
             .collect();
         let mut applicable = Vec::new();
-        for (d, scope) in decisions.iter().zip(&scopes) {
-            let author = events[d.id]["author"].as_str().unwrap_or("");
+        for (r, scope) in rulings.iter().zip(&scopes) {
+            let author = events[r.id]["author"].as_str().unwrap_or("");
             let mut row = Vec::new();
-            for c in d.cited {
+            for c in &r.cited {
                 row.push(self.covered(policy, scope, author, &[c.to_string()], h)?);
             }
             applicable.push(row);
         }
         let required = gated(policy);
-        let dead = match withdraw {
-            Some(root) => policy::withdrawn_if(&graph, root),
-            None => policy::withdrawn(&graph),
-        };
-        let gate = policy::gate(
-            &graph,
-            &dead,
-            &decisions,
-            required.len(),
-            |k, r| scopes[k] == required[r],
-            |k, j| applicable[k][j],
-            |k| waivers.iter().any(|w| w["ruling"] == decisions[k].id),
-            |r| waivers.iter().any(|w| w["scope"] == required[r].as_str()),
-        );
-        let mut covered = BTreeMap::new();
-        for scope in required
-            .iter()
-            .map(String::as_str)
-            .chain(scopes.iter().copied())
-        {
-            let yes = policy::requirement_covered(
-                &graph,
-                &dead,
-                &decisions,
-                &gate.statuses,
-                |k| scopes[k] == scope,
-                |k, j| applicable[k][j],
-            );
-            covered.insert(scope.to_owned(), yes);
+        // Requirements are numbered with the gated ones first, then any other
+        // scope a ruling answers.
+        let mut names: Vec<&str> = required.iter().map(String::as_str).collect();
+        for scope in &scopes {
+            if !names.contains(scope) {
+                names.push(scope);
+            }
         }
+        let number = |scope: &str| {
+            names
+                .iter()
+                .position(|n| *n == scope)
+                .unwrap_or(names.len())
+        };
+        let decisions = review.decisions(
+            |k| number(scopes[k]),
+            |k, j| applicable[k][j],
+            |k| waivers.iter().any(|w| w["ruling"] == rulings[k].id),
+        );
+        let requirements: Vec<Gated> = required
+            .iter()
+            .enumerate()
+            .map(|(scope, name)| Gated {
+                scope,
+                waived: waivers.iter().any(|w| w["scope"] == name.as_str()),
+            })
+            .collect();
+        let dead = review.dead(withdraw);
+        let gate = support::gate(&dead, &decisions, &requirements);
+        let covered = names
+            .iter()
+            .enumerate()
+            .map(|(scope, name)| (name.to_string(), support::covered(&dead, &decisions, scope)))
+            .collect();
         let mut usable = BTreeSet::new();
-        for (k, d) in decisions.iter().enumerate() {
-            for (j, c) in d.cited.iter().enumerate() {
+        for (k, r) in rulings.iter().enumerate() {
+            for (j, c) in r.cited.iter().enumerate() {
                 if applicable[k][j] {
-                    usable.insert((d.id.to_owned(), c.to_string()));
+                    usable.insert((r.id.to_owned(), c.to_string()));
                 }
             }
         }
         Ok(EvidenceGate {
-            open: gate.open(),
-            statuses: decisions
+            open: gate.open,
+            statuses: rulings
                 .iter()
                 .zip(&gate.statuses)
-                .map(|(d, s)| (d.id.to_owned(), *s))
+                .map(|(r, s)| (r.id.to_owned(), *s))
                 .collect(),
-            blocking: gate
-                .blocking
+            blocking: rulings
                 .iter()
-                .map(|k| decisions[*k].id.to_owned())
+                .zip(&gate.blocking)
+                .filter(|(_, blocks)| **blocks)
+                .map(|(r, _)| r.id.to_owned())
                 .collect(),
-            missing: gate.missing.iter().map(|r| required[*r].clone()).collect(),
+            missing: required
+                .iter()
+                .zip(&gate.missing)
+                .filter(|(_, missing)| **missing)
+                .map(|(name, _)| name.clone())
+                .collect(),
             covered,
             applicable: usable,
         })
@@ -393,11 +503,9 @@ impl Session {
         let h = self.history(candidate)?;
         let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
         let chain: Vec<String> = serde_json::from_value(h["order"].clone())?;
-        let graph = support_graph(&events, &chain);
-        let cited = citations(&events, &chain)?;
-        let decisions = decisions(&events, &chain, &cited)?;
+        let review = ReviewChain::new(&events, &chain)?;
         let now = self.evidence_gate(&policy, &h, &[], None)?;
-        let dead = policy::withdrawn(&graph);
+        let dead = review.dead(None);
         let covered = |gate: &EvidenceGate| gate.covered.get(requirement).copied().unwrap_or(false);
         let mut released = Vec::new();
         for name in self.db.keys("editions")? {
@@ -407,17 +515,17 @@ impl Session {
             }
         }
         let mut rows = Vec::new();
-        for (d, (_, status)) in decisions.iter().zip(&now.statuses) {
+        for (d, (_, status)) in review.rulings.iter().zip(&now.statuses) {
             let Some(status) = status else { continue };
             if events[d.id]["scope"] != requirement {
                 continue;
             }
             let mut support = Vec::new();
-            for c in d.cited {
-                let live = policy::live(&graph, &dead, *c);
+            for c in &d.cited {
+                let live = review.live(&dead, c);
                 let dependents: Vec<&str> = chain
                     .iter()
-                    .zip(policy::derived(&graph, *c))
+                    .zip(review.derived(c))
                     .filter(|(id, hit)| *hit && id.as_str() != *c)
                     .map(|(id, _)| id.as_str())
                     .collect();
@@ -430,7 +538,7 @@ impl Session {
                         .zip(&after.statuses)
                         .filter(|(a, b)| a.1 != b.1)
                         .map(|((id, a), (_, b))| json!({"decision":id,"scope":events[id]["scope"],
-                            "from":a.map(|s| s.as_str()),"to":b.map(|s| s.as_str()).unwrap_or("withdrawn")}))
+                            "from":a.map(status_name),"to":b.map(status_name).unwrap_or("withdrawn")}))
                         .collect();
                     let editions: Vec<_> = released
                         .iter()
@@ -449,8 +557,8 @@ impl Session {
                     "applicable":now.applicable.contains(&(d.id.to_owned(), c.to_string())),
                     "source":events[*c]["source_observation"],"dependents":dependents,"if_withdrawn":flips}));
             }
-            rows.push(json!({"decision":d.id,"status":status.as_str(),"author":events[d.id]["author"],
-                "live_support":d.cited.iter().filter(|c| policy::live(&graph, &dead, **c)).collect::<Vec<_>>(),
+            rows.push(json!({"decision":d.id,"status":status_name(*status),"author":events[d.id]["author"],
+                "live_support":d.cited.iter().filter(|c| review.live(&dead, c)).collect::<Vec<_>>(),
                 "cited":support}));
         }
         Ok(json!({"candidate":candidate,"requirement":requirement,
@@ -627,7 +735,7 @@ impl Session {
         for grant in self.related("concessions", "candidate", candidate)? {
             let first = grant["first"].as_u64().context("Missing first build")?;
             let last = grant["last"].as_u64().context("Missing last build")?;
-            if policy::concession_in_effect(
+            if support::concession_in_effect(
                 grant["policy"] == policy_id,
                 grant["pack"] == t["pack"] && grant["platform"] == t["platform"],
                 first,

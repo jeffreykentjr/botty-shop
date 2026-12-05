@@ -224,5 +224,5 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check","ar
 | `tools/inspect_deliveries.py` | Decodes delivered GLBs with the Python standard library and checks their parts and installed transforms. |
 | `tools/handoff.py` | Exports an edition's source closure and notices for supplier handoff, and restores it elsewhere. `--restricted-sources DIR` supplies studio-only files on restore. |
 | `tools/package_car.py` | Builds a Godot test-track pack and records the load. Requires Godot. |
-| `tools/verify.py` | Runs the TLA+, Kani and Verus checks. See [Verification](verification.md). |
+| `tools/verify.py` | Runs the Verus, TLA+, trace and Kani checks. See [Verification](verification.md). |
 | `tools/check_english.py` | Checks authored documentation for American spelling. Run with `uv run`. |

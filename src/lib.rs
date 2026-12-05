@@ -7,10 +7,10 @@ mod changes;
 mod delivery;
 mod fit;
 mod ledger;
-mod policy;
 mod preflight;
 mod quality;
 mod supplier;
+mod trace;
 use ledger::Ledger;
 pub use preflight::{PreflightError, PreflightReport};
 use quality::{ObservationContext, Requirement};
@@ -136,6 +136,12 @@ pub enum Action {
     /// Explain one requirement on a candidate or edition: the live evidence behind
     /// each current decision and what withdrawing each cited observation would flip.
     Why {
+        candidate: String,
+        requirement: String,
+    },
+    /// Export one requirement's review on a candidate or edition as a Dive
+    /// trace over the variables of models/Release.tla.
+    Trace {
         candidate: String,
         requirement: String,
     },
@@ -805,19 +811,14 @@ impl Session {
     fn history(&self, id: &str) -> Result<Value> {
         let bom = self.candidate(id)?;
         let (chain, events) = self.events(id)?;
-        let graph = quality::support_graph(&events, &chain);
-        let dead = policy::withdrawn(&graph);
-        let cited = quality::citations(&events, &chain)?;
-        let decisions = quality::decisions(&events, &chain, &cited)?;
+        let review = quality::ReviewChain::new(&events, &chain)?;
+        let dead = review.dead(None);
         let mut checks = Vec::new();
         let mut blockers = Vec::new();
-        for (d, status) in decisions
-            .iter()
-            .zip(policy::standing(&graph, &dead, &decisions))
-        {
+        for (d, status) in review.rulings.iter().zip(review.standing(&dead)) {
             let Some(status) = status else { continue };
-            checks.push(json!({"id":d.id,"scope":events[d.id]["scope"],"status":status.as_str()}));
-            if status != policy::Status::Accept {
+            checks.push(json!({"id":d.id,"scope":events[d.id]["scope"],"status":quality::status_name(status)}));
+            if status != botty_release::support::Status::Accept {
                 blockers.push(d.id);
             }
         }
@@ -932,6 +933,10 @@ impl Session {
                 candidate,
                 requirement,
             } => self.why(&candidate, &requirement),
+            Trace {
+                candidate,
+                requirement,
+            } => self.trace(&candidate, &requirement),
             Evidence(observation) => self.observe(observation),
             Decide(decision) => self.decide(decision),
             Withdraw {

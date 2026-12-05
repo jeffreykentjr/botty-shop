@@ -7,4 +7,4 @@ Open ideas, each with the case that should pass before it ships.
 - **Offline change orders.** Recompose disjoint edits from two disconnected makers on one baseline, and present conflicting selections for a maker decision.
 - **Image-assisted triage.** Record misses and false alarms against measured clearance once the fleet has labeled compatible, interfering and valid asymmetric views.
 - **Next supplier wheel.** Pin a real wheel with declared seat width, bead diameter and travel envelope, measure it front and rear, and offer the substitute only where it passed.
-- **Formal checks in CI.** Run `tools/verify.py` in CI once Sail and its engines install on the runner.
+- **Formal checks in CI.** Run `tools/verify.py` in CI once Sail, Dive and their engines install on the runner.

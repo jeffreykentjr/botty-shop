@@ -6,61 +6,59 @@
   },
   "backend": "kani",
   "counts": {
-    "bounded_success": 3,
+    "bounded_success": 2,
     "counterexample": 0
   },
   "harnesses": [
     {
-      "harness": "policy::proofs::closure_matches_fixpoint",
+      "harness": "resolve::proofs::resolution_preserves_standing",
       "outcome": "bounded_success",
       "native_status": "Success",
       "evidence_tier": "bounded",
       "check_counts": {
-        "total_properties": 534,
-        "passed": 527,
+        "total_properties": 1043,
+        "passed": 1038,
         "failed": 0,
-        "unreachable": 7
+        "unreachable": 5
       }
     },
     {
-      "harness": "policy::proofs::publishable_matches_model",
+      "harness": "resolve::proofs::resolution_preserves_withdrawal",
       "outcome": "bounded_success",
       "native_status": "Success",
       "evidence_tier": "bounded",
       "check_counts": {
-        "total_properties": 1171,
-        "passed": 1164,
+        "total_properties": 830,
+        "passed": 825,
         "failed": 0,
-        "unreachable": 7
-      }
-    },
-    {
-      "harness": "policy::proofs::withdrawal_is_monotone",
-      "outcome": "bounded_success",
-      "native_status": "Success",
-      "evidence_tier": "bounded",
-      "check_counts": {
-        "total_properties": 2168,
-        "passed": 2154,
-        "failed": 0,
-        "unreachable": 14
+        "unreachable": 5
       }
     }
   ],
+  "sources": {
+    "crates/release/Cargo.toml": "0424f64a31434b75c5f25d0a54563f0f9b0f3612fe8101bb4047304d36dc8732",
+    "crates/release/src/lib.rs": "630800b4b1da0e0ef3fd8db47b9664f120c6854e488c17f5cd5a38dd93252083",
+    "crates/release/src/main.rs": "24209067edf5c86ee8a846ea520a6a7e382c68d77c470f5de940deb299ac5485",
+    "crates/release/src/model.rs": "0857e5fdb0fe3e305be2ccdbfc96c23ee24d75b2b6c1c23e3ba302bb8ca89469",
+    "crates/release/src/resolve.rs": "68996a15b5d0f4562622af93dfa4efb824a87771ec5f6f413b22e76d2b8eb6c2",
+    "crates/release/src/review.rs": "3bf767009df0ce01d7f0c265905f3ec25dd3c1d8d6746608ea6a0708173b0ea0",
+    "crates/release/src/support.rs": "f98f3bd0767578a33b1f59f4c4de5fd51102e9f795e6d98258ffd6fd8a257904",
+    "crates/release/src/trace.rs": "e950453b96e5263ccb6d29a6f5dfd7ce8096b379f0b8b310ed0d202d747700d3"
+  },
   "mutants": [
     {
-      "mutant": "support requires every cited observation live",
-      "harness": "policy::proofs::publishable_matches_model",
+      "mutant": "a withdrawal does not reach observations derived from the withdrawn one",
+      "harness": "resolve::proofs::resolution_preserves_withdrawal",
       "outcome": "counterexample"
     },
     {
-      "mutant": "withdrawal does not reach derived observations",
-      "harness": "policy::proofs::closure_matches_fixpoint",
+      "mutant": "a citation of an id outside the chain resolves to the first record",
+      "harness": "resolve::proofs::resolution_preserves_standing",
       "outcome": "counterexample"
     },
     {
-      "mutant": "requirement coverage ignores withdrawal",
-      "harness": "policy::proofs::withdrawal_is_monotone",
+      "mutant": "a supersession or withdrawal resolves to the record after the one it names",
+      "harness": "resolve::proofs::resolution_preserves_withdrawal",
       "outcome": "counterexample"
     }
   ]

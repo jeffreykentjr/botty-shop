@@ -1,0 +1,157 @@
+{
+  "dive": "dive 0.2.0 (3122643ae78e)",
+  "traces": [
+    {
+      "source": "tools/showcase.py",
+      "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+      "trim": "rally",
+      "editions": [],
+      "requirement": "WheelFL.fit",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+      "trim": "rally",
+      "editions": [],
+      "requirement": "car.engine",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+      "trim": "street",
+      "editions": [
+        "street-v1"
+      ],
+      "requirement": "WheelFL.fit",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide",
+        "Publish"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+      "trim": "street",
+      "editions": [
+        "street-v1"
+      ],
+      "requirement": "car.engine",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide",
+        "Publish"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+      "trim": "rally",
+      "editions": [
+        "rally-v1"
+      ],
+      "requirement": "WheelFL.fit",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide",
+        "Publish"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+      "trim": "rally",
+      "editions": [
+        "rally-v1"
+      ],
+      "requirement": "car.engine",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide",
+        "Publish"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+      "trim": "rally",
+      "editions": [
+        "rally-v2"
+      ],
+      "requirement": "WheelFL.fit",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide",
+        "Publish"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+      "trim": "rally",
+      "editions": [
+        "rally-v2"
+      ],
+      "requirement": "car.engine",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide",
+        "Publish"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tests/release_guard.rs::trace_exports_each_recorded_action",
+      "requirement": "car.engine",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Inspect",
+        "Decide",
+        "Decide",
+        "Publish",
+        "Reopen",
+        "Withdraw",
+        "Withdraw"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tests/release_guard.rs::trace_exports_each_recorded_action",
+      "requirement": "WheelFL.fit",
+      "actions": [
+        "Policy",
+        "Propose",
+        "Publish"
+      ],
+      "result": "valid"
+    }
+  ],
+  "replay": {
+    "test": "tests/release_guard.rs::weakened_model_counterexample_is_refused",
+    "outcome": "passed"
+  }
+}

@@ -22,7 +22,8 @@ jobs:
         with:
           node-version: '22'
       - run: rustup update stable --no-self-update && rustup default stable && rustup component add rustfmt clippy
-      - run: cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+      - run: cargo fmt --check && cargo clippy --locked --workspace --all-targets -- -D warnings && cargo test --locked --workspace
+      - run: cargo test --locked -p botty-release --features weak
       - run: cargo build --locked && python3 tools/club_racer.py && python3 tools/inspect_deliveries.py
       - name: Lifecycle tests
         run: |

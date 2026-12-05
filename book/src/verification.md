@@ -1,6 +1,6 @@
 # Verification
 
-The release gate must never pass a candidate without live evidence for every required inspection. Botty Shop verifies it with [TLA+](https://lamport.azurewebsites.net/tla/tla.html) **models** paired with weakened copies that must fail, a **replay** of each counterexample against the CLI, **Kani** bounded proofs of the Rust policy code and a **Verus** proof for chains of any length. At runtime, typed preflight rejects a bad selection before anything is composed, and SQLite triggers keep the ledger append-only, as the support proofs assume.
+The release gate must never pass a candidate without live evidence for every required inspection. Botty Shop states the gate as a [TLA+](https://lamport.azurewebsites.net/tla/tla.html) **model** and proves the Rust that implements it against that model with **Verus**. The crate `crates/release` holds the withdrawal closure, the release gate and one transition per model action, and the service calls its proved functions for `publish`, `coverage`, `why` and `history`. Weakened copies of the model and of the crate must fail. **Dive** validates every short schedule through the proved transitions, and the trace of each real ledger, as behaviors of the model. **Kani** checks the id resolution between the ledger and the proved functions, and a **replay** drives each counterexample against the CLI. At runtime, typed preflight rejects a bad selection before anything is composed, and SQLite triggers keep the ledger append-only, as the proofs assume.
 
 One script runs every formal check and refreshes `evidence/`:
 
@@ -9,20 +9,37 @@ python3 tools/verify.py
 ```
 
 ```text
+Verus crates/release: 57 verified, 0 errors
+Verus crates/release --features weak: 56 verified, 1 error, botty_release::review::Review::publish fails:
+  ensures out.0.view().safe()
+  ensures out.1 == (self.view().proposed && self.view().frozen.decision == Disposition::Empty && self.view().allowed())
 TLA+ Release: holds, 580 distinct states, depth 11
 TLA+ Release weakened: refuted, 9 distinct states, depth 3, counterexample Propose -> Publish
 TLA+ EditionRace: holds, 64 distinct states, depth 7
 TLA+ EditionRace weakened: refuted, 26 distinct states, depth 4, counterexample Claim -> Withdraw -> Commit
-Kani policy::proofs::closure_matches_fixpoint: bounded_success, 527 checks
-Kani policy::proofs::publishable_matches_model: bounded_success, 1164 checks
-Kani policy::proofs::withdrawal_is_monotone: bounded_success, 2154 checks
-Kani mutant 'support requires every cited observation live': publishable_matches_model finds a counterexample
-Kani mutant 'withdrawal does not reach derived observations': closure_matches_fixpoint finds a counterexample
-Kani mutant 'requirement coverage ignores withdrawal': withdrawal_is_monotone finds a counterexample
-Verus proofs/verus/support.rs: 8 verified, 0 errors
+Explore guarded: 17954 traces of 6 events through 250 distinct states, 17954 valid
+Explore weak: 25012 traces of 6 events through 551 distinct states, 17954 valid, 7058 rejected at Publish; all 25012 valid with Weak = TRUE
+Explore propose -> publish: refused by the proved build; the weak build repeats the TLC counterexample, rejected at Publish and valid with Weak = TRUE
+Replay weakened_model_counterexample_is_refused: the CLI refuses Propose -> Publish
+Trace rally 88fee387f5f8 WheelFL.fit: valid, Propose -> Inspect -> Decide
+Trace rally 88fee387f5f8 car.engine: valid, Propose -> Inspect -> Decide
+Trace street 9e82c51d396a WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
+Trace street 9e82c51d396a car.engine: valid, Propose -> Inspect -> Decide -> Publish
+Trace rally b7f3eae20f73 WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
+Trace rally b7f3eae20f73 car.engine: valid, Propose -> Inspect -> Decide -> Publish
+Trace rally dafcd1325c20 WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
+Trace rally dafcd1325c20 car.engine: valid, Propose -> Inspect -> Decide -> Publish
+Trace test car.engine: valid, Propose -> Inspect -> Inspect -> Decide -> Decide -> Publish -> Reopen -> Withdraw -> Withdraw
+Trace test WheelFL.fit: valid, Policy -> Propose -> Publish
+Sail could not start Kani (SAIL6304); running cargo kani.
+Kani resolve::proofs::resolution_preserves_standing: bounded_success, 1038 checks
+Kani resolve::proofs::resolution_preserves_withdrawal: bounded_success, 825 checks
+Kani mutant 'a withdrawal does not reach observations derived from the withdrawn one': resolution_preserves_withdrawal finds a counterexample
+Kani mutant 'a citation of an id outside the chain resolves to the first record': resolution_preserves_standing finds a counterexample
+Kani mutant 'a supersession or withdrawal resolves to the record after the one it names': resolution_preserves_withdrawal finds a counterexample
 ```
 
-All three tools run through [Sail](https://github.com/Chelis-Lang/sail), a verification driver from the [Chelis](https://github.com/Chelis-Lang) project; TLA+ uses its [Dive](https://github.com/Chelis-Lang/dive) temporal worker. [Building and contributing](contributing.md) covers installation.
+Verus and TLA+ run through [Sail](https://github.com/Chelis-Lang/sail), a verification driver from the [Chelis](https://github.com/Chelis-Lang) project, and TLA+ uses its [Dive](https://github.com/Chelis-Lang/dive) temporal worker. `dive validate-trace` checks the traces, and Kani runs as stock `cargo kani` when Sail cannot start its Kani driver. [Building and contributing](contributing.md) covers installation.
 
 ## The release model
 
@@ -89,11 +106,117 @@ cargo test --locked --test release_guard
 test missing_required_inspection_refutes_publication ... ok
 test weakened_model_counterexample_is_refused ... ok
 test why_reports_live_support_and_what_a_withdrawal_flips ... ok
+test trace_exports_each_recorded_action ... ok
 test preflight_reports_every_violation_with_codes ... ok
 test every_required_inspection_bites ... ok
 ```
 
 `every_required_inspection_bites` checks each required inspection in isolation: with every other inspection covered, a project that never records it and one that withdraws it must both refuse `publish`, naming only that inspection. A fully covered control publishes.
+
+## The proved release crate
+
+`crates/release` is plain Rust inside `verus!` blocks: `cargo build` erases the proofs, and `sail verify` checks them.
+
+| Module | Contents |
+| --- | --- |
+| `support.rs` | `withdrawn`, the withdrawal closure, which follows withdrawals through observations interpreted from a withdrawn one, and `standing`, `covered` and `gate`, the release gate. Each states its exact result in `ensures`. Five theorems hold for chains of any length: appending records never revives a withdrawn one or restores a decision's support, withdrawing an observation never opens a closed gate, and the hypothetical withdrawal `why` uses only adds to the withdrawn set and equals appending a real one. |
+| `model.rs` | `Release.tla` as Verus specs: the seven variables, `Init`, each action, `Allowed` and `Safe`. |
+| `review.rs` | One candidate's review as the ledger keeps it, an append-ordered chain of records, with one transition per model action. `Review::view` maps a review to its model state. |
+
+Each transition starts from a `Safe` state and is proved to happen exactly when its model action is enabled, to be that action and to keep `Safe`. `publish`:
+
+```rust
+pub fn publish(self) -> (out: (Review, bool))
+    requires
+        self.inv(),
+        self.view().safe(),
+    ensures
+        out.0.inv(),
+        out.0.view().safe(),
+        out.1 == (self.view().proposed && self.view().frozen.decision == Disposition::Empty
+            && self.view().allowed()),
+        out.1 ==> model::publish(self.view(), out.0.view()),
+        !out.1 ==> out.0 == self,
+```
+
+Its guard is `support::gate`, the function the service's `publish` calls, and `lemma_gate_is_allowed` proves the gate open exactly when `Allowed` holds. The `weak` feature drops the guard, as `Weak = TRUE` drops it from the model, and Verus rejects the two postconditions that depend on it:
+
+```sh
+cd crates/release && sail verify --features weak
+```
+
+```text
+error: postcondition not satisfied
+   --> crates/release/src/review.rs:550:13
+    |
+550 |             out.0.view().safe(),
+    |             ^^^^^^^^^^^^^^^^^^^ failed this postcondition
+...
+591 |         (next, true)
+    |         ------------ at the end of the function body
+
+error: postcondition not satisfied
+   --> crates/release/src/review.rs:551:13
+    |
+551 | /             out.1 == (self.view().proposed && self.view().frozen.decision == Disposition::Empty
+552 | |                 && self.view().allowed()),
+    | |_________________________________________^ failed this postcondition
+```
+
+## Traces through the model
+
+`botty-release`, the crate's binary, runs review events through the proved transitions and prints the run as a Dive trace over the variables of `Release.tla`. There are 16 events: `propose`, `inspect:a` and `inspect:b`, `decide` with either verdict citing any set of grounds (`decide:accept:ab`), `withdraw:a` and `withdraw:b`, `reopen`, `policy` and `publish`. An event its transition refuses stops the run:
+
+```sh
+cargo run -q -p botty-release -- run propose publish
+```
+
+```text
+botty-release: `publish` cannot happen after 1 step(s)
+```
+
+`botty-release explore 6 DIR` writes a trace for every schedule of six events. `verify.py explore` checks each with `dive validate-trace models/Release.tla --config models/Release.cfg --claim behavior`, which requires the first state to satisfy `Init`, every step to satisfy `Next` and every step's label to name an action that holds on it:
+
+| Build | Traces | Distinct states | Valid | Rejected |
+| --- | --- | --- | --- | --- |
+| guarded | 17,954 | 250 | 17,954 | 0 |
+| `weak` | 25,012 | 551 | 17,954 | 7,058, each at its `Publish` step |
+
+All 25,012 traces from the weak build are valid against the weakened model, and its `propose publish` run repeats the TLC counterexample state for state. Dive reads `Release.tla` itself, so these runs also check `model.rs`, the transcription Verus proves against.
+
+### Ledger traces
+
+`botty-shop trace` exports one requirement's review on a candidate or edition the same way. Each ledger record that changes the model state becomes one step: the proposal is `Propose`, an observation of the requirement `Inspect`, a ruling on it `Decide`, a withdrawn observation `Withdraw` and a withdrawn ruling `Reopen`. The first edition adds `Publish` after the last record it froze, with what its release record froze. A requirement the policy does not gate starts with `Policy`, and a withdrawal that also reaches an interpreted observation takes one `Withdraw` per observation. The proved `Review::state` computes every state.
+
+From the checkout, with the [release example](release.md#withdrawal-after-release) in `garage` after both engine observations are withdrawn:
+
+```sh
+botty-shop --project garage trace rally-v1 car.engine > engine.json
+jq -c '[.states[1:][].action.name]' engine.json
+dive validate-trace models/Release.tla --config models/Release.cfg --trace engine.json --claim behavior
+```
+
+```text
+["Propose","Inspect","Inspect","Decide","Publish","Withdraw","Withdraw"]
+valid: the 8-state trace validates
+```
+
+The frozen record keeps the acceptance and its live evidence at release, so `Safe` holds although the current review has no live evidence. `verify.py traces` runs `tools/showcase.py` in a fresh directory and validates both required inspections on each of its four candidates, plus the two traces `trace_exports_each_recorded_action` exports, which add a superseded rejection, a reopened decision and a withdrawal that reaches an interpreted observation. All ten are valid. The model has two observations per requirement, so `trace` refuses a requirement with a third, and it has no concessions, so a release made under one does not validate.
+
+## Kani on id resolution
+
+The ledger names records by digest, and the proved functions take chain positions. `crates/release/src/resolve.rs` maps one to the other outside Verus, and Kani checks it over every chain of up to five records whose references name any record in the chain, a later one included, or none:
+
+- **`resolution_preserves_withdrawal`**: resolving ids and running the proved closure withdraws exactly what the same rule stated over ids withdraws, with or without a hypothetical withdrawal, and a cited id is live exactly when it names a live record.
+- **`resolution_preserves_standing`**: a decision citing up to two ids gets the status the rule over ids gives it.
+
+`verify.py kani` then applies one plausible bug at a time to a copy of `resolve.rs` and requires the named harness to catch it:
+
+| Mutant | Harness that catches it |
+| --- | --- |
+| A withdrawal does not reach observations derived from the withdrawn one | `resolution_preserves_withdrawal` |
+| A citation of an id outside the chain resolves to the first record | `resolution_preserves_standing` |
+| A supersession or withdrawal resolves to the record after the one it names | `resolution_preserves_withdrawal` |
 
 ## The race model
 
@@ -118,51 +241,6 @@ python3 tests/publication_race.py
 ```text
 The weakened race counterexample is refused on replay. CLI and MCP publication races preserve one winner.
 ```
-
-## Kani on the production functions
-
-The support and release rules are plain functions in `src/policy.rs` (`withdrawn`, which follows withdrawals through derived observations, `supported`, `standing`, `requirement_covered`, `gate`) behind `publish`, `coverage`, `why` and `history`. The proof crate in `proofs/` compiles that file with `#[path = "../../src/policy.rs"]`, so Kani checks the shipped code.
-
-The harnesses cover every append-ordered review chain of up to five records, with three decisions citing two, one and zero observations.
-
-- **`closure_matches_fixpoint`**: the one-pass withdrawal closure, and the hypothetical closure `why` uses, equal a naive least fixpoint.
-- **`withdrawal_is_monotone`**: a withdrawal never revives a record, restores support, creates an acceptance or opens a closed gate, and a hypothetical withdrawal equals a real one. An open gate means every standing decision is accepted or waived and every required, unwaived inspection has an acceptance citing live, applicable evidence.
-- **`publishable_matches_model`**: `policy::gate` agrees with `Allowed`, transcribed from the TLA+, on every reachable model state mapped onto a five-record chain:
-
-```rust
-fn allowed(ruling: u8, cited: u8, withdrawn: u8, required: bool) -> bool {
-    let live = cited & !withdrawn != 0;
-    ruling != 2 && (cited == 0 || live) && (!required || (ruling == 1 && live))
-}
-```
-
-That harness covers the model's abstraction: one requirement, every citation applicable, no concessions or holds. `withdrawal_is_monotone` covers applicability and concession waivers, and `tests/quality.py` and `tests/workflow.py` test the applicability rules (roles, camera, lighting, fit plan, source chain) end to end.
-
-`verify.py kani` then applies one plausible bug at a time to a copy of `policy.rs` and requires the named harness to catch it:
-
-| Mutant | Harness that catches it |
-| --- | --- |
-| Support requires every cited observation live, instead of any one | `publishable_matches_model` |
-| Withdrawal does not reach derived observations | `closure_matches_fixpoint` |
-| Requirement coverage ignores withdrawal | `withdrawal_is_monotone` |
-
-## Verus for chains of any length
-
-`proofs/verus/support.rs` restates the support rules in Verus, with the withdrawn set as a fixpoint, and proves two theorems for chains of any length:
-
-```rust
-/// Whatever is appended later (a withdrawal, a new observation, a superseding
-/// decision), a decision whose cited records all existed already is supported
-/// afterwards only if it was supported before.
-pub proof fn withdrawal_never_restores_support(s: Seq<Event>, t: Seq<Event>, cited: ISet<nat>)
-    requires
-        forall|c: nat| cited.contains(c) ==> present(s, c),
-        supported(s + t, cited),
-    ensures
-        supported(s, cited),
-```
-
-The second, `frozen_release_unaffected_by_appends`, proves that evidence live now is a subset of the evidence recorded at release. Kani ties the Rust closure to the fixpoint for chains of up to five records; Verus proves the fixpoint's properties at every length. `python3 tools/verify.py verus` prints `8 verified, 0 errors`.
 
 ## Typed preflight
 
@@ -238,11 +316,13 @@ Each formal run writes JSON to `evidence/` with the verdict, counts, runner and 
 
 | File | Contents |
 | --- | --- |
+| `verus.json` | the 57 verified items in `crates/release`, each function's verdict, the solver, source digests, and the weak build's failure on `Review::publish` |
 | `release-model.json` | `Release.tla` guarded: holds, 580 distinct states |
 | `weakened-model.json` | `Release.tla` weakened: refuted, with the `Propose -> Publish` trace |
 | `publication-race.json` | `EditionRace.tla` guarded: holds, 64 distinct states |
 | `weakened-race.json` | `EditionRace.tla` weakened: refuted, with the `Claim -> Withdraw -> Commit` trace |
-| `kani.json` | the three harnesses, runner, Kani and CBMC versions, property counts, and the mutant each harness caught |
-| `verus.json` | eight verified functions, solver version and the SHA-256 of `proofs/verus/support.rs` |
+| `explore.json` | trace counts and Dive verdicts for both builds, and the `propose publish` run compared with the TLC counterexample |
+| `traces.json` | each ledger trace's candidate, requirement, actions and verdict, and the replay test's outcome |
+| `kani.json` | the two harnesses, runner, Kani and CBMC versions, property counts, and the mutant each harness caught |
 
 The replay tests read their traces from these files.

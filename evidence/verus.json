@@ -1,67 +1,326 @@
 {
   "runner": "sail verify",
   "sail": "0.4.0",
-  "source": "proofs/verus/support.rs",
-  "source_sha256": "ba72f98f1acc37b28734c41b9462452773dd6148146812bdc645f89036fc673e",
+  "crate": "crates/release",
+  "sources": {
+    "crates/release/Cargo.toml": "0424f64a31434b75c5f25d0a54563f0f9b0f3612fe8101bb4047304d36dc8732",
+    "crates/release/src/lib.rs": "630800b4b1da0e0ef3fd8db47b9664f120c6854e488c17f5cd5a38dd93252083",
+    "crates/release/src/main.rs": "24209067edf5c86ee8a846ea520a6a7e382c68d77c470f5de940deb299ac5485",
+    "crates/release/src/model.rs": "0857e5fdb0fe3e305be2ccdbfc96c23ee24d75b2b6c1c23e3ba302bb8ca89469",
+    "crates/release/src/resolve.rs": "68996a15b5d0f4562622af93dfa4efb824a87771ec5f6f413b22e76d2b8eb6c2",
+    "crates/release/src/review.rs": "3bf767009df0ce01d7f0c265905f3ec25dd3c1d8d6746608ea6a0708173b0ea0",
+    "crates/release/src/support.rs": "f98f3bd0767578a33b1f59f4c4de5fd51102e9f795e6d98258ffd6fd8a257904",
+    "crates/release/src/trace.rs": "e950453b96e5263ccb6d29a6f5dfd7ce8096b379f0b8b310ed0d202d747700d3"
+  },
   "solver": {
     "name": "z3",
     "version": "4.16.0",
     "sha256": "e583c4186a45e72411fa2cb2048401eed03f0f8e5f24694676a8f6271a50b765"
   },
   "verus": {
-    "verified": 8,
+    "verified": 57,
     "errors": 0,
     "success": true,
     "encountered_vir_error": false
   },
+  "smt_checks": {
+    "solved": 0,
+    "served": 57
+  },
   "functions": [
     {
-      "function": "support::dead_at",
-      "fn_mode": "spec",
-      "verdict": "verified",
-      "evidence_tier": "smt_verified"
-    },
-    {
-      "function": "support::frozen_release_unaffected_by_appends",
-      "fn_mode": "proof",
-      "verdict": "verified",
-      "evidence_tier": "smt_verified"
-    },
-    {
-      "function": "support::lemma_append_keeps_dead",
-      "fn_mode": "proof",
-      "verdict": "verified",
-      "evidence_tier": "smt_verified"
-    },
-    {
-      "function": "support::lemma_extend_round",
-      "fn_mode": "proof",
-      "verdict": "verified",
-      "evidence_tier": "smt_verified"
-    },
-    {
-      "function": "support::lemma_present_extends",
-      "fn_mode": "proof",
-      "verdict": "verified",
-      "evidence_tier": "smt_verified"
-    },
-    {
-      "function": "support::lemma_rounds_grow",
-      "fn_mode": "proof",
-      "verdict": "verified",
-      "evidence_tier": "smt_verified"
-    },
-    {
-      "function": "support::main",
+      "function": "botty_release::model::Disposition::clone",
       "fn_mode": "exec",
       "verdict": "verified",
       "evidence_tier": "smt_verified"
     },
     {
-      "function": "support::withdrawal_never_restores_support",
+      "function": "botty_release::model::Frozen::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::model::Ground::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::model::Grounds::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::model::Ruling::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::model::State::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::decide",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::inspect",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::lemma_after_append",
       "fn_mode": "proof",
       "verdict": "verified",
       "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::lemma_gate_is_allowed",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::new",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::policy",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::propose",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::publish",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::reopen",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::state",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::Review::withdraw",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::cites_exec",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::lemma_dead_is_retracted",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::review::lemma_push",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::Citation::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::Decision::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::Record::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::Requirement::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::Status::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::Verdict::clone",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::append_never_revives",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::blocks_exec",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::concession_in_effect",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::covered",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::covers_exec",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::dead",
+      "fn_mode": "spec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::derived",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::derives",
+      "fn_mode": "spec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::evidences",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::gate",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::hypothetical_withdrawal_is_appended",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::is_live",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::standing",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::status_of",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::supports",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::withdrawal_never_opens_gate",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::withdrawal_never_restores_support",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::withdrawal_only_adds",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::withdrawn",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
     }
-  ]
+  ],
+  "weak": {
+    "features": [
+      "weak"
+    ],
+    "verus": {
+      "verified": 56,
+      "errors": 1,
+      "success": false,
+      "encountered_vir_error": false
+    },
+    "failed": [
+      "botty_release::review::Review::publish"
+    ],
+    "postconditions": [
+      "out.0.view().safe()",
+      "out.1 == (self.view().proposed && self.view().frozen.decision == Disposition::Empty && self.view().allowed())"
+    ]
+  }
 }

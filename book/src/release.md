@@ -89,7 +89,7 @@ botty-shop publish $c rally-v1
 4. **Coverage.** Every required inspection needs an accept citing a live observation that meets the requirement. Gaps are the `Required inspections` in the error.
 5. **Bytes.** The stored GLB must match its digest, and any file at the export path must be identical.
 
-Checks 3 and 4 are one Rust function, `policy::gate`, shared by `publish`, `coverage` and `why` and checked by the Kani harnesses in [Verification](verification.md).
+Checks 3 and 4 are one Rust function, `support::gate` in `crates/release`, shared by `publish`, `coverage` and `why` and proved with Verus in [Verification](verification.md).
 
 ### Live evidence
 
