@@ -8,6 +8,7 @@ import shutil
 import tempfile
 
 from fleet import release
+import keys
 
 KIT = Path(__file__).resolve().parents[1] / "kits/coachworks"
 LIBRARY = json.loads((KIT / "library.json").read_text())
@@ -239,6 +240,7 @@ def main():
         return
     out = KIT / "editions"
     out.mkdir(exist_ok=True)
+    keys.isolate()
     with tempfile.TemporaryDirectory() as tmp:
         for name in LIBRARY["designs"]:
             project = Path(tmp) / name

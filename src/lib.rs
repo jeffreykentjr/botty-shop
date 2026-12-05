@@ -15,6 +15,7 @@ mod preflight;
 mod quality;
 pub mod refusal;
 mod replay;
+pub mod signing;
 mod supplier;
 mod trace;
 pub mod view;
@@ -100,6 +101,9 @@ pub struct Catalog {
     /// How each wheel position moves in the game, for the catalog fit map.
     #[serde(default)]
     motion: Map<fitmap::Motion>,
+    /// Who may sign this project's transactions: each signer's public key and roles.
+    #[serde(default)]
+    signers: signing::Signers,
 }
 
 /// Inspection requirements and authorities that gate publication.
@@ -107,7 +111,10 @@ pub struct Catalog {
 #[serde(deny_unknown_fields)]
 struct ReleasePolicy {
     required: BTreeSet<String>,
+    /// Each signer's roles. `botty.json` keeps them under `signers`; the
+    /// loaded policy and every release record carry a copy.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[schemars(skip)]
     roles: Map<BTreeSet<String>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     concessions: Map<String>,
@@ -337,9 +344,32 @@ pub enum Action {
     RegisterLoad { event: String, directory: String },
     /// Inspect package loads for a released edition or staged candidate.
     Loads { edition: String },
-    /// Check the transaction log's hash chain and every record against its logged digest.
-    /// Given an edition, also replay its release from the release record.
-    Verify { edition: Option<String> },
+    /// Check the transaction log's hash chain, every signature against the signers in force
+    /// and every record against its logged digest. Given an edition, also replay its release
+    /// from the release record.
+    Verify {
+        edition: Option<String>,
+        /// Require the first transaction to be signed by this public key, or by the public key of
+        /// the local key with this name.
+        #[arg(long)]
+        trust: Option<String>,
+    },
+    /// Pin trusted signers in botty.json with their public keys and roles.
+    Trust {
+        /// Signer names; each must match the name its holder signs as.
+        #[arg(required = true)]
+        names: Vec<String>,
+        /// The signer's public key; omit to read it from the local key of that name.
+        #[arg(long)]
+        key: Option<String>,
+        /// A role such as maker, inspector, release-manager or packager. Given roles replace the
+        /// signer's roles; with none, a pinned signer keeps its roles.
+        #[arg(long)]
+        #[serde(default)]
+        role: Vec<String>,
+    },
+    /// Remove a trusted signer from botty.json.
+    Untrust { name: String },
     /// List logged transactions with their time, command, channel, catalog and the records each wrote.
     Log {
         /// Only transactions after an edition's publication, transaction tx:N, or a UTC date or time.
@@ -616,6 +646,8 @@ impl std::error::Error for VerificationFailed {}
 pub struct Shop {
     root: PathBuf,
     channel: Channel,
+    /// The signer named on the command line, if any.
+    signer: Option<String>,
 }
 /// One operation's result: the JSON every client reads, after `--fields` and
 /// `--status`, and the view a person reads when one was asked for.
@@ -628,8 +660,67 @@ impl Shop {
         Ok(Self {
             root: root.to_path_buf(),
             channel,
+            signer: None,
         })
     }
+    /// Sign writes as `signer`. A command that records an author or observer
+    /// must name this signer there.
+    pub fn signed_by(mut self, signer: Option<String>) -> Self {
+        self.signer = signer;
+        self
+    }
+    /// The key a write signs with: the record's author or observer, else the
+    /// signer named on the command line, else `BOTTY_SHOP_SIGNER`. The key
+    /// must live outside the project.
+    fn key(&self, root: &Path, action: &Action) -> Result<signing::Key> {
+        let authored = authored(action);
+        let name = match (authored, self.signer.clone()) {
+            (Some(author), Some(signer)) if author != signer => {
+                return Err(refusal(
+                    "signer-mismatch",
+                    format!("{signer} cannot sign a record by {author}; records name their signer"),
+                    json!({"signer": signer, "author": author}),
+                ));
+            }
+            (Some(name), _) | (None, Some(name)) => name,
+            (None, None) => std::env::var("BOTTY_SHOP_SIGNER")
+                .ok()
+                .filter(|s| !s.is_empty())
+                .ok_or_else(|| {
+                    refusal(
+                        "unsigned-write",
+                        format!(
+                            "{} writes to the ledger; name a signing key with --signer or BOTTY_SHOP_SIGNER",
+                            action.name()
+                        ),
+                        json!({"action": action.name()}),
+                    )
+                })?,
+        };
+        let dir = signing::keys_dir()?;
+        if let Ok(keys) = dir.canonicalize() {
+            refuse_unless!(
+                !keys.starts_with(root),
+                "keys-inside-project",
+                json!({"keys": keys}),
+                "Signing keys must live outside the project, not in {}",
+                keys.display()
+            );
+        }
+        signing::load(&dir, &name)
+    }
+}
+
+/// The author or observer a command records, which must be its signer.
+fn authored(action: &Action) -> Option<String> {
+    let value = serde_json::to_value(action).ok()?;
+    let fields = value.as_object()?.values().next()?;
+    ["author", "observer"]
+        .iter()
+        .find_map(|k| fields.get(*k)?.as_str().map(str::to_owned))
+}
+
+impl Shop {
     pub fn run(&self, action: Action) -> Result<Value> {
         Ok(self.serve(action, &view::Pick::default(), false)?.json)
     }
@@ -661,14 +752,21 @@ impl Shop {
             | Action::RegisterLoad { .. }
             | Action::Publish(_)
             | Action::AddPart(_)
+            | Action::Trust { .. }
+            | Action::Untrust { .. }
             | Action::Init {} => true,
             _ => false,
         };
         let command = action.name();
-        let writer = write.then(|| ledger::Writer {
-            action: command.clone(),
-            channel: self.channel.name(),
-        });
+        let writer = if write {
+            Some(ledger::Writer {
+                action: command.clone(),
+                channel: self.channel.name(),
+                key: self.key(&root, &action)?,
+            })
+        } else {
+            None
+        };
         let db = Ledger::open(&root.join(".botty-shop"), writer)?;
         let session = Session {
             root,
@@ -676,6 +774,22 @@ impl Shop {
             catalog: OnceCell::new(),
             shown_cache: Default::default(),
         };
+        // Refuse an untrusted signer before doing any work. A new project's
+        // first signer is pinned by `init` or `trust`, and admitted when the
+        // transaction commits. The file is read fresh here: the catalog a
+        // request runs under is the one it first reads after any edit.
+        let pinned = session
+            .catalog_before(session.db.tip()?.0 + 1)?
+            .is_some_and(|c| {
+                c.get("signers")
+                    .is_some_and(|s| s.as_object().is_some_and(|s| !s.is_empty()))
+            });
+        if write
+            && pinned
+            && let Ok(bytes) = fs::read(session.root.join("botty.json"))
+        {
+            session.authorize(Some(&bytes))?;
+        }
         let publish = matches!(action, Action::Publish(_));
         let value = session.execute(action)?;
         let receipt = publish.then(|| value.clone());
@@ -709,7 +823,32 @@ impl Session {
             self.db.insert("catalogs", &sha, bytes)?;
             catalog = Some(sha);
         }
+        if self.db.has_pending() {
+            self.authorize(self.catalog_file().map(Vec::as_slice))?;
+        }
         self.db.commit(catalog.as_deref())
+    }
+    /// Admit this transaction's signer under the signers in force before it,
+    /// given the catalog it records.
+    fn authorize(&self, next: Option<&[u8]>) -> Result<()> {
+        let Some(key) = self.db.key() else {
+            return Ok(());
+        };
+        let prior = self.catalog_before(self.db.tip()?.0 + 1)?;
+        let next = next.map(serde_json::from_slice::<Value>).transpose()?;
+        signing::admit(prior.as_ref(), next.as_ref(), &key.name, &key.public_key())?;
+        Ok(())
+    }
+    /// The catalog in force before transaction `seq`.
+    fn catalog_before(&self, seq: i64) -> Result<Option<Value>> {
+        let Some(sha) = self.db.catalog_at(seq - 1)? else {
+            return Ok(None);
+        };
+        let bytes = self
+            .db
+            .current("catalogs", &sha)?
+            .with_context(|| format!("Missing logged catalog {sha}"))?;
+        Ok(Some(serde_json::from_slice(&bytes)?))
     }
     fn catalog_file(&self) -> Option<&Vec<u8>> {
         self.catalog
@@ -821,11 +960,23 @@ impl Session {
             })?,
         };
         let value: Value = serde_json::from_slice(&bytes)?;
-        let catalog: Catalog = serde_json::from_value(value).map_err(|e| {
+        let mut catalog: Catalog = serde_json::from_value(value).map_err(|e| {
             PreflightReport::from(PreflightError::InvalidCatalog {
                 detail: e.to_string(),
             })
         })?;
+        if !catalog.policy.roles.is_empty() {
+            return Err(PreflightReport::from(PreflightError::InvalidCatalog {
+                detail: "policy.roles: roles belong to signers; pin each with `botty-shop trust NAME --role ROLE`".into(),
+            })
+            .into());
+        }
+        catalog.policy.roles = catalog
+            .signers
+            .iter()
+            .filter(|(_, s)| !s.roles.is_empty())
+            .map(|(name, s)| (name.clone(), s.roles.clone()))
+            .collect();
         if !matches!(catalog.schema_version, 1 | 2) {
             return Err(PreflightReport::from(PreflightError::UnsupportedSchema {
                 version: catalog.schema_version,
@@ -1353,7 +1504,9 @@ impl Session {
             Concession(grant) => self.concession(grant),
             Publish(release) => self.publish(release),
             WhereUsed { part, .. } => self.where_used(&part),
-            Verify { edition } => self.verify(edition.as_deref()),
+            Verify { edition, trust } => self.verify(edition.as_deref(), trust.as_deref()),
+            Trust { names, key, role } => self.trust(&names, key.as_deref(), &role),
+            Untrust { name } => self.untrust(&name),
             Log { since } => self.log(since.as_deref()),
             List {
                 kind,
@@ -1395,11 +1548,21 @@ impl Session {
                 "ASSET-LICENSE.txt",
                 include_bytes!("../kit/ASSET-LICENSE.txt").as_slice(),
             ),
-            ("botty.json", include_bytes!("../kit/botty.json").as_slice()),
         ] {
             immutable(&self.root.join(name), bytes)?;
         }
-        Ok(json!({"catalog":"botty.json","trims":["street","rally"]}))
+        // The starter catalog pins the key that ran `init` as the project's
+        // first signer and release manager.
+        let key = self.db.key().context("init writes the catalog")?;
+        let mut catalog: Value = serde_json::from_slice(include_bytes!("../kit/botty.json"))?;
+        catalog["signers"] = json!({&key.name: signing::Signer {
+            public_key: key.public_key(),
+            roles: [signing::RELEASE_MANAGER.to_owned()].into(),
+        }});
+        let mut text = serde_json::to_string_pretty(&catalog)?;
+        text.push('\n');
+        immutable(&self.root.join("botty.json"), text.as_bytes())?;
+        Ok(json!({"catalog":"botty.json","trims":["street","rally"],"signer":key.name}))
     }
     /// Materialize a GLB: an edition's released export after checking its
     /// frozen record, or a candidate's inspection copy. `to` adds an

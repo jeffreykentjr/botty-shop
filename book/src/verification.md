@@ -348,7 +348,7 @@ The [transaction log](model.md#the-transaction-log) beside it, `tx` and `writes`
 Rewriting the [release example](release.md) ledger with Python's `sqlite3`:
 
 ```text
-UPDATE records SET value=CAST('41698cfe…' AS BLOB) WHERE collection='heads'
+UPDATE records SET value=CAST('0e776498…' AS BLOB) WHERE collection='heads'
   -> append-only ledger: a review head only moves forward
 DELETE FROM records WHERE collection='events'
   -> append-only ledger: records cannot be deleted
@@ -362,7 +362,7 @@ UPDATE tx SET channel='mcp' WHERE seq=8
   -> append-only ledger: transactions cannot be updated
 DELETE FROM tx WHERE seq=11
   -> append-only ledger: transactions cannot be deleted
-INSERT INTO tx SELECT 12, prev, 'f' || hash, recorded_unix_ms, action, channel, catalog FROM tx WHERE seq=11
+INSERT INTO tx SELECT 12, prev, 'f' || hash, recorded_unix_ms, action, channel, catalog, signer, public_key, signature FROM tx WHERE seq=11
   -> append-only ledger: a transaction extends the chain
 DELETE FROM writes WHERE tx=10
   -> append-only ledger: writes cannot be deleted
@@ -384,6 +384,8 @@ Error: Verification found 1 problem
 ```
 
 `verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. The shop recreates any dropped trigger the next time it opens the ledger.
+
+Recomputing digests and hashes after an edit does not get past `verify`, because every transaction carries its signer's signature over its hash and `verify` admits each signer under the signers `botty.json` trusted at that transaction ([Signed transactions](model.md#signed-transactions)). `tests/signed_ledger.rs` tampers with copies of a signed project: a chain rebuilt with correct hashes and re-signed by an untrusted key, an observation edited with and without its digests and hashes rebuilt, and an acceptance written around the shop under a trusted key that lacks the requirement's approver role. `verify` rejects each and verifies the intact copy with `--trust`.
 
 `ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; `tests/workflow.py` repeats the refusals and the digest check on a full project, and `tests/ledger.py` tampers with a showcase ledger: an edited part binding, a deleted name, a forged release and a name inserted outside the log, which `show` refuses, and a rewritten transaction.
 

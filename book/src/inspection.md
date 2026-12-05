@@ -13,6 +13,7 @@ The oversized tire renders and turns, and cuts 70 mm into every wheel arch. The 
 ```sh
 python3 tools/coachworks.py prepare panel-van arch
 cd arch
+botty-shop trust "showcase maker" --role release-manager
 botty-shop propose panel-van --name stock-tires
 botty-shop propose panel-van --name oversize-trial \
   --set WheelFL__Tire=tire.oversize@1 --set WheelFR__Tire=tire.oversize@1 \
@@ -258,12 +259,42 @@ With `--json` the refusal is `{"code": "new-measurement-required", "input": "par
 
 A policy can attach conditions to a requirement. This one requires a chase-camera view at dusk under revision `night-1`, approved by an independent `quality` reviewer. A requirement can also pin a fit-plan digest (`fit_plan`) or require a registered package load (`loaded`). These requirements are gated like `required`. An interpretation cites its capture with `--source-observation`, and view and lighting must agree along the source chain, so a caption on a garage photo cannot satisfy a dusk requirement.
 
-From the checkout:
+From the checkout, start a project, make keys for two more observers and `lea` beside the artist's from [Change control](change.md), and pin them, with `lea` as the quality reviewer:
 
 ```sh
 botty-shop --project dusk init
 cd dusk
-botty-shop policy --unrequire WheelFL.fit --unrequire car.engine --role lea=quality \
+botty-shop key new one two lea
+botty-shop trust artist one two
+botty-shop trust lea --role quality
+```
+
+```text
+catalog  botty.json
+trims    street, rally
+
+ffca452536da1c65ace638060bec3688c607f3337b39785d5e4cb1a382806dd1  one
+63b241dbf6b0527d3229ec07c30a88098b6ad1a216d96d8ef732786505bbfca2  two
+9059f1897118de5892dd7dd5e63c0c2cfd3bf0f5c219a0bd80dab677eeede8aa  lea
+
+SIGNER          PUBLIC KEY        ROLES
+artist          60b4c27e04274a1b  -
+one             ffca452536da1c65  -
+showcase maker  427d7e3b564ff54c  release-manager
+two             63b241dbf6b0527d  -
+
+SIGNER          PUBLIC KEY        ROLES
+artist          60b4c27e04274a1b  -
+lea             9059f1897118de58  quality
+one             ffca452536da1c65  -
+showcase maker  427d7e3b564ff54c  release-manager
+two             63b241dbf6b0527d  -
+```
+
+Then set the requirement:
+
+```sh
+botty-shop policy --unrequire WheelFL.fit --unrequire car.engine \
   --condition car.dusk.revision=night-1 --condition car.dusk.camera=chase \
   --condition car.dusk.lighting=dusk --condition car.dusk.approver_role=quality \
   --condition car.dusk.independent=true
@@ -272,7 +303,6 @@ botty-shop policy --unrequire WheelFL.fit --unrequire car.engine --role lea=qual
 ```text
 required      -
 rule          publish needs a live accept decision on each requirement, citing a live observation that meets it
-roles         lea: quality
 requirements  car.dusk: approver_role quality, camera chase, independent yes, lighting dusk, revision night-1
 ```
 

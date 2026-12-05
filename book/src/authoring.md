@@ -1,6 +1,6 @@
 # Appendix A: Authoring and tools
 
-A car is defined by one catalog, `botty.json`, and the source GLBs it pins. This appendix covers writing the catalog, importing art, and the clients that drive the shop: CLI, MCP server, Blender adapter and `tools/` scripts. All call the same Rust actions ([data flow](model.md#data-flow)).
+A car is defined by one catalog, `botty.json`, and the source GLBs it pins. This appendix covers writing the catalog, importing art, and the clients that drive the shop: CLI, MCP server, Blender adapter and `tools/` scripts. All call the same Rust actions ([data flow](model.md#data-flow)), and every write they make is [signed](model.md#signed-transactions). The examples sign as the demo's `BOTTY_SHOP_SIGNER`; a new project from `init` pins that signer as its release manager, and a catalog written by a `prepare` script pins nobody until the first `trust`.
 
 ## Worked example: a new trim and an option rule
 
@@ -150,11 +150,15 @@ Start with a rigid glTF 2.0 car: a body and four wheels with origins on the hubs
 ```sh
 python3 tools/fleet.py prepare van fleet-van
 cd fleet-van
+botty-shop trust "showcase maker" --role release-manager
 cp ../kits/fleet/source/delivery.glb .
 botty-shop inspect delivery.glb
 ```
 
 ```text
+SIGNER          PUBLIC KEY        ROLES
+showcase maker  427d7e3b564ff54c  release-manager
+
 nodes      door, wheel-front-right, wheel-front-left, wheel-back-right, wheel-back-left, body
 materials  colormap
 FILE                   SHA256
@@ -201,12 +205,14 @@ validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
 
 ```sh
 python3 tools/coachworks.py prepare panel-van van-shop
+botty-shop --project van-shop trust "showcase maker" --role release-manager
+botty-shop --project van-shop trust maker
 botty-shop --project van-shop propose panel-van --name van
 botty-shop --project van-shop publish van panel-van
 blender -b --python-exit-code 1 -P tools/blender_order.py -- checkout van-shop panel-van van.blend
 ```
 
-Change the roof cargo's `shop_select` from `cargo.twin-roll@1` to `cargo.extension-ladder@1`, save and submit. Renaming is safe; moving records a new mount position; mesh, rotation or scale edits need a supplier revision. `submit` raises a request with `retain` and `scene` alternatives, proposes both under the names `REQUEST-retain` and `REQUEST-scene`, and stages each to a file of that name in the project. Names bind once, so submit a revised scene under a new request name:
+The adapter signs its request and proposals as `BOTTY_SHOP_SIGNER`. Change the roof cargo's `shop_select` from `cargo.twin-roll@1` to `cargo.extension-ladder@1`, save and submit. Renaming is safe; moving records a new mount position; mesh, rotation or scale edits need a supplier revision. `submit` raises a request with `retain` and `scene` alternatives, proposes both under the names `REQUEST-retain` and `REQUEST-scene`, and stages each to a file of that name in the project. Names bind once, so submit a revised scene under a new request name:
 
 ```sh
 blender -b van.blend --python-exit-code 1 -P tools/blender_order.py -- \

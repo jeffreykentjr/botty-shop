@@ -105,7 +105,7 @@ botty-shop history rally-v2 --as-of rally-v2
 ```
 
 ```text
-rally-v2 released records 1-5 (receipt 53dbbf6)
+rally-v2 released records 1-5 (receipt 226f468)
 #  RECORD           TYPE         SCOPE        VERDICT  BY                STATE
 1  rally-v2/1       proposal
 2  rally-v2/engine  observation  car.engine            engine rehearsal  live
@@ -114,7 +114,7 @@ rally-v2 released records 1-5 (receipt 53dbbf6)
 5  rally-v2/5       ruling       WheelFL.fit  accept   showcase maker    accept
 ```
 
-The rows are the proposal, the engine observation and decision, then the fit observation and decision. `#` is an event's position, which never changes because chains only grow. `--fields n,handle,type,parent` lists each event's parent. An observation records observer, method and conditions. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file. `show` summarizes one event, and `--json` adds its stored form:
+The rows are the proposal, the engine observation and decision, then the fit observation and decision. `#` is an event's position, which never changes because chains only grow. `--fields n,handle,type,parent` lists each event's parent. An observation records observer, method and conditions, and the observer is the [signer](#signed-transactions) of the transaction that wrote it, as a decision's author is. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file. `show` summarizes one event, and `--json` adds its stored form:
 
 ```sh
 botty-shop show rally-v2/engine
@@ -128,7 +128,7 @@ note             Both engines loaded the delivery and exercised four wheel bindi
 method           import and wheel motion
 attachment       inspections/rally-v2-engines.json
 parent           rally-v2/1
-id               0ccc32e
+id               cdb61ff
 ```
 
 ```sh
@@ -207,9 +207,9 @@ To move a project, copy the whole directory, including `.botty-shop/`, after wri
 
 ## The transaction log
 
-Each write command that changes the ledger logs one numbered transaction: a row in `tx` with the previous transaction's hash, the time, the command, the channel (`cli` or `mcp`) and the catalog digest, and a row in `writes` with the SHA-256 of each record it wrote. A transaction's hash covers all of that, so the log is a hash chain from the first transaction to the newest. A command that writes nothing new logs nothing. A ledger made before the log existed logs all its records as one `import` transaction at its next write.
+Each write command that changes the ledger logs one numbered transaction: a row in `tx` with the previous transaction's hash, the time, the command, the channel (`cli` or `mcp`), the catalog digest and the signer's name and public key, and a row in `writes` with the SHA-256 of each record it wrote. A transaction's hash covers all of that, so the log is a hash chain from the first transaction to the newest, and the signer's signature over the hash is stored beside it. A command that writes nothing new logs nothing. A ledger made before the log existed logs all its records as one `import` transaction at its next write.
 
-Each logged transaction also stores the `botty.json` it ran under in `catalogs`, once per version, so an earlier answer is computed with the policy and parts of its time. `policy` and `add-part` edit `botty.json` and log the catalog they wrote. `log` lists the transactions, and `log --since` those after a point; the [demo](demo.md#replay-a-release) shows one.
+Each logged transaction also stores the `botty.json` it ran under in `catalogs`, once per version, so an earlier answer is computed with the policy and parts of its time. `policy`, `add-part`, `trust` and `untrust` edit `botty.json` and log the catalog they wrote. `log` lists the transactions, and `log --since` those after a point; the [demo](demo.md#replay-a-release) shows one.
 
 Queries answer as of an earlier transaction with `--as-of` (`as_of` over MCP). `history`, `why`, `coverage`, `holds`, `where-used`, `impact` and `trace-back` take an edition (the transaction that published it), `tx:N`, or a UTC date or time such as `2026-12-05T14:30Z` (the newest transaction by then; a bare date means midnight at its start), and give the answer they gave when that transaction was the newest:
 
@@ -222,3 +222,50 @@ no released edition selects it
 ```
 
 Rally v2 had not shipped when Rally v1 did. Recorded times never decrease along the log, so a time always names a prefix of it. In a ledger kept before the log, the `import` transaction holds every earlier record at once, so a reference that lands on it is refused with `predates-log`.
+
+## Signed transactions
+
+Every write is signed with an Ed25519 key. Keys live outside every project, in `BOTTY_SHOP_KEYS` or `botty-shop/keys` under the user's config directory, and never enter the ledger. `botty-shop key new NAME` creates a key and prints its public key; `key show NAME` prints it again.
+
+`botty.json` pins the signers a project trusts under `signers`, each with a public key and roles such as `maker`, `inspector`, `release-manager` or `packager`. `trust` pins a signer, reading the public key from your local key of that name unless `--key` gives it, and `untrust` removes one. In the demo's `my-garage`, add an inspector:
+
+```sh
+botty-shop key new inspector
+botty-shop trust inspector --role inspector
+```
+
+```text
+96fd738fa93abcc4e94fa467f60ecadf67f4061cddf6c068034fca3e2f8fdd4b  inspector
+
+SIGNER            PUBLIC KEY        ROLES
+engine rehearsal  06cc96dddef1f26e  inspector
+fit inspector     404ddb7b0143f3d3  inspector
+inspector         96fd738fa93abcc4  inspector
+showcase maker    427d7e3b564ff54c  maker, release-manager
+```
+
+A command that records an author or observer (`evidence`, `decide`, `withdraw`, `resolve-request`, `schedule`, `concession` and `first-article`) signs with the key of that name, so the name on a record is the key that signed it. Other writes sign as `--signer NAME` or `BOTTY_SHOP_SIGNER`; an MCP server signs the same way, with the signer set when it starts.
+
+A write is admitted when its signer is pinned, with the same public key, in the catalog in force before it. A new project's first signer pins itself: `init` pins the key that ran it as release manager, and so does a `trust` on a catalog that pins nobody. Changing the signers or the release policy takes the `release-manager` role, a requirement's `approver_role` names the role a decision's signer must hold, and a concession names the role that may grant it. Signer changes are logged history, because each transaction records the catalog it ran under. The inspector cannot edit the policy:
+
+```sh
+botty-shop --signer inspector policy --require car.paint
+```
+
+```text
+Error: Changing the signers or the release policy takes the release-manager role, which inspector lacks
+```
+
+Refusals carry codes: `unsigned-write` (no signer named), `unknown-key` (no local key of that name), `untrusted-signer`, `signer-mismatch` (`--signer` differs from the record's author), `lacks-authority`, `no-signers` and `keys-inside-project`.
+
+`verify` checks each transaction's signature, admits its signer under the signers in force at that transaction, and checks that every record's author or observer is its signer and every acceptance's signer holds the requirement's approver role. It reads only the project directory, so it runs on a copy. Anyone with the files can recompute hashes, but only a trusted key can sign them. `--trust` takes the public key the first transaction must carry, or the name of a local key, which anchors the chain to a key you hold:
+
+```sh
+botty-shop verify --trust "showcase maker"
+```
+
+```text
+ledger    27 transactions, hash chain intact, 59 records match their logged digests
+signed    engine rehearsal 3, fit inspector 4, showcase maker 20, each trusted when it signed
+verified  yes
+```

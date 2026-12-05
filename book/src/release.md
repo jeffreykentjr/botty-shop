@@ -47,9 +47,11 @@ Error: Release blocked
   required inspections without a live accepted decision: WheelFL.fit, car.engine
 ```
 
-Record observations and decisions citing them. `--label` names an observation so later commands can cite it; the engine decision cites two independent observations:
+Record observations and decisions citing them. Each is signed by the inspector, tester or reviewer it names, so pin them first. `--label` names an observation so later commands can cite it; the engine decision cites two independent observations:
 
 ```sh
+botty-shop key new reviewer tester
+botty-shop trust inspector reviewer tester
 botty-shop evidence stock WheelFL.fit inspector "Front tire clears the arch" \
   --method "Side-view fit inspection" --camera side --label fit-view
 botty-shop decide stock WheelFL.fit reviewer accept "Arch clearance accepted" --support fit-view
@@ -59,6 +61,15 @@ botty-shop decide stock car.engine reviewer accept "Drive test accepted" --suppo
 ```
 
 ```text
+7a6840119d892f55932d3a7cb687916ca072c6a0184a6af7eb6734c3eeca517d  reviewer
+23d88d353795ad06bddf8b6300de9719dfd39d374cf62a87156bc66d4ba233a1  tester
+
+SIGNER          PUBLIC KEY        ROLES
+inspector       96fd738fa93abcc4  -
+reviewer        7a6840119d892f55  -
+showcase maker  427d7e3b564ff54c  release-manager
+tester          23d88d353795ad06  -
+
 recorded stock/fit-view (#2): WheelFL.fit observation by inspector
 recorded stock/3 (#3): accept WheelFL.fit by reviewer, citing stock/fit-view
 recorded stock/drive-1 (#4): car.engine observation by inspector
@@ -82,7 +93,7 @@ edition    rally-v1
 candidate  d390a5e, trim rally
 glb        .botty-shop/exports/rally-v1.glb
 sha256     54695b3
-receipt    480f207 after ledger tx 7
+receipt    9323ba2 after ledger tx 8
 DECISION    SCOPE        STATUS
 rally-v1/3  WheelFL.fit  accept
 rally-v1/6  car.engine   accept
@@ -110,12 +121,35 @@ Any-one-live comes from the support logic in [De Lore Is](https://github.com/jef
 
 ### Inspection requirements
 
-`policy` sets conditions per required inspection and maps authors to roles. Try it in a second project, beside `garage`:
+`policy` sets conditions per required inspection, and `trust` gives each signer roles. Try it in a second project, beside `garage`, with `sam` as an observer and `dana` as the fit reviewer:
 
 ```sh
-botty-shop --project review init
-cd review
-botty-shop policy --unrequire car.engine --role dana=fit-reviewer \
+botty-shop --project ../review init
+cd ../review
+botty-shop key new sam dana
+botty-shop trust sam
+botty-shop trust dana --role fit-reviewer
+```
+
+```text
+catalog  botty.json
+trims    street, rally
+
+6a54b1368a5e2991c3035615b1bc5179a11dfe814a7f49b8e1ff3f6a907435c7  sam
+3f1c1a960b60e4804152e91165228018722b7d74b53eb3614b32892214f8b492  dana
+
+SIGNER          PUBLIC KEY        ROLES
+sam             6a54b1368a5e2991  -
+showcase maker  427d7e3b564ff54c  release-manager
+
+SIGNER          PUBLIC KEY        ROLES
+dana            3f1c1a960b60e480  fit-reviewer
+sam             6a54b1368a5e2991  -
+showcase maker  427d7e3b564ff54c  release-manager
+```
+
+```sh
+botty-shop policy --unrequire car.engine \
   --condition WheelFL.fit.revision=fit-2 --condition WheelFL.fit.camera=side \
   --condition WheelFL.fit.approver_role=fit-reviewer --condition WheelFL.fit.independent=true
 ```
@@ -123,7 +157,6 @@ botty-shop policy --unrequire car.engine --role dana=fit-reviewer \
 ```text
 required      WheelFL.fit
 rule          publish needs a live accept decision on each requirement, citing a live observation that meets it
-roles         dana: fit-reviewer
 requirements  WheelFL.fit: approver_role fit-reviewer, camera side, independent yes, revision fit-2
 ```
 
@@ -173,7 +206,7 @@ botty-shop propose street --name street
 botty-shop publish street rally-v1
 ```
 
-The first prints the same record, receipt `480f207`. The last:
+The first prints the same record, receipt `9323ba2`. The last:
 
 ```text
 Error: Edition rally-v1 is immutable: it releases d390a5e (stock), not ac97d9a (street)
@@ -216,8 +249,8 @@ flags rally-v1
 
 rally-v1   candidate d390a5e (trim rally)
 glb        .botty-shop/exports/rally-v1.glb  sha256 54695b3
-receipt    480f207
-published  2026-12-05T16:10:56.044Z
+receipt    9323ba2
+published  2026-12-05T20:26:54.191Z
 change     Stock rally build
 POSITION  PART          SOURCE
 Body      body.rally@1  parts/rally-v1.glb node Body
@@ -254,7 +287,7 @@ botty-shop why rally-v1 car.engine --at-release
 ```
 
 ```text
-car.engine on rally-v1: required, covered, evidence gate open; as released (receipt 480f207)
+car.engine on rally-v1: required, covered, evidence gate open; as released (receipt 9323ba2)
 rally-v1/6  accept by reviewer; 2 of 2 cited observations live
   note: Drive test accepted
   rally-v1/drive-1  live, applicable, no dependents
@@ -272,8 +305,9 @@ botty-shop verify rally-v1
 ```
 
 ```text
-ledger    11 transactions, hash chain intact, 32 records match their logged digests
-release   rally-v1 replays from receipt 480f207: 2 of 2 decisions match, gate open, 6 review records
+ledger    12 transactions, hash chain intact, 33 records match their logged digests
+signed    inspector 3, reviewer 2, showcase maker 5, tester 2, each trusted when it signed
+release   rally-v1 replays from receipt 9323ba2: 2 of 2 decisions match, gate open, 6 review records
 verified  yes
 ```
 
@@ -286,10 +320,10 @@ botty-shop log --since rally-v1
 ```
 
 ```text
-TX  TIME                      COMMAND   CHANNEL  RECORDS
-9   2026-12-05T16:11:02.415Z  propose   cli      candidate street, proposal street/1, name street, part body.street@1
-10  2026-12-05T16:11:02.428Z  withdraw  cli      withdrawal rally-v1/7 of rally-v1/drive-1
-11  2026-12-05T16:11:02.443Z  withdraw  cli      withdrawal rally-v1/8 of rally-v1/drive-2
+TX  TIME                      COMMAND   CHANNEL  SIGNER          RECORDS
+10  2026-12-05T20:26:54.685Z  propose   cli      showcase maker  candidate street, proposal street/1, name street, part body.street@1
+11  2026-12-05T20:26:54.701Z  withdraw  cli      inspector       withdrawal rally-v1/7 of rally-v1/drive-1
+12  2026-12-05T20:26:54.717Z  withdraw  cli      tester          withdrawal rally-v1/8 of rally-v1/drive-2
 ```
 
 The refused publications wrote nothing and logged nothing. `why rally-v1 car.engine --as-of rally-v1` answers from the ledger as it stood at transaction 8, the publication.

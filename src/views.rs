@@ -934,7 +934,7 @@ fn policy(c: &Cells, v: &Value) -> String {
 
 fn log(c: &Cells, v: &Value) -> String {
     table_or(
-        &["TX", "TIME", "COMMAND", "CHANNEL", "RECORDS"],
+        &["TX", "TIME", "COMMAND", "CHANNEL", "SIGNER", "RECORDS"],
         rows(
             v,
             &[
@@ -942,6 +942,7 @@ fn log(c: &Cells, v: &Value) -> String {
                 &|t| c.cell(&t["recorded_at"]),
                 &|t| c.cell(&t["action"]),
                 &|t| c.cell(&t["channel"]),
+                &|t| c.cell(&t["signer"]),
                 &|t| {
                     let mut said: Vec<String> = Vec::new();
                     let mut parts = 0;
@@ -986,6 +987,18 @@ fn verify(c: &Cells, v: &Value) -> String {
             count(l["records"].as_u64().unwrap_or(0) as usize, "record")
         ),
     )];
+    let signed: Vec<String> = l["signed_by"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, n)| format!("{name} {n}"))
+        .collect();
+    if !signed.is_empty() {
+        facts.push((
+            "signed",
+            format!("{}, each trusted when it signed", signed.join(", ")),
+        ));
+    }
     let r = &v["release"];
     if !r.is_null() {
         let decisions = r["dispositions"].as_array().cloned().unwrap_or_default();
@@ -1533,6 +1546,22 @@ pub fn render(command: &str, v: &Value, c: &Cells) -> Option<String> {
         "show" => show(c, v),
         "list" => listing(c, v),
         "policy" => policy(c, v),
+        "trust" | "untrust" => table_or(
+            &["SIGNER", "PUBLIC KEY", "ROLES"],
+            v["signers"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|r| {
+                    vec![
+                        s(&r["name"]).to_owned(),
+                        s(&r["public_key"]).chars().take(16).collect(),
+                        c.cell(&r["roles"]),
+                    ]
+                })
+                .collect(),
+            "no signers",
+        ),
         "add-part" => {
             let d = &v["definition"];
             let source = &d["source"];

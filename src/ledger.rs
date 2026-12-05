@@ -14,10 +14,12 @@ use std::{
     time::Duration,
 };
 
-/// The operation a write transaction performs and the channel it arrived on.
+/// The operation a write transaction performs, the channel it arrived on and
+/// the key that signs it.
 pub struct Writer {
     pub action: String,
     pub channel: &'static str,
+    pub key: crate::signing::Key,
 }
 
 pub struct Ledger {
@@ -47,6 +49,12 @@ pub struct Transaction {
     /// SHA-256 of the catalog in force, stored under `catalogs`.
     pub catalog: Option<String>,
     pub writes: Vec<Write>,
+    /// The signer's name and Ed25519 public key. The signature over the hash
+    /// is stored beside it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signer: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub public_key: Option<String>,
 }
 
 /// One record a transaction wrote and the SHA-256 of the value it wrote.
@@ -57,10 +65,11 @@ pub struct Write {
     pub sha256: String,
 }
 
-/// A logged transaction with its stored hash.
+/// A logged transaction with its stored hash and the signature over it.
 pub struct Logged {
     pub body: Transaction,
     pub hash: String,
+    pub signature: Option<String>,
 }
 
 /// What `verify` finds when it recomputes the log against the records.
@@ -76,6 +85,10 @@ pub struct Audit {
     pub altered: Vec<(String, String)>,
     /// Logged records that are no longer stored.
     pub missing: Vec<(String, String)>,
+    /// Transactions with no signature, or one that does not verify under
+    /// the public key they name.
+    pub unsigned: Vec<i64>,
+    pub forged: Vec<i64>,
 }
 
 impl Ledger {
@@ -134,7 +147,8 @@ impl Ledger {
         db.execute_batch(
             "CREATE TABLE IF NOT EXISTS tx (seq INTEGER PRIMARY KEY, prev TEXT NOT NULL,
             hash TEXT NOT NULL UNIQUE, recorded_unix_ms INTEGER NOT NULL, action TEXT NOT NULL,
-            channel TEXT NOT NULL, catalog TEXT) STRICT;
+            channel TEXT NOT NULL, catalog TEXT, signer TEXT, public_key TEXT, signature TEXT)
+            STRICT;
             CREATE TABLE IF NOT EXISTS writes (tx INTEGER NOT NULL, collection TEXT NOT NULL,
             key TEXT NOT NULL, sha256 TEXT NOT NULL, PRIMARY KEY (collection, key, tx))
             STRICT, WITHOUT ROWID;
@@ -156,6 +170,20 @@ impl Ledger {
             WHERE collection=NEW.collection AND key=NEW.key AND tx=NEW.tx)
             BEGIN SELECT RAISE(ABORT, 'append-only ledger: writes join the newest transaction'); END;",
         )?;
+        // A log from before signing gains the signer columns; its
+        // transactions stay unsigned and `verify` names them.
+        let signed: bool = db.query_row(
+            "SELECT COUNT(*) FROM pragma_table_info('tx') WHERE name = 'signature'",
+            [],
+            |r| r.get(0),
+        )?;
+        if !signed {
+            db.execute_batch(
+                "ALTER TABLE tx ADD COLUMN signer TEXT;
+                ALTER TABLE tx ADD COLUMN public_key TEXT;
+                ALTER TABLE tx ADD COLUMN signature TEXT;",
+            )?;
+        }
         db.execute_batch(if writing { "BEGIN IMMEDIATE" } else { "BEGIN" })?;
         let ledger = Self {
             db,
@@ -212,10 +240,14 @@ impl Ledger {
             channel: writer.channel.into(),
             catalog: catalog.map(Into::into),
             writes,
+            signer: Some(writer.key.name.clone()),
+            public_key: Some(writer.key.public_key()),
         };
         let hash = digest(&encoded(&body)?);
+        let signature = writer.key.sign(&hash)?;
         self.db.execute(
-            "INSERT INTO tx VALUES (?1,?2,?3,?4,?5,?6,?7)",
+            "INSERT INTO tx (seq, prev, hash, recorded_unix_ms, action, channel, catalog,
+            signer, public_key, signature) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
             params![
                 body.seq,
                 body.prev,
@@ -223,7 +255,10 @@ impl Ledger {
                 body.recorded_unix_ms,
                 body.action,
                 body.channel,
-                body.catalog
+                body.catalog,
+                body.signer,
+                body.public_key,
+                signature
             ],
         )?;
         for w in &body.writes {
@@ -256,6 +291,16 @@ impl Ledger {
 
     pub fn writing(&self) -> bool {
         self.writer.is_some()
+    }
+
+    /// Whether this transaction has written anything to log.
+    pub fn has_pending(&self) -> bool {
+        !self.pending.borrow().is_empty()
+    }
+
+    /// The key that signs this transaction, if it writes.
+    pub fn key(&self) -> Option<&crate::signing::Key> {
+        self.writer.as_ref().map(|w| &w.key)
     }
 
     /// Hold reads to what transactions up to `seq` had written.
@@ -530,8 +575,8 @@ impl Ledger {
             writes.entry(tx).or_default().push(write);
         }
         let mut q = self.db.prepare(
-            "SELECT seq, prev, hash, recorded_unix_ms, action, channel, catalog FROM tx
-            WHERE seq > ?1 ORDER BY seq",
+            "SELECT seq, prev, hash, recorded_unix_ms, action, channel, catalog, signer,
+            public_key, signature FROM tx WHERE seq > ?1 ORDER BY seq",
         )?;
         let rows = q.query_map([after], |r| {
             Ok(Logged {
@@ -543,8 +588,11 @@ impl Ledger {
                     channel: r.get(5)?,
                     catalog: r.get(6)?,
                     writes: Vec::new(),
+                    signer: r.get(7)?,
+                    public_key: r.get(8)?,
                 },
                 hash: r.get(2)?,
+                signature: r.get(9)?,
             })
         })?;
         let mut logged = rows.collect::<rusqlite::Result<Vec<_>>>()?;
@@ -614,7 +662,19 @@ impl Ledger {
             unstamped: Vec::new(),
             altered: Vec::new(),
             missing: Vec::new(),
+            unsigned: Vec::new(),
+            forged: Vec::new(),
         };
+        for t in &log {
+            match (&t.body.public_key, &t.signature) {
+                (Some(key), Some(signature)) => {
+                    if !crate::signing::verify(key, &t.hash, signature) {
+                        audit.forged.push(t.body.seq);
+                    }
+                }
+                _ => audit.unsigned.push(t.body.seq),
+            }
+        }
         for (collection, key, value) in rows {
             match logged.remove(&(collection.clone(), key.clone())) {
                 None => audit.unstamped.push((collection, key)),
@@ -653,6 +713,7 @@ mod tests {
         Some(Writer {
             action: "test".into(),
             channel: "cli",
+            key: crate::signing::Key::generate("tester"),
         })
     }
 

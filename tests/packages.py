@@ -9,6 +9,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from drive import deliveries
 from package_car import build
 from showcase import run
@@ -16,6 +19,7 @@ from showcase import run
 with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "garage"
     run(project)
+    keys.trust(project, "reviewer", "maker", "inspector")
     binary = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
     engine = os.environ.get("GODOT_BIN", "godot")
     rows = deliveries()

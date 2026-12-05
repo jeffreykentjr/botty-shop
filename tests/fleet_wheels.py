@@ -9,6 +9,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from fleet import car_names, prepare, WHEELS, KIT
 
 BIN = os.getenv("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
@@ -27,6 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in car_names():
         p = Path(tmp) / name
         prepare(name, p, wheel_sets=True)
+        keys.trust(p)
         reference = measure(KIT / "editions" / (name + ".glb"))
         digests = set()
         for design in ("racing", "truck"):

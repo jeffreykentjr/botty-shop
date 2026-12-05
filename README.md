@@ -35,6 +35,7 @@ Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute de
 | `open-ncr`, `concession` | Nonconformance (NCR), concession |
 | Edition and its `at_release` record | Release record |
 | Registered load, saved-car service history | As-built record |
+| Signer pinned with `trust`, signed transaction | Authorized signatory, electronic signature |
 
 ## Verification
 
@@ -42,7 +43,7 @@ Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute de
 
 [Dive](https://github.com/Chelis-Lang/dive) validates every recorded run against the model: all 17,954 six-event schedules through the proved transitions, and the trace `botty-shop trace` exports from each ledger the demo writes. The model holds over 580 distinct states. With the guard weakened it fails in two steps, `Propose` then `Publish`, and a Rust test replays that counterexample against the CLI, which refuses it. A second model covers two writers racing for one edition.
 
-[Kani](https://github.com/model-checking/kani) checks the id resolution between the ledger and the proved functions. The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis), and SQLite triggers make the ledger append-only. Every write is logged in a hash-chained transaction log, so `botty-shop verify` names any record edited behind the triggers and replays a release from its record, and review and trace queries answer as of an earlier edition, transaction or time. `python3 tools/verify.py` reruns every formal check and refreshes `evidence/`.
+[Kani](https://github.com/model-checking/kani) checks the id resolution between the ledger and the proved functions. The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis), and SQLite triggers make the ledger append-only. Every write is logged in a hash-chained transaction log and signed with an Ed25519 key that `botty.json` trusts, kept outside the project, so `botty-shop verify` names any record edited behind the triggers, rejects a log rebuilt without a trusted key and replays a release from its record, and review and trace queries answer as of an earlier edition, transaction or time. `python3 tools/verify.py` reruns every formal check and refreshes `evidence/`.
 
 The [roadmap](ROADMAP.md) lists open ideas.
 

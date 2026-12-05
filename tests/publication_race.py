@@ -5,10 +5,15 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 from threading import Barrier
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
 receipt = json.loads((ROOT / "evidence/weakened-race.json").read_text())
 assert receipt["outcome"] == "refuted", receipt["outcome"]
@@ -51,6 +56,7 @@ def project(p):
         return result["structuredContent"]["code"] if result["isError"] else None
 
     cli("init")
+    keys.trust(p, "tester", "reviewer")
     assert cli("policy", "--unrequire", "WheelFL.fit")["required"] == ["car.engine"]
     writers = {}
     for writer, trim in (("first", "rally"), ("second", "street")):

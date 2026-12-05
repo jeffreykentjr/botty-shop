@@ -10,6 +10,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from coachworks import KIT, LIBRARY, prepare
 
 BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
@@ -73,6 +76,7 @@ if __name__ == "__main__":
         for name in names:
             p = Path(tmp) / name
             prepare(name, p)
+            keys.trust(p)
             current = command(p, "propose", name)
             release = json.loads((KIT / "editions" / (name + ".json")).read_text())
             assert (current["candidate"], current["bom"]["file"]["sha256"]) == (

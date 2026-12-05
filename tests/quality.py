@@ -10,6 +10,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from coachworks import prepare  # noqa: E402 (local tools directory)
 
 CLEARANCE = "Front-left arch clearance (m)"
@@ -30,7 +33,9 @@ def run(project):
         return sum((["--set", f"Wheel{c}__Tire={part}"] for c in ("FL", "FR", "RL", "RR")), [])
 
     prepare("panel-van", project)
-    cli("policy", "--require", "car.clearance", "--concession", "car.clearance=quality", "--role", "lea=quality")
+    keys.trust(project, "tester", "reviewer", "artist", "one", "two", "captioner", "second camera")
+    keys.trust(project, "lea", roles=["quality"])
+    cli("policy", "--require", "car.clearance", "--concession", "car.clearance=quality")
 
     # Oversized tires overlap the arches. The NCR holds the trial and its repair
     # until a fresh passing report on the repair closes it.

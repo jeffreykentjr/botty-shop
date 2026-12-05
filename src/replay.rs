@@ -81,12 +81,33 @@ impl Session {
         Ok((policy, h, waivers))
     }
 
-    /// Recompute the log's hash chain and check every record against the
+    /// Recompute the log's hash chain, check every signature against the
+    /// signers in force at its transaction and every record against the
     /// digest its transaction logged. Given an edition, also replay its
     /// release from its record. Any problem fails the command with the report.
-    pub(super) fn verify(&self, edition: Option<&str>) -> Result<Value> {
+    pub(super) fn verify(&self, edition: Option<&str>, trust: Option<&str>) -> Result<Value> {
         let audit = self.db.audit()?;
         let mut problems: Vec<String> = audit.broken.iter().cloned().collect();
+        for seq in &audit.unsigned {
+            problems.push(format!("Transaction {seq} is unsigned"));
+        }
+        for seq in &audit.forged {
+            problems.push(format!(
+                "Transaction {seq} carries a signature its public key did not make"
+            ));
+        }
+        // A trust root given by name is the public key of the local key of
+        // that name.
+        let trust = match trust {
+            Some(t) if signing::check_public_key(t).is_err() => {
+                Some(signing::load(&signing::keys_dir()?, t)?.public_key())
+            }
+            other => other.map(str::to_owned),
+        };
+        self.db.set_auditing(true);
+        let signers = self.check_signers(trust.as_deref(), &mut problems);
+        self.db.set_auditing(false);
+        let signers = signers?;
         for (collection, key) in &audit.altered {
             problems.push(format!(
                 "Record {collection} {key} differs from its logged digest"
@@ -114,7 +135,8 @@ impl Session {
         };
         let mut report = json!({"ledger":{"transactions":audit.transactions,"head":audit.head,
             "records":audit.records,"chain":audit.broken.as_deref().unwrap_or("intact"),
-            "unstamped":rows(&audit.unstamped),"altered":rows(&audit.altered),"missing":rows(&audit.missing)}});
+            "unstamped":rows(&audit.unstamped),"altered":rows(&audit.altered),"missing":rows(&audit.missing),
+            "signed_by":signers}});
         if let Some(name) = edition {
             self.db.set_auditing(true);
             let replayed = self.replay(name, &mut problems);
@@ -128,6 +150,99 @@ impl Session {
         } else {
             Err(VerificationFailed(report).into())
         }
+    }
+
+    /// Admit each transaction's signer under the signers in force before it,
+    /// as `commit` does at write time, and check what it wrote: a record's
+    /// author or observer is its signer, and an acceptance needs the
+    /// requirement's approver role. Returns how many transactions each
+    /// signer signed.
+    fn check_signers(&self, trust: Option<&str>, problems: &mut Vec<String>) -> Result<Value> {
+        let log = self.db.transactions(0)?;
+        let catalogs: Vec<Option<Value>> = log
+            .iter()
+            .map(|t| match &t.body.catalog {
+                Some(sha) => Ok(self
+                    .db
+                    .current("catalogs", sha)?
+                    .map(|b| serde_json::from_slice(&b))
+                    .transpose()?),
+                None => Ok(None),
+            })
+            .collect::<Result<_>>()?;
+        if let (Some(trusted), Some(first)) = (trust, log.first())
+            && first.body.public_key.as_deref() != Some(trusted)
+        {
+            problems.push(format!(
+                "Transaction 1 is signed by {} with key {}; --trust names {trusted}",
+                first.body.signer.as_deref().unwrap_or("nobody"),
+                first.body.public_key.as_deref().unwrap_or("none")
+            ));
+        }
+        let mut counts = Map::<u64>::new();
+        let mut prior: Option<&Value> = None;
+        for (i, t) in log.iter().enumerate() {
+            let seq = t.body.seq;
+            let next = catalogs[i].as_ref();
+            // An import is logged before the catalog its transaction records,
+            // so it is admitted under the next catalog.
+            let next_or_later = next.or_else(|| catalogs[i..].iter().flatten().next());
+            let (Some(name), Some(key)) = (&t.body.signer, &t.body.public_key) else {
+                prior = next.or(prior);
+                continue;
+            };
+            *counts.entry(name.clone()).or_default() += 1;
+            let signer = match signing::admit(prior, next_or_later, name, key) {
+                Ok(signer) => signer,
+                Err(e) => {
+                    problems.push(format!("Transaction {seq} ({}): {e}", t.body.action));
+                    prior = next.or(prior);
+                    continue;
+                }
+            };
+            let policy = next.or(prior).map(|c| &c["policy"]);
+            // An import logs records written before the log existed; their
+            // authors did not sign them.
+            let imported = t.body.action == "import";
+            for w in t.body.writes.iter().filter(|_| !imported) {
+                if matches!(w.collection.as_str(), "heads" | "catalogs") {
+                    continue;
+                }
+                let Some(record) = self
+                    .db
+                    .current(&w.collection, &w.key)
+                    .ok()
+                    .flatten()
+                    .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+                else {
+                    continue;
+                };
+                for field in ["author", "observer"] {
+                    if let Some(by) = record[field].as_str()
+                        && by != name
+                    {
+                        problems.push(format!(
+                            "Transaction {seq} ({}): {name} signed a record by {by}",
+                            t.body.action
+                        ));
+                    }
+                }
+                if record["type"] == "ruling"
+                    && record["verdict"] == "accept"
+                    && let Some(scope) = record["scope"].as_str()
+                    && let Some(role) =
+                        policy.and_then(|p| p["requirements"][scope]["approver_role"].as_str())
+                    && !signer.roles.contains(role)
+                {
+                    problems.push(format!(
+                        "Transaction {seq} ({}): {name} accepted {scope} without the {role} role",
+                        t.body.action
+                    ));
+                }
+            }
+            prior = next.or(prior);
+        }
+        Ok(json!(counts))
     }
 
     /// Replay one release from its record: the BOM and GLB digests, the
@@ -337,7 +452,8 @@ impl Session {
             rows.push(
                 json!({"tx":b.seq,"recorded_at":format_instant(b.recorded_unix_ms),
                 "recorded_unix_ms":b.recorded_unix_ms,"action":b.action,"channel":b.channel,
-                "catalog":b.catalog,"hash":t.hash,"writes":writes}),
+                "catalog":b.catalog,"hash":t.hash,"signer":b.signer,"public_key":b.public_key,
+                "signature":t.signature,"writes":writes}),
             );
         }
         Ok(json!(rows))

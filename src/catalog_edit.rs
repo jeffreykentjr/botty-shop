@@ -1,5 +1,5 @@
-//! `policy` and `add-part`: the two catalog edits a maker would otherwise make
-//! by hand. Each rewrites botty.json atomically in sorted-key form under the
+//! `policy`, `add-part`, `trust` and `untrust`: the catalog edits a maker
+//! would otherwise make by hand. Each rewrites botty.json atomically in sorted-key form under the
 //! ledger's write lock, and the transaction logs the catalog it wrote.
 use super::*;
 use crate::refusal::{refusal, refuse_unless};
@@ -15,10 +15,6 @@ pub struct PolicyEdit {
     #[arg(long)]
     #[serde(default)]
     unrequire: Vec<String>,
-    /// Give an author a role: AUTHOR=ROLE.
-    #[arg(long)]
-    #[serde(default)]
-    role: Vec<String>,
     /// Name the role that may grant concessions on a scope: SCOPE=ROLE.
     #[arg(long)]
     #[serde(default)]
@@ -35,7 +31,6 @@ impl PolicyEdit {
     pub fn edits(&self) -> bool {
         !(self.require.is_empty()
             && self.unrequire.is_empty()
-            && self.role.is_empty()
             && self.concession.is_empty()
             && self.condition.is_empty())
     }
@@ -80,8 +75,8 @@ impl Session {
         Ok(serde_json::from_slice(&bytes)?)
     }
 
-    /// Check an edited catalog against the schema, then replace botty.json
-    /// with it in one rename.
+    /// Check an edited catalog against the schema and admit its signer, then
+    /// replace botty.json with it in one rename.
     pub(super) fn write_catalog(&self, value: &Value) -> Result<()> {
         serde_json::from_value::<Catalog>(value.clone()).map_err(|e| {
             PreflightReport::from(PreflightError::InvalidCatalog {
@@ -90,6 +85,8 @@ impl Session {
         })?;
         let mut text = serde_json::to_string_pretty(value)?;
         text.push('\n');
+        // Refuse an edit this signer may not make before the file changes.
+        self.authorize(Some(text.as_bytes()))?;
         let mut temp = tempfile::NamedTempFile::new_in(&self.root)?;
         temp.write_all(text.as_bytes())?;
         temp.as_file().sync_all()?;
@@ -100,7 +97,9 @@ impl Session {
 
     pub(super) fn policy(&self, edit: PolicyEdit) -> Result<Value> {
         if !edit.edits() {
-            return Ok(serde_json::to_value(self.catalog()?.policy)?);
+            let mut policy = self.catalog()?.policy;
+            policy.roles.clear();
+            return Ok(serde_json::to_value(policy)?);
         }
         let mut catalog = self.catalog_value()?;
         let policy = catalog
@@ -118,14 +117,6 @@ impl Session {
             scopes.remove(scope);
         }
         policy["required"] = json!(scopes);
-        for given in &edit.role {
-            let (author, role) = pair("role", given)?;
-            let roles = &mut policy["roles"][author];
-            let mut set: BTreeSet<String> =
-                serde_json::from_value(roles.take()).unwrap_or_default();
-            set.insert(role.to_owned());
-            *roles = json!(set);
-        }
         for given in &edit.concession {
             let (scope, role) = pair("concession", given)?;
             policy["concessions"][scope] = json!(role);
@@ -251,4 +242,70 @@ impl Session {
         }
         Ok(json!({"part":name,"definition":part,"added":added,"pinned":pinned,"files":files}))
     }
+}
+
+impl Session {
+    /// Pin signers in botty.json: each name with its public key, read from
+    /// the local key of that name unless given, and its roles.
+    pub(super) fn trust(
+        &self,
+        names: &[String],
+        key: Option<&str>,
+        roles: &[String],
+    ) -> Result<Value> {
+        ensure!(
+            key.is_none() || names.len() == 1,
+            "--key names one signer's public key; trust one signer at a time with it"
+        );
+        let mut catalog = self.catalog_value()?;
+        let mut signers = signing::pinned(&catalog)?;
+        for name in names {
+            signing::check_name(name)?;
+            let public_key = match key {
+                Some(k) => k.to_owned(),
+                None => signing::load(&signing::keys_dir()?, name)?.public_key(),
+            };
+            signing::check_public_key(&public_key)?;
+            let kept = signers.remove(name).map(|s| s.roles).unwrap_or_default();
+            let roles = if roles.is_empty() {
+                kept
+            } else {
+                roles.iter().cloned().collect()
+            };
+            signers.insert(name.clone(), signing::Signer { public_key, roles });
+        }
+        catalog["signers"] = serde_json::to_value(&signers)?;
+        self.write_catalog(&catalog)?;
+        Ok(signer_rows(&signers))
+    }
+
+    /// Remove a signer from botty.json, keeping at least one release manager.
+    pub(super) fn untrust(&self, name: &str) -> Result<Value> {
+        let mut catalog = self.catalog_value()?;
+        let mut signers = signing::pinned(&catalog)?;
+        refuse_unless!(
+            signers.remove(name).is_some(),
+            "unknown-signer",
+            json!({"signer": name}),
+            "{name} is not a trusted signer of this project"
+        );
+        refuse_unless!(
+            signers
+                .values()
+                .any(|s| s.roles.contains(signing::RELEASE_MANAGER)),
+            "last-release-manager",
+            json!({"signer": name}),
+            "Removing {name} would leave no signer with the {} role",
+            signing::RELEASE_MANAGER
+        );
+        catalog["signers"] = serde_json::to_value(&signers)?;
+        self.write_catalog(&catalog)?;
+        Ok(signer_rows(&signers))
+    }
+}
+
+/// The signers as rows of name, public key and roles.
+fn signer_rows(signers: &signing::Signers) -> Value {
+    json!({"signers": signers.iter().map(|(name, s)| json!({"name": name,
+        "public_key": s.public_key, "roles": s.roles})).collect::<Vec<_>>()})
 }

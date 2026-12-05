@@ -1,5 +1,6 @@
 use anyhow::{Context, Result};
 use botty_shop::refusal::{error_object, error_text};
+use botty_shop::signing;
 use botty_shop::view::Pick;
 use botty_shop::{Action, Channel, Shop};
 use clap::{Parser, Subcommand};
@@ -25,6 +26,10 @@ struct Cli {
     /// Keep only rows with this status; `unreleased` keeps every status except released.
     #[arg(long, global = true)]
     status: Option<String>,
+    /// Sign writes with this key. Commands that record an author or observer sign as that
+    /// name; others fall back to BOTTY_SHOP_SIGNER.
+    #[arg(long, global = true)]
+    signer: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
@@ -34,6 +39,61 @@ enum Command {
     Shop(Box<Action>),
     /// Serve the same operations over newline-delimited MCP on stdio.
     Mcp,
+    /// Create or show signing keys in BOTTY_SHOP_KEYS, by default botty-shop/keys in the user's config directory.
+    #[command(subcommand)]
+    Key(KeyCommand),
+}
+#[derive(Subcommand)]
+enum KeyCommand {
+    /// Create a signing key for each name and print its public key.
+    New {
+        #[arg(required = true)]
+        names: Vec<String>,
+    },
+    /// Print the public key of each named key.
+    Show {
+        #[arg(required = true)]
+        names: Vec<String>,
+    },
+}
+
+/// Create or read keys and print each public key.
+fn keys(command: KeyCommand, as_json: bool) -> Result<()> {
+    let dir = signing::keys_dir()?;
+    let (names, create) = match command {
+        KeyCommand::New { names } => (names, true),
+        KeyCommand::Show { names } => (names, false),
+    };
+    let mut rows = Vec::new();
+    for name in names {
+        let public_key = if create {
+            signing::create(&dir, &name)
+        } else {
+            signing::load(&dir, &name).map(|k| k.public_key())
+        };
+        match public_key {
+            Ok(public_key) => rows.push(json!({"name": name, "public_key": public_key})),
+            Err(e) => {
+                if as_json {
+                    println!("{}", serde_json::to_string_pretty(&error_object(&e))?);
+                }
+                eprintln!("Error: {}", error_text(&e));
+                std::process::exit(1);
+            }
+        }
+    }
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&rows)?);
+    } else {
+        for row in rows {
+            println!(
+                "{}  {}",
+                row["public_key"].as_str().unwrap_or(""),
+                row["name"].as_str().unwrap_or("")
+            );
+        }
+    }
+    Ok(())
 }
 
 fn tools() -> Vec<Value> {
@@ -154,11 +214,15 @@ fn serve(shop: &Shop) -> Result<()> {
 fn main() -> Result<()> {
     let cli = Cli::parse();
     let channel = match cli.command {
+        Command::Key(command) => return keys(command, cli.json),
         Command::Mcp => Channel::Mcp,
         Command::Shop(_) => Channel::Cli,
     };
-    let shop = Shop::open(&cli.project, channel).context("Open project")?;
+    let shop = Shop::open(&cli.project, channel)
+        .context("Open project")?
+        .signed_by(cli.signer);
     match cli.command {
+        Command::Key(_) => unreachable!("handled above"),
         Command::Mcp => serve(&shop),
         Command::Shop(action) => {
             let pick = Pick {

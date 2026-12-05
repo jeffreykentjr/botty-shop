@@ -12,6 +12,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from showcase import run  # noqa: E402
 
 BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
@@ -19,6 +22,7 @@ BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
 
 def exercise(project):
     cases, releases = run(project)
+    keys.trust(project, "reviewer", "mechanic", "inspector")
     db = project / ".botty-shop/ledger.sqlite"
 
     def cli(*args, fail=None):

@@ -10,6 +10,8 @@ import struct
 import subprocess
 import tempfile
 
+import keys
+
 ROOT = Path(__file__).resolve().parents[1]
 
 def shop_binary():
@@ -27,6 +29,8 @@ def run(record=False):
         shutil.copytree(
             ROOT / "kits/kenney", project, ignore=shutil.ignore_patterns(".botty-shop")
         )
+        keys.isolate()
+        keys.trust(project, binary=shop_binary())
 
         def cli(*args, ok=True):
             result = subprocess.run(

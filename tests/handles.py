@@ -12,6 +12,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from showcase import run
 
 BIN = os.getenv("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
@@ -58,6 +61,7 @@ def mcp(project, calls):
 with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "garage"
     run(project)
+    keys.trust(project, "tester", "reviewer", "maker", "x")
     van = project / "van"
 
     # Candidate handles: edition, name, prefix of six or more, full digest.

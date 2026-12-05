@@ -10,6 +10,8 @@ import struct
 import subprocess
 import tempfile
 
+import keys
+
 ROOT = Path(__file__).resolve().parents[1]
 
 def shop_binary():
@@ -195,6 +197,7 @@ def release(name, project, dest):
             subprocess.check_output([binary, "--project", project, "--json", *args])
         )
 
+    keys.trust(project, binary=binary)
     cli("propose", name, "--name", name)
     receipt = cli("publish", name)
     path = project / receipt["glb"]
@@ -231,6 +234,7 @@ def main():
         return
     out = KIT / "editions"
     out.mkdir(exist_ok=True)
+    keys.isolate()
     with tempfile.TemporaryDirectory() as tmp:
         for name in car_names():
             project = Path(tmp) / name

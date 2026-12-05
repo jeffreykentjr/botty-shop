@@ -26,14 +26,15 @@ Rejected the oversized tires on the Panel Van and released it on its stock tires
 
 The script:
 
-1. Installs the starter kit: three source GLBs, `street` and `rally` trims, and a policy requiring `WheelFL.fit` and `car.engine` inspections.
-2. Confirms preflight refuses a wheel in the `Front` slot (`kind-mismatch`).
-3. Proposes Street, stock Rally and Rally v2 with the supplier's revised nose, named `street`, `stock` and `sport-nose` so later commands can refer to them.
-4. Tries to publish Street before inspection; the release is refused.
-5. Records engine evidence from the Godot and Three.js captures in `evidence/inspections`, after confirming each capture matches the regenerated GLB, and measures each car against the Rally front fit plan.
-6. Records a decision per requirement and publishes Street v1, Rally v1 and Rally v2.
-7. Prepares the Coachworks Panel Van in `my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels. Each tire overlaps its arch by 70 mm; the trial is rejected and refused at publication.
-8. Proposes the van again on its stock tires, measures 68 mm of clearance under every arch, accepts it and publishes `panel-van`.
+1. Creates signing keys for its three signers, `showcase maker`, `engine rehearsal` and `fit inspector`, in your keys directory (`~/.config/botty-shop/keys` unless `BOTTY_SHOP_KEYS` names another), and keeps any it finds there. Every write is signed by one of them.
+2. Installs the starter kit: three source GLBs, `street` and `rally` trims, and a policy requiring `WheelFL.fit` and `car.engine` inspections. It pins the three signers in `botty.json`: the maker as maker and release manager, the other two as inspectors.
+3. Confirms preflight refuses a wheel in the `Front` slot (`kind-mismatch`).
+4. Proposes Street, stock Rally and Rally v2 with the supplier's revised nose, named `street`, `stock` and `sport-nose` so later commands can refer to them.
+5. Tries to publish Street before inspection; the release is refused.
+6. Records engine evidence from the Godot and Three.js captures in `evidence/inspections`, after confirming each capture matches the regenerated GLB, and measures each car against the Rally front fit plan.
+7. Records a decision per requirement and publishes Street v1, Rally v1 and Rally v2.
+8. Prepares the Coachworks Panel Van in `my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels. Each tire overlaps its arch by 70 mm; the trial is rejected and refused at publication.
+9. Proposes the van again on its stock tires, measures 68 mm of clearance under every arch, accepts it and publishes `panel-van`.
 
 ![The Panel Van's front-left arch at 18° of lock: the stock tire clears it by 68 mm, the oversized tire cuts 70 mm into it.](figures/arch-contact.png)
 
@@ -49,8 +50,8 @@ botty-shop show rally-v2
 ```text
 rally-v2   candidate 569217f (trim rally)
 glb        .botty-shop/exports/rally-v2.glb  sha256 9471898
-receipt    60019d2
-published  2026-12-05T15:49:08.453Z
+receipt    226f468
+published  2026-12-05T20:26:13.276Z
 change     Fit the supplier's revised nose
            baseline rally-v1; preserves Body, WheelRR
 POSITION  PART          SOURCE
@@ -119,9 +120,10 @@ rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
 
 ## Replay a release
 
-Rules and evidence keep changing after a release. Require a side view under fit revision `fit-2`:
+Rules and evidence keep changing after a release. Every write is [signed](model.md#signed-transactions): a command that records an author or observer signs with that name's key, and the rest sign as `BOTTY_SHOP_SIGNER`. Sign as the showcase's maker, the release manager who may edit the policy, and require a side view under fit revision `fit-2`:
 
 ```sh
+export BOTTY_SHOP_SIGNER="showcase maker"
 botty-shop policy --condition WheelFL.fit.revision=fit-2 --condition WheelFL.fit.camera=side
 ```
 
@@ -131,7 +133,7 @@ rule          publish needs a live accept decision on each requirement, citing a
 requirements  WheelFL.fit: camera side, revision fit-2
 ```
 
-`policy` rewrites `botty.json` and logs the catalog it wrote. Then withdraw the fit observation and ask again:
+`policy` rewrites `botty.json` and logs the catalog it wrote. Then withdraw the fit observation, signed by `fit inspector`, and ask again:
 
 ```sh
 botty-shop withdraw rally-v2/fit "fit inspector" "Capture came from another car"
@@ -157,7 +159,7 @@ botty-shop why rally-v2 WheelFL.fit --at-release
 ```
 
 ```text
-WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 60019d2)
+WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 226f468)
 rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
   note: Front wheel fits.
   rally-v2/fit  live, applicable, no dependents
@@ -165,15 +167,16 @@ rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
     if withdrawn: decision → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2
 ```
 
-That is the answer from before both changes. `verify` recomputes the release from its record and checks every record in the ledger against the transaction that wrote it:
+That is the answer from before both changes. `verify` recomputes the release from its record, checks every record in the ledger against the transaction that wrote it, and checks every transaction's signature against the signers `botty.json` trusted at that point:
 
 ```sh
 botty-shop verify rally-v2
 ```
 
 ```text
-ledger    24 transactions, hash chain intact, 56 records match their logged digests
-release   rally-v2 replays from receipt 60019d2: 2 of 2 decisions match, gate open, 5 review records
+ledger    26 transactions, hash chain intact, 58 records match their logged digests
+signed    engine rehearsal 3, fit inspector 4, showcase maker 19, each trusted when it signed
+release   rally-v2 replays from receipt 226f468: 2 of 2 decisions match, gate open, 5 review records
 verified  yes
 ```
 
@@ -184,12 +187,12 @@ botty-shop log --since rally-v2
 ```
 
 ```text
-TX  TIME                      COMMAND   CHANNEL  RECORDS
-23  2026-12-05T15:49:09.594Z  policy    cli      catalog 78eadb3
-24  2026-12-05T15:49:09.613Z  withdraw  cli      withdrawal rally-v2/6 of rally-v2/fit
+TX  TIME                      COMMAND   CHANNEL  SIGNER          RECORDS
+25  2026-12-05T20:26:14.549Z  policy    cli      showcase maker  catalog bae2b8a
+26  2026-12-05T20:26:14.572Z  withdraw  cli      fit inspector   withdrawal rally-v2/6 of rally-v2/fit
 ```
 
-The policy edit stored the new catalog; the withdrawal ran under it. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
+The policy edit stored the new catalog; the withdrawal ran under it. Each transaction names its signer. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
 
 ## Ask why the tire trial was refused
 
@@ -289,17 +292,21 @@ At <http://127.0.0.1:8040/shelf>, pick **Panel Van**, open **Racks & cargo** and
 
 ![Exploded Panel Van with a trial ladder fitted](figures/van-exploded.png)
 
-To release it, prepare the Coachworks kit and propose the change at `Equipment__Cargo`, the roof fitting:
+To release it, prepare the Coachworks kit, pin yourself as its first signer and propose the change at `Equipment__Cargo`, the roof fitting:
 
 ```sh
 python3 tools/coachworks.py prepare panel-van my-van
 cd my-van
+botty-shop trust "showcase maker" --role release-manager
 botty-shop propose panel-van --set Equipment__Cargo=cargo.extension-ladder@1 --name ladder
 botty-shop publish ladder ladder-van
 botty-shop where-used cargo.extension-ladder@1
 ```
 
 ```text
+SIGNER          PUBLIC KEY        ROLES
+showcase maker  427d7e3b564ff54c  release-manager
+
 stored ladder (trim panel-van)
 candidate   ff484a0
 sha256      7a15c80 (213608 bytes)
@@ -313,14 +320,14 @@ edition    ladder-van
 candidate  ff484a0, trim panel-van
 glb        .botty-shop/exports/ladder-van.glb
 sha256     7a15c80
-receipt    9ee0bfc after ledger tx 1
+receipt    5d95b99 after ledger tx 2
 no decisions
 
 EDITION     PATH             SOURCE
 ladder-van  Equipment/Cargo  parts/cargo-extension-ladder.glb
 ```
 
-Coachworks kits require no inspections, so a valid candidate publishes directly. Every chassis takes the same shelf of rims, tires, axles, front fittings, lamps, wings and cargo; `kits/coachworks/README.md` describes the kit.
+A prepared catalog pins no signers, so the first `trust` pins its own signer. Coachworks kits require no inspections, so a valid candidate publishes directly. Every chassis takes the same shelf of rims, tires, axles, front fittings, lamps, wings and cargo; `kits/coachworks/README.md` describes the kit.
 
 ![Twelve released Coachworks cars with their fitted equipment](figures/shelf-bodies.webp)
 

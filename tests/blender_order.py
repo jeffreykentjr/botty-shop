@@ -9,6 +9,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from coachworks import prepare
 from fleet import release
 
@@ -42,6 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
     out = root / "editions"
     out.mkdir()
     prepare("panel-van", project)
+    keys.trust(project)
     baseline = release("panel-van", project, out)
     scene = root / "work.blend"
     blender("-P", SCRIPT, "--", "checkout", project, "panel-van", scene)

@@ -4,7 +4,30 @@ Change control decides which cars a part change reaches and records which builds
 
 ## Worked example: a sport nose for winter Rally
 
-Run these in the `my-garage` project from the [five-minute demo](demo.md).
+Run these in a fresh showcase project, so Rally v2 still has its fit evidence and the original policy, signing as the showcase's maker (`BOTTY_SHOP_SIGNER`, set in the [five-minute demo](demo.md#replay-a-release)). An artist rules on the request and a maker schedules the change; make their keys and pin them:
+
+```sh
+python3 tools/showcase.py winter-garage
+cd winter-garage
+botty-shop key new artist maker
+botty-shop trust artist maker
+```
+
+```text
+Released Street v1, Rally v1 and Rally v2 in winter-garage.
+Rejected the oversized tires on the Panel Van and released it on its stock tires in winter-garage/van:
+  botty-shop --project winter-garage/van list candidates
+
+60b4c27e04274a1ba8d955f85a18e2f80f994652b4a1f18748668b011428fa69  artist
+b5a5556292fdf85ce44c7af21e7345d4b00e9f3a9dd8eef01ac48f3cc28475a2  maker
+
+SIGNER            PUBLIC KEY        ROLES
+artist            60b4c27e04274a1b  -
+engine rehearsal  06cc96dddef1f26e  inspector
+fit inspector     404ddb7b0143f3d3  inspector
+maker             b5a5556292fdf85c  -
+showcase maker    427d7e3b564ff54c  maker, release-manager
+```
 
 ### Raise the change request
 
@@ -154,7 +177,7 @@ edition    winter-1042
 candidate  569217f, trim rally
 glb        .botty-shop/exports/winter-1042.glb
 sha256     9471898
-receipt    c986335 after ledger tx 27
+receipt    d3804c5 after ledger tx 30
 target     winter console build 1042
 orders     winter-nose
 DECISION    SCOPE        STATUS

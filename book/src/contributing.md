@@ -30,7 +30,7 @@ for t in workflow handles assemblies fit quality ledger publication_race handoff
 done
 ```
 
-`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, field selection and table layout, the `botty-release` event schedules in both builds and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects and asserts on JSON fields and error codes, never on message text:
+`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, key handling and signer admission, `tests/signed_ledger.rs` (tampered copies of a signed project and refused unsigned or wrongly signed writes), field selection and table layout, the `botty-release` event schedules in both builds and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects, signs with keys in a temporary `BOTTY_SHOP_KEYS` (`tools/keys.py`), and asserts on JSON fields and error codes, never on message text:
 
 | Suite | What it exercises |
 | --- | --- |

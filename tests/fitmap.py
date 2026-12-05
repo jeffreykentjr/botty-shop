@@ -10,6 +10,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 import coachworks
 
 BIN = os.getenv("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
@@ -22,6 +25,7 @@ assert lock and float(lock.group(1)) == coachworks.STEER_MAX_RAD, lock
 with tempfile.TemporaryDirectory() as tmp:
     p = Path(tmp) / "van"
     coachworks.prepare("panel-van", p)
+    keys.trust(p)
 
     def cli(*args, ok=True):
         q = subprocess.run([BIN, "--project", p, "--json", *args], capture_output=True, text=True)

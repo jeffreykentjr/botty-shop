@@ -9,6 +9,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from coachworks import prepare
 
 BIN = os.getenv("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
@@ -16,6 +19,7 @@ ENGINE = os.getenv("GODOT_BIN", "godot")
 with tempfile.TemporaryDirectory() as tmp:
     p = Path(tmp) / "garage"
     prepare("panel-van", p)
+    keys.trust(p, "driver", "inspector")
 
     def cli(*args, fail=None):
         q = subprocess.run([BIN, "--project", p, "--json", *args], capture_output=True, text=True)

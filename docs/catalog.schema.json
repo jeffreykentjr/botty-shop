@@ -178,16 +178,6 @@
             "$ref": "#/$defs/Requirement"
           },
           "type": "object"
-        },
-        "roles": {
-          "additionalProperties": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "uniqueItems": true
-          },
-          "type": "object"
         }
       },
       "required": [
@@ -266,6 +256,29 @@
       },
       "required": [
         "when"
+      ],
+      "type": "object"
+    },
+    "Signer": {
+      "additionalProperties": false,
+      "description": "One trusted signer as `botty.json` pins it under `signers`.",
+      "properties": {
+        "public_key": {
+          "description": "Ed25519 public key as 64 hex digits.",
+          "type": "string"
+        },
+        "roles": {
+          "default": [],
+          "description": "Roles such as maker, inspector, release-manager or packager. A\nrequirement's approver_role and a concession's role name one of these.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "public_key"
       ],
       "type": "object"
     },
@@ -412,6 +425,14 @@
       "format": "uint32",
       "minimum": 0,
       "type": "integer"
+    },
+    "signers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Signer"
+      },
+      "default": {},
+      "description": "Who may sign this project's transactions: each signer's public key and roles.",
+      "type": "object"
     },
     "slots": {
       "additionalProperties": {

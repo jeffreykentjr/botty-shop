@@ -14,6 +14,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
 sys.path.insert(0, str(ROOT / "tools"))
+import keys  # noqa: E402 (local tools directory)
+
+keys.isolate()
 from showcase import run  # noqa: E402 (local tools directory)
 
 CLEARANCE = "Front-left arch clearance (m)"

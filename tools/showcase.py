@@ -12,13 +12,13 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from coachworks import prepare  # noqa: E402 (local tools directory)
+import keys  # noqa: E402
+from keys import shop_binary  # noqa: E402
 
-def shop_binary():
-    """BOTTY_SHOP_BIN, else the checkout's debug build, else botty-shop on PATH."""
-    built = ROOT / "target/debug/botty-shop"
-    if os.environ.get("BOTTY_SHOP_BIN"):
-        return os.environ["BOTTY_SHOP_BIN"]
-    return str(built) if built.exists() else shutil.which("botty-shop") or str(built)
+# The showcase's signers. The maker manages releases and signs every write
+# that records no author; the inspectors sign their observations.
+MAKER = "showcase maker"
+INSPECTORS = ("engine rehearsal", "fit inspector")
 
 CARS = ROOT / "evidence/cars"
 INSPECTIONS = ROOT / "evidence/inspections"
@@ -46,6 +46,7 @@ POSITIONAL = {
     "show": ["handle"],
     "policy": [],
     "init": [],
+    "trust": ["names"],
 }
 CORNERS = ("FL", "FR", "RL", "RR")
 
@@ -81,7 +82,9 @@ def shop(project, mcp):
                 return body["structuredContent"]
             assert not body["isError"], body
             return body["structuredContent"]
-        command += ["--json", op, *args]
+        command += ["--json", op]
+        for arg in args:
+            command.extend(arg if isinstance(arg, list) else [arg])
         for key, value in opts.items():
             flag = "--" + key.replace("_", "-")
             if value is True:
@@ -104,6 +107,8 @@ def shop(project, mcp):
 def rally(project, call, capture):
     """Release Street v1, Rally v1 and Rally v2 with engine and fit evidence."""
     call("init")
+    call("trust", [MAKER], role=["maker", "release-manager"])
+    call("trust", list(INSPECTORS), role=["inspector"])
     refused = call("check", "rally", set=["Front=wheel.fl@1"], fail="preflight")
     assert {(v["code"], v["path"]) for v in refused["violations"]} == {("kind-mismatch", "Front")}
     street = call("propose", "street", name="street", intent="Retain the original street trim")
@@ -227,6 +232,8 @@ def rally(project, call, capture):
 def van(project, call):
     """Reject the supplier's oversized tires on the Panel Van and release it on its stock tires."""
     prepare("panel-van", project)
+    call("trust", [MAKER], role=["maker", "release-manager"])
+    call("trust", list(INSPECTORS), role=["inspector"])
     assert call("policy", require=["car.clearance"])["required"] == ["car.clearance"]
     trial = call(
         "propose",
@@ -303,6 +310,8 @@ def run(project, capture=False, record=False, mcp=False):
     if (project / ".botty-shop").exists():
         raise SystemExit("Choose a new project directory for the walkthrough")
     project.mkdir(exist_ok=True, parents=True)
+    os.environ["BOTTY_SHOP_SIGNER"] = MAKER
+    keys.ensure(MAKER, *INSPECTORS)
     call = shop(project, mcp)
     cases, receipts = rally(project, call, capture)
     van_call = shop(project / "van", mcp)

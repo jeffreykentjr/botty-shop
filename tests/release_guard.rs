@@ -4,10 +4,31 @@ use std::{
     io::Write,
     path::Path,
     process::{Command, Output, Stdio},
+    sync::OnceLock,
 };
 
+/// A keys directory outside every project, shared by the tests, with a key
+/// for each signer they use.
+fn keys() -> &'static Path {
+    static KEYS: OnceLock<tempfile::TempDir> = OnceLock::new();
+    KEYS.get_or_init(|| {
+        let dir = tempfile::tempdir().unwrap();
+        let made = Command::new(env!("CARGO_BIN_EXE_botty-shop"))
+            .env("BOTTY_SHOP_KEYS", dir.path())
+            .args(["key", "new", "maker", "inspector", "reviewer"])
+            .output()
+            .unwrap();
+        assert!(made.status.success());
+        dir
+    })
+    .path()
+}
+
+/// Run one command. Commands without an author sign as `maker`.
 fn run(project: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_botty-shop"))
+        .env("BOTTY_SHOP_KEYS", keys())
+        .env("BOTTY_SHOP_SIGNER", "maker")
         .arg("--project")
         .arg(project)
         .arg("--json")
@@ -50,8 +71,16 @@ fn ok(project: &Path, args: &[&str]) -> Value {
     serde_json::from_slice(&out.stdout).unwrap()
 }
 
+/// Install the starter kit, signed by `maker`, and trust the inspector and
+/// reviewer.
+fn init(project: &Path) {
+    ok(project, &["init"]);
+    ok(project, &["trust", "inspector", "--role", "inspector"]);
+    ok(project, &["trust", "reviewer", "--role", "reviewer"]);
+}
+
 fn propose(project: &Path) -> String {
-    assert!(run(project, &["init"]).status.success());
+    init(project);
     ok(project, &["propose", "street"])["candidate"]
         .as_str()
         .unwrap()
@@ -182,7 +211,7 @@ fn codes(report: &Value) -> Vec<(String, String)> {
 fn preflight_reports_every_violation_with_codes() {
     let project = tempfile::tempdir().unwrap();
     let p = project.path();
-    assert!(run(p, &["init"]).status.success());
+    init(p);
     let args = [
         "check",
         "rally",
@@ -314,7 +343,7 @@ fn weakened_model_counterexample_is_refused() {
     let states = receipt["trace"]["states"].as_array().unwrap();
     let project = tempfile::tempdir().unwrap();
     let p = project.path();
-    assert!(run(p, &["init"]).status.success());
+    init(p);
     set_policy(p, states[0]["values"]["required"] == true);
 
     let mut candidate = String::new();

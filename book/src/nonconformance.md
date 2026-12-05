@@ -4,16 +4,32 @@ A **nonconformance (NCR)** keeps a measured failure attached to the candidate th
 
 ## Worked example: oversized tires
 
-Continue in `arch` with `oversize-trial` from [the tire worked example](inspection.md#worked-example-tires-that-hit-the-arch): each tire overlaps its arch by 70 mm, where the plan asks for at least 25 mm of clearance. Give the van the policy the showcase uses, with the clearance inspection required and `quality` allowed to concede it:
+Continue in `arch` with `oversize-trial` from [the tire worked example](inspection.md#worked-example-tires-that-hit-the-arch): each tire overlaps its arch by 70 mm, where the plan asks for at least 25 mm of clearance. Pin the people who will measure, rule and concede, with `lea` holding the `quality` role, and give the van the policy the showcase uses, with the clearance inspection required and `quality` allowed to concede it:
 
 ```sh
-botty-shop policy --require car.clearance --concession car.clearance=quality --role lea=quality
+botty-shop trust tester reviewer maker inspector
+botty-shop trust lea --role quality
+botty-shop policy --require car.clearance --concession car.clearance=quality
 ```
 
 ```text
+SIGNER          PUBLIC KEY        ROLES
+inspector       96fd738fa93abcc4  -
+maker           b5a5556292fdf85c  -
+reviewer        7a6840119d892f55  -
+showcase maker  427d7e3b564ff54c  release-manager
+tester          23d88d353795ad06  -
+
+SIGNER          PUBLIC KEY        ROLES
+inspector       96fd738fa93abcc4  -
+lea             9059f1897118de58  quality
+maker           b5a5556292fdf85c  -
+reviewer        7a6840119d892f55  -
+showcase maker  427d7e3b564ff54c  release-manager
+tester          23d88d353795ad06  -
+
 required     car.clearance
 rule         publish needs a live accept decision on each requirement, citing a live observation that meets it
-roles        lea: quality
 concessions  car.clearance: quality
 ```
 
@@ -146,7 +162,7 @@ edition    preview4
 candidate  3c45b45, trim panel-van
 glb        .botty-shop/exports/preview4.glb
 sha256     8365feb
-receipt    a11316d after ledger tx 15
+receipt    454d8a4 after ledger tx 18
 target     preview desktop build 4
 DECISION    SCOPE          STATUS
 preview4/3  car.clearance  reject
@@ -164,6 +180,8 @@ An FAI takes a passing fit report and an accepted engine review of one trial can
 cd ..
 python3 tools/coachworks.py prepare panel-van van
 cd van
+botty-shop trust "showcase maker" --role release-manager
+botty-shop trust inspector maker
 botty-shop propose panel-van --intent "Panel Van baseline" --name base
 botty-shop propose panel-van --baseline base --set WheelRL__Rim=rim.turbine@1 \
   --intent "Trial the turbine rim at the rear left" --name rim-trial
