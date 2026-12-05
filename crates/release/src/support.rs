@@ -600,6 +600,168 @@ pub proof fn release_replays(
     }
 }
 
+/// A release record holds up on the review it froze: it stores, for each
+/// decision, exactly the status the gate gives that decision on the frozen
+/// chain, and the gate is open there.
+pub open spec fn record_replays(
+    chain: Seq<Record>,
+    decisions: Seq<Decision>,
+    requirements: Seq<Requirement>,
+    recorded: Seq<Option<Status>>,
+) -> bool {
+    &&& recorded.len() == decisions.len()
+    &&& forall|k: int|
+        0 <= k < decisions.len() ==> #[trigger] recorded[k] == status(
+            dead_set(chain, None),
+            decisions[k],
+        )
+    &&& is_open(dead_set(chain, None), decisions, requirements)
+}
+
+fn same_status(a: Option<Status>, b: Option<Status>) -> (same: bool)
+    ensures
+        same == (a == b),
+{
+    matches!(
+        (a, b),
+        (None, None) | (Some(Status::Accept), Some(Status::Accept)) | (
+            Some(Status::Reject),
+            Some(Status::Reject),
+        ) | (Some(Status::NeedsReview), Some(Status::NeedsReview))
+    )
+}
+
+/// A release record checked against the review it froze.
+#[derive(Debug)]
+pub struct Replay {
+    /// The gate on the frozen chain.
+    pub gate: Gate,
+    /// Whether the record stores each decision's replayed status.
+    pub matches: Vec<bool>,
+    /// The record replays: every stored status matches and the gate opens.
+    pub replays: bool,
+}
+
+/// Replay a release record: run the gate on the frozen chain and compare each
+/// stored status with the one the gate gives. `verify` calls this for every
+/// edition, with `recorded[k]` the status the record stores for decision `k`.
+pub fn replay(
+    chain: &[Record],
+    decisions: &[Decision],
+    requirements: &[Requirement],
+    recorded: &[Option<Status>],
+) -> (r: Replay)
+    ensures
+        r.gate.statuses@.len() == decisions@.len(),
+        forall|k: int|
+            0 <= k < decisions@.len() ==> #[trigger] r.gate.statuses@[k] == status(
+                dead_set(chain@, None),
+                decisions@[k],
+            ),
+        r.gate.open == is_open(dead_set(chain@, None), decisions@, requirements@),
+        r.matches@.len() == decisions@.len(),
+        forall|k: int|
+            0 <= k < decisions@.len() ==> #[trigger] r.matches@[k] == (k < recorded@.len()
+                && recorded@[k] == status(dead_set(chain@, None), decisions@[k])),
+        r.replays == record_replays(chain@, decisions@, requirements@, recorded@),
+{
+    let dead = withdrawn(chain, None);
+    let gate = gate(&dead, decisions, requirements);
+    let n = decisions.len();
+    let mut matches: Vec<bool> = Vec::new();
+    let mut all = true;
+    let mut k: usize = 0;
+    while k < n
+        invariant
+            n == decisions@.len(),
+            k <= n,
+            dead@ == dead_set(chain@, None),
+            gate.statuses@.len() == n,
+            forall|i: int| 0 <= i < n ==> #[trigger] gate.statuses@[i] == status(dead@, decisions@[i]),
+            matches@.len() == k,
+            forall|i: int|
+                0 <= i < k ==> #[trigger] matches@[i] == (i < recorded@.len() && recorded@[i]
+                    == status(dead@, decisions@[i])),
+            all == forall|i: int| 0 <= i < k ==> #[trigger] matches@[i],
+        decreases n - k,
+    {
+        let m = k < recorded.len() && same_status(recorded[k], gate.statuses[k]);
+        let ghost before = matches@;
+        matches.push(m);
+        proof {
+            assert(matches@ =~= before.push(m));
+            assert forall|i: int| 0 <= i < k implies #[trigger] matches@[i] == before[i] by {}
+            assert((all && m) == forall|i: int| 0 <= i < k + 1 ==> #[trigger] matches@[i]) by {
+                if !m {
+                    assert(!matches@[k as int]);
+                }
+                if !all {
+                    let j = choose|j: int| 0 <= j < k && !#[trigger] before[j];
+                    assert(!matches@[j]);
+                }
+            }
+        }
+        all = all && m;
+        k += 1;
+    }
+    let replays = all && recorded.len() == n && gate.open;
+    proof {
+        if replays {
+            assert forall|i: int| 0 <= i < decisions@.len() implies #[trigger] recorded@[i]
+                == status(dead_set(chain@, None), decisions@[i]) by {
+                assert(matches@[i]);
+            }
+        }
+        if record_replays(chain@, decisions@, requirements@, recorded@) {
+            assert forall|i: int| 0 <= i < n implies #[trigger] matches@[i] by {
+                assert(recorded@[i] == status(dead_set(chain@, None), decisions@[i]));
+            }
+        }
+    }
+    Replay { gate, matches, replays }
+}
+
+/// A record that stores an accepted decision the frozen review does not
+/// support, because every observation it cites was withdrawn by then or
+/// because the decision itself was, never replays.
+pub proof fn unsupported_claim_fails(
+    chain: Seq<Record>,
+    decisions: Seq<Decision>,
+    requirements: Seq<Requirement>,
+    recorded: Seq<Option<Status>>,
+    k: int,
+)
+    requires
+        0 <= k < decisions.len(),
+        recorded.len() == decisions.len(),
+        recorded[k] == Some(Status::Accept),
+        !live(dead_set(chain, None), decisions[k].record as int) || !supported(
+            dead_set(chain, None),
+            decisions[k],
+        ),
+    ensures
+        !record_replays(chain, decisions, requirements, recorded),
+{
+    assert(status(dead_set(chain, None), decisions[k]) != Some(Status::Accept));
+}
+
+/// A record that replays on the review it froze still replays on the first
+/// `s.len()` records of the chain after anything is appended, so `verify`
+/// gives the same verdict on a release whenever it runs.
+pub proof fn record_replays_after_append(
+    s: Seq<Record>,
+    t: Seq<Record>,
+    decisions: Seq<Decision>,
+    requirements: Seq<Requirement>,
+    recorded: Seq<Option<Status>>,
+)
+    ensures
+        record_replays((s + t).subrange(0, s.len() as int), decisions, requirements, recorded)
+            == record_replays(s, decisions, requirements, recorded),
+{
+    assert((s + t).subrange(0, s.len() as int) =~= s);
+}
+
 /// Withdrawing `root` by hypothesis, as `why` does, withdraws exactly the
 /// records that appending a real withdrawal of `root` would.
 pub proof fn hypothetical_withdrawal_is_appended(c: Seq<Record>, root: usize, i: int)
@@ -743,3 +905,66 @@ pub fn concession_in_effect(
 }
 
 } // verus!
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An observation at 0 and an acceptance of requirement 0 citing it at 1,
+    /// then whatever `more` appends.
+    fn accepted(more: &[Record]) -> (Vec<Record>, Vec<Decision>, Vec<Requirement>) {
+        let mut chain = vec![
+            Record {
+                retracts: None,
+                source: None,
+            },
+            Record {
+                retracts: None,
+                source: None,
+            },
+        ];
+        chain.extend_from_slice(more);
+        let decision = Decision {
+            record: 1,
+            scope: 0,
+            verdict: Verdict::Accept,
+            cited: vec![Citation {
+                record: 0,
+                applicable: true,
+            }],
+            waived: false,
+        };
+        (
+            chain,
+            vec![decision],
+            vec![Requirement {
+                scope: 0,
+                waived: false,
+            }],
+        )
+    }
+
+    #[test]
+    fn a_record_replays_only_with_the_statuses_the_gate_gives() {
+        let (chain, decisions, requirements) = accepted(&[]);
+        let replay = |recorded: &[Option<Status>]| {
+            super::replay(&chain, &decisions, &requirements, recorded).replays
+        };
+        assert!(replay(&[Some(Status::Accept)]));
+        assert!(!replay(&[Some(Status::Reject)]));
+        assert!(!replay(&[None]));
+        assert!(!replay(&[]));
+    }
+
+    #[test]
+    fn an_accept_whose_support_was_withdrawn_does_not_replay() {
+        let withdrawal = Record {
+            retracts: Some(0),
+            source: None,
+        };
+        let (chain, decisions, requirements) = accepted(&[withdrawal]);
+        let replay = super::replay(&chain, &decisions, &requirements, &[Some(Status::Accept)]);
+        assert_eq!(replay.gate.statuses, vec![Some(Status::NeedsReview)]);
+        assert!(!replay.gate.open && replay.matches == vec![false] && !replay.replays);
+    }
+}

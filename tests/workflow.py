@@ -53,10 +53,10 @@ def exercise(project):
     cli("publish", "street", "stock", fail="name-taken")
     cli(
         "decide", "sport-nose", "WheelFL.fit", "reviewer", "accept", "Engine evidence as ground",
-        "--support", "engine", fail="error",
+        "--support", "engine", fail="invalid-support",
     )
     assert cli("stage", "sport-nose-v9", fail="unknown-handle")["suggestions"] == ["sport-nose"]
-    cli("check", "rally", "--name", "draft", fail="error")
+    cli("check", "rally", "--name", "draft", fail="nothing-to-name")
     staged = cli("stage", "rally-v2", "--to", "exports/rally-v2.glb")
     assert staged["edition"] == "rally-v2" and staged["candidate"] == fixed
     assert (project / staged["output"]).read_bytes() == (project / staged["glb"]).read_bytes()
@@ -140,7 +140,7 @@ def exercise(project):
         moved = [(d["scope"], d["from"], d["to"]) for d in effects["decisions"]]
         assert moved == ([] if label == "bench" else [("WheelFL.pivot", "accept", "needs-review")])
         assert effects["editions"] == []
-    cli("withdraw", "stock/hub", "mechanic", "Twice", fail="error")
+    cli("withdraw", "stock/hub", "mechanic", "Twice", fail="already-withdrawn")
     blocked = cli("publish", stock, "late", fail="release-blocked")
     assert [b["scope"] for b in blocked["blocking"]] == ["WheelFL.pivot"]
     historical = cli("history", "rally-v1")
@@ -154,6 +154,11 @@ def exercise(project):
     assert cli("publish", fixed, "after-policy", fail="release-blocked")["missing"] == ["car.lighting"]
     assert cli("publish", fixed, "rally-v2") == receipt
     cli("policy", "--unrequire", "car.lighting")
+    assert catalog.read_bytes() == original
+    # Malformed policy edits are refused before botty.json changes.
+    for edit in (["--condition", "car.lighting.mood=dark"], ["--condition", "car.lighting.loaded=maybe"],
+                 ["--condition", "lighting=night"], ["--concession", "car.lighting"]):
+        assert cli("policy", *edit, fail="invalid-policy-edit")["option"] == edit[0][2:], edit
     assert catalog.read_bytes() == original
     refused = cli("check", "rally", "--baseline", "rally-v2", "--preserve", "Front", fail="preflight")
     assert violations(refused) == {("preserved-changed", "Front")}

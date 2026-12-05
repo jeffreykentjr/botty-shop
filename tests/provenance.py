@@ -29,15 +29,14 @@ def sha256(data):
 
 
 def shop(project):
-    def cli(*args, fail=None, code=None):
+    def cli(*args, fail=None):
         result = subprocess.run(
             [BIN, "--project", project, "--json", *args], capture_output=True, text=True
         )
         if fail:
             assert result.returncode, (args, result.stdout)
             error = json.loads(result.stdout)
-            if code:
-                assert error["code"] == code, (args, error)
+            assert error["code"] == fail, (args, error)
             return error
         assert result.returncode == 0, (args, result.stderr)
         return json.loads(result.stdout)
@@ -117,7 +116,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert {"botty.json", "bom", "parts/rally-v2.glb", "geometry/worker.mjs"} <= names, names
     # Attesting again gives the same envelope; a signer without the release-manager role cannot.
     assert cli("attest", "rally-v2")["sha256"] == sha256(envelope.read_bytes())
-    cli("--signer", "mallory", "attest", "rally-v1", fail=True, code="lacks-authority")
+    cli("--signer", "mallory", "attest", "rally-v1", fail="lacks-authority")
 
     # A changed subject under the old signature: both verifiers reject it.
     tampered = json.loads(envelope.read_text())
@@ -128,18 +127,18 @@ with tempfile.TemporaryDirectory() as tmp:
     forged.write_text(json.dumps(tampered) + "\n")
     rejected = independent(forged, manager)
     assert rejected.returncode == 1 and "rejected" in rejected.stdout, rejected.stdout
-    cli("verify", "rally-v2", "--attestation", "forged.intoto.jsonl", fail=True)
+    cli("verify", "rally-v2", "--attestation", "forged.intoto.jsonl", fail="verification-failed")
     # The same lie signed by a key botty.json does not pin as a release manager.
     (project / "lie.json").write_text(json.dumps(lie))
     (project / "mallory.intoto.jsonl").write_text(sign("mallory", project / "lie.json", IN_TOTO))
     assert independent(project / "mallory.intoto.jsonl", manager).returncode == 1
-    error = cli("verify", "rally-v2", "--attestation", "mallory.intoto.jsonl", fail=True)
+    error = cli("verify", "rally-v2", "--attestation", "mallory.intoto.jsonl", fail="verification-failed")
     assert error["attestation"]["signer"] is None and error["problems"][0].startswith("Attestation:"), error
     # The release manager's own signature on a statement the ledger does not
     # support: the signature holds, and our verify names the difference.
     (project / "signed-lie.intoto.jsonl").write_text(sign(MAKER, project / "lie.json", IN_TOTO))
     assert independent(project / "signed-lie.intoto.jsonl", manager).returncode == 0
-    error = cli("verify", "rally-v2", "--attestation", "signed-lie.intoto.jsonl", fail=True)
+    error = cli("verify", "rally-v2", "--attestation", "signed-lie.intoto.jsonl", fail="verification-failed")
     assert any("subject.0.digest.sha256" in p for p in error["problems"]), error
 
     # Rebuild: the pinned sources and the bundled composer give the released bytes.
@@ -149,7 +148,7 @@ with tempfile.TemporaryDirectory() as tmp:
     source = project / "parts/rally-v2.glb"
     original = source.read_bytes()
     source.write_bytes(original + b"\0")
-    error = cli("verify", "rally-v2", "--rebuild", fail=True)
+    error = cli("verify", "rally-v2", "--rebuild", fail="verification-failed")
     assert "Source parts/rally-v2.glb differs from its pinned digest" in error["problems"], error
     assert error["rebuild"]["sha256"] is None
     source.write_bytes(original)
@@ -157,21 +156,21 @@ with tempfile.TemporaryDirectory() as tmp:
     bundle = (ROOT / "geometry/worker.mjs").read_text()
     assert bundle.count('createScene("Botty Shop")') == 1
     (project / "composer.mjs").write_text(bundle.replace('createScene("Botty Shop")', 'createScene("Botty Shop 2")'))
-    error = cli("verify", "rally-v2", "--rebuild", "--composer", "composer.mjs", fail=True)
+    error = cli("verify", "rally-v2", "--rebuild", "--composer", "composer.mjs", fail="verification-failed")
     assert any(p.startswith("The composer bundle") for p in error["problems"]), error
     assert any(p.startswith("The rebuilt GLB") for p in error["problems"]), error
     assert error["rebuild"]["sha256"] not in (None, error["rebuild"]["released"])
 
     # Package loads: only a pinned packager's signature over load.json counts.
-    cli("register-load", "unsigned", package(project, cli, "rally-v2", "unsigned", sign_it=False), fail=True, code="unsigned-load")
-    cli("register-load", "by-maker", package(project, cli, "rally-v2", "by-maker", packager=MAKER), fail=True, code="lacks-authority")
+    cli("register-load", "unsigned", package(project, cli, "rally-v2", "unsigned", sign_it=False), fail="unsigned-load")
+    cli("register-load", "by-maker", package(project, cli, "rally-v2", "by-maker", packager=MAKER), fail="lacks-authority")
     keys.ensure("stranger")
-    cli("register-load", "stranger", package(project, cli, "rally-v2", "stranger", packager="stranger"), fail=True, code="invalid-signature")
+    cli("register-load", "stranger", package(project, cli, "rally-v2", "stranger", packager="stranger"), fail="invalid-signature")
     edited = package(project, cli, "rally-v2", "edited")
     load = json.loads((project / edited / "load.json").read_text())
     load["fallback_reason"] = "edited after signing"
     (project / edited / "load.json").write_text(json.dumps(load))
-    cli("register-load", "edited", edited, fail=True, code="invalid-signature")
+    cli("register-load", "edited", edited, fail="invalid-signature")
     clean = cli("register-load", "clean", package(project, cli, "rally-v2", "clean"))
     assert clean["packager"] == PACKAGER
 
@@ -193,7 +192,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # A GLB file or digest finds its release; bytes no release has are refused.
     assert cli("provenance", ".botty-shop/exports/rally-v2.glb")["release"]["edition"] == "rally-v2"
     (project / "other.glb").write_bytes(b"glTF")
-    cli("provenance", "other.glb", fail=True, code="unknown-glb")
+    cli("provenance", "other.glb", fail="unknown-glb")
     # A changed source file fails its link and the verdict.
     source = project / "parts/rally-v1.glb"
     original = source.read_bytes()

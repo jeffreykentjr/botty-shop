@@ -67,9 +67,8 @@ impl Session {
             "Plan did not measure this occurrence"
         );
         let h = self.history(candidate)?;
-        let decision = &h["records"][&review];
         ensure!(
-            decision["scope"] == "car.engine" && self.article_review_live(&h, &review)?,
+            h.scope(&review) == Some("car.engine") && self.article_review_live(&h, &review)?,
             "Expected a live grounded engine acceptance"
         );
         roles.insert("Body");
@@ -81,34 +80,35 @@ impl Session {
             "selection":new,"trial_mount":trial["file"]["signatures"][format!("mount:{}",a.role)]}))
     }
 
-    fn article_review_live(&self, h: &Value, review: &str) -> Result<bool> {
-        if !h["current"]
-            .as_array()
-            .unwrap()
+    fn article_review_live(&self, h: &History, review: &str) -> Result<bool> {
+        if !h
+            .current
             .iter()
-            .any(|r| r["id"] == review && r["status"] == "accept")
+            .any(|r| r.id == review && r.status == records::Standing::Accept)
         {
             return Ok(false);
         }
-        let record = &h["records"][review];
-        let support: Vec<String> = serde_json::from_value(record["support"].clone())?;
-        let events = serde_json::from_value(h["records"].clone())?;
-        let order: Vec<String> = serde_json::from_value(h["order"].clone())?;
-        let dead = quality::withdrawn(&events, &order);
-        let inspected: Vec<String> = support
-            .into_iter()
+        let Some(record) = h.records.get(review).and_then(Event::ruling) else {
+            return Ok(false);
+        };
+        let dead = quality::withdrawn(&h.records, &h.order);
+        let inspected: Vec<String> = record
+            .support
+            .iter()
             .filter(|id| {
-                let e = &events[id];
-                !dead.contains(id)
-                    && e["attachment"]["sha256"].is_string()
-                    && e["engine"].as_str().is_some_and(|s| !s.is_empty())
+                let e = h.records.get(*id).and_then(Event::observation);
+                !dead.contains(*id)
+                    && e.is_some_and(|o| {
+                        o.attachment.is_some() && o.engine.as_deref().is_some_and(|s| !s.is_empty())
+                    })
             })
+            .cloned()
             .collect();
         Ok(!inspected.is_empty()
             && self.covered(
                 &self.catalog()?.policy,
                 "car.engine",
-                record["author"].as_str().unwrap_or(""),
+                &record.author,
                 &inspected,
                 h,
             )?)
@@ -134,7 +134,7 @@ impl Session {
             }
             let h = self.history(article["candidate"].as_str().unwrap())?;
             if self.article_review_live(&h, article["review"].as_str().unwrap())?
-                && h["blockers"].as_array().unwrap().is_empty()
+                && h.blockers.is_empty()
                 && self
                     .holds(article["candidate"].as_str().unwrap())?
                     .is_empty()

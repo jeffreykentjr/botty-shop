@@ -2,7 +2,7 @@
 //! would otherwise make by hand. Each rewrites botty.json atomically in sorted-key form under the
 //! ledger's write lock, and the transaction logs the catalog it wrote.
 use super::*;
-use crate::refusal::{refusal, refuse_unless};
+use crate::refusal::{refusal, refuse, refuse_unless};
 
 #[derive(Debug, Default, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -63,7 +63,13 @@ fn pair<'a>(flag: &str, given: &'a str) -> Result<(&'a str, &'a str)> {
     given
         .split_once('=')
         .filter(|(k, v)| !k.is_empty() && !v.is_empty())
-        .with_context(|| format!("--{flag} takes KEY=VALUE, not {given:?}"))
+        .ok_or_else(|| {
+            refusal(
+                "invalid-policy-edit",
+                format!("--{flag} takes KEY=VALUE, not {given:?}"),
+                json!({"option": flag, "given": given}),
+            )
+        })
 }
 
 impl Session {
@@ -123,17 +129,28 @@ impl Session {
         }
         for given in &edit.condition {
             let (path, value) = pair("condition", given)?;
-            let (scope, key) = path
-                .rsplit_once('.')
-                .with_context(|| format!("--condition takes SCOPE.KEY=VALUE, not {given:?}"))?;
+            let malformed = json!({"option": "condition", "given": given});
+            let Some((scope, key)) = path.rsplit_once('.') else {
+                refuse!(
+                    "invalid-policy-edit",
+                    malformed,
+                    "--condition takes SCOPE.KEY=VALUE, not {given:?}"
+                );
+            };
             let value = match key {
                 "loaded" | "independent" => match value {
                     "true" => json!(true),
                     "false" => json!(false),
-                    _ => anyhow::bail!("{key} is true or false, not {value:?}"),
+                    _ => refuse!(
+                        "invalid-policy-edit",
+                        malformed,
+                        "{key} is true or false, not {value:?}"
+                    ),
                 },
                 "revision" | "camera" | "lighting" | "fit_plan" | "approver_role" => json!(value),
-                _ => anyhow::bail!(
+                _ => refuse!(
+                    "invalid-policy-edit",
+                    malformed,
                     "Unknown requirement condition {key}: use revision, camera, lighting, fit_plan, approver_role, loaded or independent"
                 ),
             };

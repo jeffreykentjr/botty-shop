@@ -2,7 +2,7 @@ use super::*;
 use botty_release::resolve::{self, Entry};
 use botty_release::support::{self, Citation, Record, Requirement as Gated, Status};
 
-#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub(super) struct Requirement {
     pub revision: String,
@@ -36,15 +36,15 @@ pub struct ObservationContext {
 /// Review records with their references still given as ids: the record a
 /// withdrawal names or a ruling supersedes, and the observation a record was
 /// interpreted from.
-pub(super) fn entries<'a>(history: &'a Map<Value>, chain: &'a [String]) -> Vec<Entry<&'a str>> {
+pub(super) fn entries<'a>(history: &'a Map<Event>, chain: &'a [String]) -> Vec<Entry<&'a str>> {
     chain
         .iter()
         .map(|id| {
-            let e = &history[id];
+            let e = history.get(id);
             Entry {
                 id: id.as_str(),
-                retracts: e["withdraws"].as_str().or(e["supersedes"].as_str()),
-                source: e["source_observation"].as_str(),
+                retracts: e.and_then(Event::retracts),
+                source: e.and_then(Event::source),
             }
         })
         .collect()
@@ -52,7 +52,7 @@ pub(super) fn entries<'a>(history: &'a Map<Value>, chain: &'a [String]) -> Vec<E
 
 /// IDs of withdrawn or superseded records, including observations interpreted
 /// from a withdrawn source, as the verified closure computes them.
-pub(super) fn withdrawn(history: &Map<Value>, chain: &[String]) -> BTreeSet<String> {
+pub(super) fn withdrawn(history: &Map<Event>, chain: &[String]) -> BTreeSet<String> {
     let dead = support::withdrawn(&resolve::chain(&entries(history, chain)), None);
     chain
         .iter()
@@ -63,7 +63,7 @@ pub(super) fn withdrawn(history: &Map<Value>, chain: &[String]) -> BTreeSet<Stri
 }
 
 /// IDs of `root` and every observation interpreted from it, in chain order.
-pub(super) fn derived(history: &Map<Value>, chain: &[String], root: &str) -> BTreeSet<String> {
+pub(super) fn derived(history: &Map<Event>, chain: &[String], root: &str) -> BTreeSet<String> {
     let entries = entries(history, chain);
     let hit = match resolve::position(&entries, &root) {
         Some(p) => support::derived(&resolve::chain(&entries), p),
@@ -105,26 +105,19 @@ pub(super) struct ReviewChain<'a> {
 }
 
 impl<'a> ReviewChain<'a> {
-    pub(super) fn new(history: &'a Map<Value>, chain: &'a [String]) -> Result<Self> {
+    pub(super) fn new(history: &'a Map<Event>, chain: &'a [String]) -> Result<Self> {
         let entries = entries(history, chain);
         let records = resolve::chain(&entries);
         let mut rulings = Vec::new();
         for (position, id) in chain.iter().enumerate() {
-            let e = &history[id];
-            if e["type"] != "ruling" {
+            let Some(e) = history.get(id).and_then(Event::ruling) else {
                 continue;
-            }
-            let verdict = match e["verdict"].as_str() {
-                Some("accept") => support::Verdict::Accept,
-                Some("reject") => support::Verdict::Reject,
-                _ => anyhow::bail!("Invalid verdict on {id}"),
             };
-            let cited = e["support"]
-                .as_array()
-                .context("Invalid supports")?
-                .iter()
-                .map(|s| s.as_str().context("Invalid support"))
-                .collect::<Result<_>>()?;
+            let verdict = match e.verdict {
+                Verdict::Accept => support::Verdict::Accept,
+                Verdict::Reject => support::Verdict::Reject,
+            };
+            let cited = e.support.iter().map(String::as_str).collect();
             rulings.push(Ruling {
                 id: id.as_str(),
                 position,
@@ -219,6 +212,67 @@ pub(super) struct EvidenceGate {
     pub open: bool,
 }
 
+/// The verified gate's inputs for one review, with names beside indices.
+struct GateInputs<'h> {
+    review: ReviewChain<'h>,
+    decisions: Vec<support::Decision>,
+    requirements: Vec<Gated>,
+    /// Gated requirement names, numbered as `requirements`.
+    required: Vec<String>,
+    /// Every requirement name the decisions are numbered by.
+    names: Vec<String>,
+    applicable: BTreeSet<(String, String)>,
+}
+
+impl GateInputs<'_> {
+    /// The gate's result with ids and requirement names in place of indices.
+    fn named(self, dead: &[bool], gate: support::Gate) -> EvidenceGate {
+        let rulings = &self.review.rulings;
+        EvidenceGate {
+            open: gate.open,
+            statuses: rulings
+                .iter()
+                .zip(&gate.statuses)
+                .map(|(r, s)| (r.id.to_owned(), *s))
+                .collect(),
+            blocking: rulings
+                .iter()
+                .zip(&gate.blocking)
+                .filter(|(_, blocks)| **blocks)
+                .map(|(r, _)| r.id.to_owned())
+                .collect(),
+            missing: self
+                .required
+                .iter()
+                .zip(&gate.missing)
+                .filter(|(_, missing)| **missing)
+                .map(|(name, _)| name.clone())
+                .collect(),
+            covered: self
+                .names
+                .iter()
+                .enumerate()
+                .map(|(scope, name)| (name.clone(), support::covered(dead, &self.decisions, scope)))
+                .collect(),
+            applicable: self.applicable,
+        }
+    }
+}
+
+/// A release record replayed on its frozen review by the verified
+/// `support::replay`.
+pub(super) struct RecordReplay {
+    /// The gate on the frozen review.
+    pub gate: EvidenceGate,
+    /// Each decision on the frozen chain: its id, the status the record
+    /// stores for it and whether that is the status the gate gives.
+    pub rows: Vec<(String, Option<Status>, bool)>,
+    /// Decisions the record stores that are not on the frozen chain.
+    pub unknown: Vec<String>,
+    /// Every stored status matches, nothing extra is stored and the gate opens.
+    pub replays: bool,
+}
+
 /// Requirements publication gates on: required inspections and every requirement rule.
 pub(super) fn gated(policy: &ReleasePolicy) -> Vec<String> {
     policy
@@ -259,7 +313,7 @@ impl Session {
         if let Some(id) = &ctx.source_observation {
             let (order, all) = self.events(candidate)?;
             ensure!(
-                all.get(id).is_some_and(|x| x["type"] == "observation")
+                all.get(id).is_some_and(|x| x.observation().is_some())
                     && !withdrawn(&all, &order).contains(id),
                 "Source observation is missing or withdrawn"
             );
@@ -273,7 +327,7 @@ impl Session {
         scope: &str,
         author: &str,
         support: &[String],
-        h: &Value,
+        h: &History,
     ) -> Result<bool> {
         Ok(self
             .acceptance_gaps(policy, scope, author, support, h)?
@@ -288,7 +342,7 @@ impl Session {
         scope: &str,
         author: &str,
         support: &[String],
-        h: &Value,
+        h: &History,
     ) -> Result<Vec<String>> {
         let Some(rule) = policy.requirements.get(scope) else {
             return Ok(Vec::new());
@@ -303,65 +357,73 @@ impl Session {
         {
             gaps.push(format!("{author} lacks the {role} role"));
         }
-        let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
-        let order: Vec<String> = serde_json::from_value(h["order"].clone())?;
-        let dead = withdrawn(&events, &order);
-        let text = |v: &Value| v.as_str().unwrap_or("none").to_owned();
+        let events = &h.records;
+        let dead = withdrawn(events, &h.order);
+        let text = |v: Option<&str>| v.unwrap_or("none").to_owned();
         let mut cited = Vec::new();
         for id in support {
-            let Some(e) = events.get(id) else { continue };
+            let Some(event) = events.get(id) else {
+                continue;
+            };
             let mut why = Vec::new();
             if dead.contains(id) {
                 why.push("withdrawn".to_owned());
             }
-            if e["scope"] != scope {
-                why.push(format!("observes {}", text(&e["scope"])));
+            if event.scope() != Some(scope) {
+                why.push(format!("observes {}", text(event.scope())));
             }
-            if e["requirement"] != rule.revision {
+            let Some(e) = event.observation() else {
+                why.push(format!("is a {}, not an observation", event.kind()));
+                cited.push(format!("{}: {}", self.display(id), why.join("; ")));
+                continue;
+            };
+            if e.requirement.as_deref() != Some(rule.revision.as_str()) {
                 why.push(format!(
                     "requirement {}, needs {}",
-                    text(&e["requirement"]),
+                    text(e.requirement.as_deref()),
                     rule.revision
                 ));
             }
-            if rule.loaded && e["load_event"].is_null() {
+            if rule.loaded && e.load_event.is_none() {
                 why.push("not an observation of a packaged load".to_owned());
             }
             let mut source = e;
             loop {
                 let derived = !std::ptr::eq(source, e);
                 let from = if derived { " in its source" } else { "" };
-                if rule.independent && source["observer"] == author {
+                if rule.independent && source.observer == author {
                     why.push(format!(
                         "observed{from} by {author}, who may not approve it"
                     ));
                 }
                 if let Some(camera) = &rule.camera
-                    && source["camera"] != *camera
+                    && source.camera.as_ref() != Some(camera)
                 {
                     why.push(format!(
                         "camera {}{from}, needs {camera}",
-                        text(&source["camera"])
+                        text(source.camera.as_deref())
                     ));
                 }
                 if let Some(light) = &rule.lighting
-                    && source["lighting"] != *light
+                    && source.lighting.as_ref() != Some(light)
                 {
                     why.push(format!(
                         "lighting {}{from}, needs {light}",
-                        text(&source["lighting"])
+                        text(source.lighting.as_deref())
                     ));
                 }
-                match source["source_observation"]
-                    .as_str()
+                match source
+                    .source_observation
+                    .as_deref()
                     .and_then(|key| events.get(key))
+                    .and_then(Event::observation)
                 {
                     Some(parent) => source = parent,
                     None => break,
                 }
             }
             if let Some(plan) = &rule.fit_plan {
-                match e["fit_report"].as_str() {
+                match e.fit_report.as_deref() {
                     None => why.push(format!("no fit report against {plan}")),
                     Some(report_id) => {
                         let report = self.record("fit-reports", report_id)?;
@@ -384,28 +446,25 @@ impl Session {
         Ok(gaps)
     }
 
-    /// The release gate for one candidate, computed by the verified
-    /// `botty_release::support::gate` from its review chain, optionally after
-    /// a hypothetical withdrawal of one record. `publish`, `coverage` and
-    /// `why` all read it.
-    pub(super) fn evidence_gate(
+    /// What the verified gate reads for one candidate's review: its chain
+    /// resolved to positions, its decisions and its gated requirements, with
+    /// requirement names and ids kept beside the indices.
+    fn gate_inputs<'h>(
         &self,
         policy: &ReleasePolicy,
-        h: &Value,
+        h: &'h History,
         waivers: &[Value],
-        withdraw: Option<&str>,
-    ) -> Result<EvidenceGate> {
-        let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
-        let chain: Vec<String> = serde_json::from_value(h["order"].clone())?;
-        let review = ReviewChain::new(&events, &chain)?;
-        let rulings = &review.rulings;
-        let scopes: Vec<&str> = rulings
+    ) -> Result<GateInputs<'h>> {
+        let events = &h.records;
+        let review = ReviewChain::new(events, &h.order)?;
+        let scopes: Vec<&str> = review
+            .rulings
             .iter()
-            .map(|r| events[r.id]["scope"].as_str().unwrap_or(""))
+            .map(|r| events[r.id].scope().unwrap_or(""))
             .collect();
         let mut applicable = Vec::new();
-        for (r, scope) in rulings.iter().zip(&scopes) {
-            let author = events[r.id]["author"].as_str().unwrap_or("");
+        for (r, scope) in review.rulings.iter().zip(&scopes) {
+            let author = events[r.id].by().unwrap_or("");
             let mut row = Vec::new();
             for c in &r.cited {
                 row.push(self.covered(policy, scope, author, &[c.to_string()], h)?);
@@ -415,22 +474,17 @@ impl Session {
         let required = gated(policy);
         // Requirements are numbered with the gated ones first, then any other
         // scope a ruling answers.
-        let mut names: Vec<&str> = required.iter().map(String::as_str).collect();
+        let mut names: Vec<String> = required.clone();
         for scope in &scopes {
-            if !names.contains(scope) {
-                names.push(scope);
+            if !names.iter().any(|n| n == scope) {
+                names.push(scope.to_string());
             }
         }
-        let number = |scope: &str| {
-            names
-                .iter()
-                .position(|n| *n == scope)
-                .unwrap_or(names.len())
-        };
+        let number = |scope: &str| names.iter().position(|n| n == scope).unwrap_or(names.len());
         let decisions = review.decisions(
             |k| number(scopes[k]),
             |k, j| applicable[k][j],
-            |k| waivers.iter().any(|w| w["ruling"] == rulings[k].id),
+            |k| waivers.iter().any(|w| w["ruling"] == review.rulings[k].id),
         );
         let requirements: Vec<Gated> = required
             .iter()
@@ -440,79 +494,123 @@ impl Session {
                 waived: waivers.iter().any(|w| w["scope"] == name.as_str()),
             })
             .collect();
-        let dead = review.dead(withdraw);
-        let gate = support::gate(&dead, &decisions, &requirements);
-        let covered = names
-            .iter()
-            .enumerate()
-            .map(|(scope, name)| (name.to_string(), support::covered(&dead, &decisions, scope)))
-            .collect();
         let mut usable = BTreeSet::new();
-        for (k, r) in rulings.iter().enumerate() {
+        for (k, r) in review.rulings.iter().enumerate() {
             for (j, c) in r.cited.iter().enumerate() {
                 if applicable[k][j] {
                     usable.insert((r.id.to_owned(), c.to_string()));
                 }
             }
         }
-        Ok(EvidenceGate {
-            open: gate.open,
-            statuses: rulings
-                .iter()
-                .zip(&gate.statuses)
-                .map(|(r, s)| (r.id.to_owned(), *s))
-                .collect(),
-            blocking: rulings
-                .iter()
-                .zip(&gate.blocking)
-                .filter(|(_, blocks)| **blocks)
-                .map(|(r, _)| r.id.to_owned())
-                .collect(),
-            missing: required
-                .iter()
-                .zip(&gate.missing)
-                .filter(|(_, missing)| **missing)
-                .map(|(name, _)| name.clone())
-                .collect(),
-            covered,
+        Ok(GateInputs {
+            review,
+            decisions,
+            requirements,
+            required,
+            names,
             applicable: usable,
         })
     }
 
-    pub(super) fn coverage(&self, policy: &ReleasePolicy, h: &Value) -> Result<Value> {
+    /// The release gate for one candidate, computed by the verified
+    /// `botty_release::support::gate` from its review chain, optionally after
+    /// a hypothetical withdrawal of one record. `publish`, `coverage` and
+    /// `why` all read it.
+    pub(super) fn evidence_gate(
+        &self,
+        policy: &ReleasePolicy,
+        h: &History,
+        waivers: &[Value],
+        withdraw: Option<&str>,
+    ) -> Result<EvidenceGate> {
+        let inputs = self.gate_inputs(policy, h, waivers)?;
+        let dead = inputs.review.dead(withdraw);
+        let gate = support::gate(&dead, &inputs.decisions, &inputs.requirements);
+        Ok(inputs.named(&dead, gate))
+    }
+
+    /// Replay a release record on the review it froze with the verified
+    /// `botty_release::support::replay`: the gate on the frozen chain, and
+    /// whether the record stores exactly the status the gate gives each
+    /// decision. A stored decision the frozen review never made is reported
+    /// beside it.
+    pub(super) fn replay_record(
+        &self,
+        release: &ReleaseRecord,
+        policy: &ReleasePolicy,
+        h: &History,
+        waivers: &[Value],
+    ) -> Result<RecordReplay> {
+        let inputs = self.gate_inputs(policy, h, waivers)?;
+        let recorded: Vec<Option<Status>> = inputs
+            .review
+            .rulings
+            .iter()
+            .map(|r| release.status_of(r.id).map(Status::from))
+            .collect();
+        let replay = support::replay(
+            inputs.review.records(),
+            &inputs.decisions,
+            &inputs.requirements,
+            &recorded,
+        );
+        let unknown: Vec<String> = release
+            .dispositions
+            .iter()
+            .filter(|d| !inputs.review.rulings.iter().any(|r| r.id == d.id))
+            .map(|d| d.id.clone())
+            .collect();
+        let dead = inputs.review.dead(None);
+        let rows = inputs
+            .review
+            .rulings
+            .iter()
+            .zip(&recorded)
+            .zip(&replay.matches)
+            .map(|((r, then), ok)| (r.id.to_owned(), *then, *ok))
+            .collect();
+        let replays = replay.replays && unknown.is_empty();
+        let gate = inputs.named(&dead, replay.gate);
+        Ok(RecordReplay {
+            gate,
+            rows,
+            unknown,
+            replays,
+        })
+    }
+
+    pub(super) fn coverage(&self, policy: &ReleasePolicy, h: &History) -> Result<Value> {
         let gate = self.evidence_gate(policy, h, &[], None)?;
         let mut scopes = Vec::new();
         for scope in gated(policy) {
             scopes.push(self.scope_coverage(h, &scope, &gate, policy)?);
         }
-        Ok(json!({"candidate":h["candidate"],"scopes":scopes}))
+        Ok(json!({"candidate":h.candidate,"scopes":scopes}))
     }
 
     /// Classify every observation cited by the current decisions on one scope.
     fn scope_coverage(
         &self,
-        h: &Value,
+        h: &History,
         scope: &str,
         gate: &EvidenceGate,
         policy: &ReleasePolicy,
     ) -> Result<Value> {
-        let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
-        let order: Vec<String> = serde_json::from_value(h["order"].clone())?;
-        let dead = withdrawn(&events, &order);
+        let events = &h.records;
+        let dead = withdrawn(events, &h.order);
         let mut grounds = Vec::new();
-        for ruling in h["current"]
-            .as_array()
-            .context("Missing rulings")?
-            .iter()
-            .filter(|r| r["scope"] == scope)
-        {
-            let ruling_id = ruling["id"].as_str().context("Missing ruling")?;
-            let cited: Vec<String> = serde_json::from_value(events[ruling_id]["support"].clone())?;
+        for ruling in h.current.iter().filter(|r| r.scope == scope) {
+            let ruling_id = ruling.id.as_str();
+            let cited = events
+                .get(ruling_id)
+                .and_then(Event::ruling)
+                .map(|r| r.support.clone())
+                .unwrap_or_default();
             for id in cited {
-                let e = &events[&id];
+                let e = events.get(&id).and_then(Event::observation);
                 let state = if dead.contains(&id) {
                     "withdrawn"
-                } else if ruling["status"] != "accept" {
+                } else if ruling.status != records::Standing::Accept {
                     "requires acceptance"
                 } else if gate
                     .applicable
@@ -522,8 +620,13 @@ impl Session {
                 } else {
                     "outside requirement"
                 };
-                let source_handle = e["source_observation"].as_str().map(|s| self.display(s));
-                grounds.push(json!({"observation":id,"handle":self.display(&id),"ruling":ruling_id,"status":state,"requirement":e["requirement"],"lighting":e["lighting"],"camera":e["camera"],"fit_report":e["fit_report"],"load_event":e["load_event"],"source":e["source_observation"],"source_handle":source_handle}));
+                let field =
+                    |f: fn(&records::Observation) -> &Option<String>| e.and_then(|o| f(o).clone());
+                let source = field(|o| &o.source_observation);
+                let source_handle = source.as_deref().map(|s| self.display(s));
+                grounds.push(json!({"observation":id,"handle":self.display(&id),"ruling":ruling_id,"status":state,
+                    "requirement":field(|o| &o.requirement),"lighting":field(|o| &o.lighting),"camera":field(|o| &o.camera),
+                    "fit_report":field(|o| &o.fit_report),"load_event":field(|o| &o.load_event),"source":source,"source_handle":source_handle}));
             }
         }
         let covered = gate.covered.get(scope).copied().unwrap_or(false);
@@ -540,38 +643,40 @@ impl Session {
     /// in force, over the review it saw, with its concessions as waivers.
     pub(super) fn why(&self, subject: &str, requirement: &str, at_release: bool) -> Result<Value> {
         let edition = match self.db.get("editions", subject)? {
-            Some(bytes) => Some(self.frozen(subject, serde_json::from_slice(&bytes)?)?),
+            Some(bytes) => Some(self.release_from(subject, &bytes)?),
             None => None,
         };
         let candidate = match &edition {
-            Some(release) => release["candidate"].as_str().context("Missing candidate")?,
+            Some(release) => release.candidate.as_str(),
             None => subject,
         };
         self.scope(candidate, requirement)?;
         let (policy, h, waivers) = match &edition {
             Some(release) if at_release => self.frozen_review(release)?,
-            None if at_release => {
-                anyhow::bail!("--at-release explains an edition, not a candidate")
-            }
+            None if at_release => refuse!(
+                "not-released",
+                json!({"handle": subject}),
+                "--at-release explains an edition, not a candidate"
+            ),
             _ => (self.catalog()?.policy, self.history(candidate)?, Vec::new()),
         };
-        let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
-        let chain: Vec<String> = serde_json::from_value(h["order"].clone())?;
-        let review = ReviewChain::new(&events, &chain)?;
+        let events = &h.records;
+        let chain = &h.order;
+        let review = ReviewChain::new(events, chain)?;
         let now = self.evidence_gate(&policy, &h, &waivers, None)?;
         let dead = review.dead(None);
         let covered = |gate: &EvidenceGate| gate.covered.get(requirement).copied().unwrap_or(false);
         let mut released = Vec::new();
         for name in self.db.keys("editions")? {
-            let release = self.frozen(&name, self.record("editions", &name)?)?;
-            if release["candidate"] == candidate {
+            let release = self.release(&name)?;
+            if release.candidate == candidate {
                 released.push(release);
             }
         }
         let mut rows = Vec::new();
         for (d, (_, status)) in review.rulings.iter().zip(&now.statuses) {
             let Some(status) = status else { continue };
-            if events[d.id]["scope"] != requirement {
+            if events[d.id].scope() != Some(requirement) {
                 continue;
             }
             let mut support = Vec::new();
@@ -593,8 +698,10 @@ impl Session {
                             && covered(&now)
                     );
                 }
+                let cited = events.get(*c).and_then(Event::observation);
+                let fit_report = cited.and_then(|o| o.fit_report.clone());
                 let mut failed = Value::Null;
-                if let Some(report) = events[*c]["fit_report"].as_str() {
+                if let Some(report) = fit_report.as_deref() {
                     let r = self.record("fit-reports", report)?;
                     failed = json!(
                         r["findings"]
@@ -607,11 +714,12 @@ impl Session {
                 }
                 support.push(json!({"observation":c,"handle":self.display(c),"live":live,
                     "applicable":now.applicable.contains(&(d.id.to_owned(), c.to_string())),
-                    "note":events[*c]["note"],"fit_report":events[*c]["fit_report"],"failed":failed,
-                    "source":events[*c]["source_observation"],"dependents":dependents,"if_withdrawn":flips}));
+                    "note":cited.map(|o| &o.note),"fit_report":fit_report,"failed":failed,
+                    "source":cited.and_then(|o| o.source_observation.as_ref()),"dependents":dependents,"if_withdrawn":flips}));
             }
-            rows.push(json!({"decision":d.id,"handle":self.display(d.id),"status":status_name(*status),"verdict":events[d.id]["verdict"],"author":events[d.id]["author"],
-                "note":events[d.id]["note"],
+            let ruling = events[d.id].ruling();
+            rows.push(json!({"decision":d.id,"handle":self.display(d.id),"status":status_name(*status),"verdict":ruling.map(|r| r.verdict),"author":ruling.map(|r| &r.author),
+                "note":ruling.map(|r| &r.note),
                 "live_support":d.cited.iter().filter(|c| review.live(&dead, c)).collect::<Vec<_>>(),
                 "cited":support}));
         }
@@ -621,7 +729,7 @@ impl Session {
             "decisions":rows});
         if let Some(release) = edition.filter(|_| at_release) {
             explained["at_release"] =
-                json!({"edition":release["edition"],"receipt_id":release["receipt_id"]});
+                json!({"edition":release.edition,"receipt_id":release.receipt_id});
         }
         Ok(explained)
     }
@@ -632,13 +740,12 @@ impl Session {
     pub(super) fn if_withdrawn(
         &self,
         policy: &ReleasePolicy,
-        h: &Value,
+        h: &History,
         waivers: &[Value],
         now: &EvidenceGate,
         observation: &str,
-        released: &[Value],
+        released: &[ReleaseRecord],
     ) -> Result<Value> {
-        let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
         let after = self.evidence_gate(policy, h, waivers, Some(observation))?;
         let changed: Vec<_> = now
             .statuses
@@ -646,7 +753,7 @@ impl Session {
             .zip(&after.statuses)
             .filter(|(a, b)| a.1 != b.1)
             .map(|((id, a), (_, b))| {
-                json!({"decision":id,"handle":self.display(id),"scope":events[id]["scope"],
+                json!({"decision":id,"handle":self.display(id),"scope":h.scope(id),
                 "from":a.map(status_name),"to":b.map(status_name).unwrap_or("withdrawn")})
             })
             .collect();
@@ -659,12 +766,11 @@ impl Session {
         let editions: Vec<_> = released
             .iter()
             .filter(|r| {
-                r["dispositions"].as_array().is_some_and(|ds| {
-                    ds.iter()
-                        .any(|x| changed.iter().any(|f| f["decision"] == x["id"]))
-                })
+                r.dispositions
+                    .iter()
+                    .any(|x| changed.iter().any(|f| f["decision"] == x.id.as_str()))
             })
-            .map(|r| r["edition"].clone())
+            .map(|r| r.edition.clone())
             .collect();
         Ok(json!({"decisions":changed,"uncovered":uncovered,
             "evidence_gate_open":after.open,"editions":editions}))
@@ -814,22 +920,26 @@ impl Session {
             grant.author
         );
         let h = self.history(&candidate)?;
-        let ruling = h["current"]
-            .as_array()
-            .unwrap()
+        let ruling = h
+            .current
             .iter()
-            .find(|r| r["scope"] == scope && r["status"] == "reject")
+            .find(|r| r.scope == scope && r.status == records::Standing::Reject)
             .context("Concession needs a current rejected ruling")?;
-        let decision = &h["records"][ruling["id"].as_str().unwrap()];
+        let cites_report = h.records[&ruling.id].ruling().is_some_and(|d| {
+            d.support.iter().any(|id| {
+                h.records
+                    .get(id)
+                    .and_then(Event::observation)
+                    .is_some_and(|o| o.fit_report.as_deref() == ncr["report"].as_str())
+            })
+        });
         ensure!(
-            decision["support"].as_array().is_some_and(|refs| refs
-                .iter()
-                .any(|id| h["records"][id.as_str().unwrap()]["fit_report"] == ncr["report"])),
+            cites_report,
             "Rejected ruling must cite the nonconformance report"
         );
         let mut row = serde_json::to_value(&grant)?;
         row["scope"] = json!(scope);
-        row["ruling"] = ruling["id"].clone();
+        row["ruling"] = json!(ruling.id);
         row["policy"] = json!(digest(&encoded(&policy)?));
         self.save("concessions", &digest(&encoded(&row)?), row)
     }
@@ -839,7 +949,7 @@ impl Session {
         candidate: &str,
         target: Option<&Value>,
         policy: &ReleasePolicy,
-        h: &Value,
+        h: &History,
         holds: &[Value],
     ) -> Result<Vec<Value>> {
         let Some(t) = target else {
@@ -858,11 +968,9 @@ impl Session {
                 last,
                 build,
             ) && holds.iter().any(|d| d["ncr"] == grant["ncr"])
-                && h["current"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|r| r["id"] == grant["ruling"] && r["status"] == "reject")
+                && h.current.iter().any(|r| {
+                    grant["ruling"] == r.id.as_str() && r.status == records::Standing::Reject
+                })
             {
                 active.push(grant);
             }

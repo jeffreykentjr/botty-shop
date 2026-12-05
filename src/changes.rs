@@ -6,6 +6,11 @@ impl Session {
         Ok(serde_json::from_slice(&self.db.require(collection, key)?)?)
     }
 
+    /// One review event, parsed into its type.
+    pub(super) fn event(&self, key: &str) -> Result<Event> {
+        records::parse("events", key, &self.db.require("events", key)?)
+    }
+
     pub(super) fn related(&self, collection: &str, field: &str, value: &str) -> Result<Vec<Value>> {
         let mut rows = Vec::new();
         for key in self.db.keys(collection)? {
@@ -194,12 +199,9 @@ impl Session {
         let expected = if staged {
             self.candidate(candidate)?["file"]["sha256"].clone()
         } else {
-            let release = self.frozen(edition, self.record("editions", edition)?)?;
-            ensure!(
-                release["candidate"] == candidate,
-                "Requested edition differs"
-            );
-            release["sha256"].clone()
+            let release = self.release(edition)?;
+            ensure!(release.candidate == candidate, "Requested edition differs");
+            json!(release.sha256)
         };
         let selected = load["selected_resource"]
             .as_str()

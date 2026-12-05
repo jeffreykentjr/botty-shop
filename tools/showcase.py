@@ -30,6 +30,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+TABLES = {"list", "loads", "holds", "orders", "package-queue", "garage-history", "log"}
 POSITIONAL = {
     "propose": ["trim"],
     "check": ["trim"],
@@ -86,7 +87,9 @@ def shop(project, mcp):
                 assert body["isError"] and body["structuredContent"]["code"] == fail, body
                 return body["structuredContent"]
             assert not body["isError"], body
-            return body["structuredContent"]
+            # Tables arrive as {"rows": [...]}, where --json prints the rows.
+            content = body["structuredContent"]
+            return content["rows"] if op in TABLES else content
         command += ["--json", op]
         for arg in args:
             command.extend(arg if isinstance(arg, list) else [arg])

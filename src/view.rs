@@ -80,8 +80,12 @@ pub fn select(command: &str, mut value: Value, pick: &Pick) -> anyhow::Result<Va
         let rows = status_rows(command, &mut value)
             .and_then(Value::as_array_mut)
             .ok_or_else(|| {
-                anyhow::anyhow!(
-                    "--status filters list, inspect-fit, show of a fit report, coverage, package-queue and impact, not {command}"
+                crate::refusal::refusal(
+                    "unsupported-filter",
+                    format!(
+                        "--status filters list, inspect-fit, show of a fit report, coverage, package-queue and impact, not {command}"
+                    ),
+                    json!({"option": "status", "command": command}),
                 )
             })?;
         rows.retain(|row| {
@@ -112,16 +116,23 @@ pub fn select(command: &str, mut value: Value, pick: &Pick) -> anyhow::Result<Va
                 Value::Object(o) => o.keys().cloned().collect::<Vec<_>>().join(", "),
                 _ => String::new(),
             };
-            anyhow::anyhow!(
-                "Unknown field {}; {command} has {keys}",
-                pick.fields.join(",")
+            crate::refusal::refusal(
+                "unknown-field",
+                format!(
+                    "Unknown field {}; {command} has {keys}",
+                    pick.fields.join(",")
+                ),
+                json!({"fields": pick.fields, "command": command}),
             )
         })?;
     for field in &pick.fields {
-        anyhow::ensure!(
-            rows.is_empty() || rows.iter().any(|row| has(row, field)),
-            "Unknown field {field} in {command} rows"
-        );
+        if !(rows.is_empty() || rows.iter().any(|row| has(row, field))) {
+            return Err(crate::refusal::refusal(
+                "unknown-field",
+                format!("Unknown field {field} in {command} rows"),
+                json!({"fields": [field], "command": command}),
+            ));
+        }
     }
     Ok(json!(
         rows.iter()

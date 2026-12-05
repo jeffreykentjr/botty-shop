@@ -146,6 +146,9 @@ pub(super) struct LedgerCheck {
     /// Transactions that fail a signature, admission or authorship check.
     pub bad: BTreeSet<i64>,
     pub signed_by: Value,
+    /// Review events, heads and release records that read as their types
+    /// and write back to their stored bytes.
+    pub typed: usize,
     /// Each transaction's signer.
     pub signer: BTreeMap<i64, Option<String>>,
 }
@@ -217,6 +220,10 @@ impl Session {
         let signed_by = self.check_signers(trust.as_deref(), &mut problems, &mut bad);
         self.db.set_auditing(false);
         let signed_by = signed_by?;
+        self.db.set_auditing(true);
+        let typed = records::check_all(&self.db, &mut problems);
+        self.db.set_auditing(false);
+        let typed = typed?;
         for (collection, key) in &audit.altered {
             problems.push(format!(
                 "Record {collection} {key} differs from its logged digest"
@@ -248,6 +255,7 @@ impl Session {
             problems,
             bad,
             signed_by,
+            typed,
             signer,
         })
     }
@@ -289,8 +297,8 @@ impl Session {
     /// SLSA provenance built from the ledger, so the same ledger always gives
     /// the same statement.
     pub(super) fn statement(&self, edition: &str) -> Result<Value> {
-        let release = self.frozen(edition, self.record("editions", edition)?)?;
-        let candidate = release["candidate"].as_str().context("Missing candidate")?;
+        let release = self.release(edition)?;
+        let candidate = release.candidate.as_str();
         let bom_bytes = self.db.require("candidates", candidate)?;
         let bom: Value = serde_json::from_slice(&bom_bytes)?;
         let build: Option<Value> = self
@@ -331,24 +339,24 @@ impl Session {
         let publish = self.transaction(published)?;
         let started = self.transaction(composed)?.body.recorded_unix_ms;
         let mut byproducts = vec![
-            json!({"name": "release record", "digest": {"sha256": release["receipt_id"]}}),
+            json!({"name": "release record", "digest": {"sha256": release.receipt_id}}),
             json!({"name": "release transaction", "digest": {"sha256": publish.hash},
                 "annotations": {"tx": published, "signer": publish.body.signer, "public_key": publish.body.public_key}}),
         ];
         let (_, events) = self.events(candidate)?;
         let mut cited = Vec::new();
-        for d in release["dispositions"].as_array().into_iter().flatten() {
-            let id = d["id"].as_str().context("Missing decision")?;
-            let ruling = &events[id];
-            let support: Vec<String> = ruling["support"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|s| s.as_str().map(str::to_owned))
-                .collect();
-            byproducts.push(json!({"name": format!("decision {}", s(&d["scope"])), "digest": {"sha256": id},
-                "annotations": {"type": "decision", "scope": d["scope"], "verdict": ruling["verdict"],
-                    "status_at_release": d["status"], "author": ruling["author"], "support": support}}));
+        for d in &release.dispositions {
+            let id = d.id.as_str();
+            let ruling = events
+                .get(id)
+                .and_then(Event::ruling)
+                .with_context(|| format!("Decision {id} is not a ruling on the review"))?;
+            let support = ruling.support.clone();
+            byproducts.push(
+                json!({"name": format!("decision {}", d.scope), "digest": {"sha256": id},
+                "annotations": {"type": "decision", "scope": d.scope, "verdict": ruling.verdict,
+                    "status_at_release": d.status, "author": ruling.author, "support": support}}),
+            );
             for o in support {
                 if !cited.contains(&o) {
                     cited.push(o);
@@ -356,22 +364,20 @@ impl Session {
             }
         }
         for o in &cited {
-            let Some(record) = events.get(o).filter(|r| r["type"] == "observation") else {
+            let Some(record) = events.get(o).and_then(Event::observation) else {
                 continue;
             };
-            byproducts.push(json!({"name": format!("observation {}", s(&record["scope"])), "digest": {"sha256": o},
-                "annotations": {"type": "observation", "scope": record["scope"], "observer": record["observer"],
-                    "method": record["method"]}}));
-            if let Some(sha) = record["attachment"]["sha256"].as_str() {
-                byproducts.push(
-                    json!({"name": record["attachment"]["file"], "digest": {"sha256": sha},
-                    "annotations": {"type": "attachment", "observation": o}}),
-                );
+            byproducts.push(json!({"name": format!("observation {}", record.scope), "digest": {"sha256": o},
+                "annotations": {"type": "observation", "scope": record.scope, "observer": record.observer,
+                    "method": record.method}}));
+            if let Some(a) = &record.attachment {
+                byproducts.push(json!({"name": a.file, "digest": {"sha256": a.sha256},
+                    "annotations": {"type": "attachment", "observation": o}}));
             }
         }
         Ok(json!({
             "_type": STATEMENT,
-            "subject": [{"name": format!("{edition}.glb"), "digest": {"sha256": release["sha256"]}}],
+            "subject": [{"name": format!("{edition}.glb"), "digest": {"sha256": release.sha256}}],
             "predicateType": SLSA,
             "predicate": {
                 "buildDefinition": {
@@ -512,8 +518,8 @@ impl Session {
         composer: Option<&str>,
         problems: &mut Vec<String>,
     ) -> Result<Value> {
-        let release = self.frozen(edition, self.record("editions", edition)?)?;
-        let candidate = release["candidate"].as_str().context("Missing candidate")?;
+        let release = self.release(edition)?;
+        let candidate = release.candidate.as_str();
         let bom = self.candidate(candidate)?;
         let bundle = match composer {
             Some(path) => fs::read(self.local(path)?)?,
@@ -563,7 +569,7 @@ impl Session {
             sources.push(json!({"file": file, "sha256": sha, "state": state}));
         }
         let mut report = json!({"composer": {"recorded": recorded, "used": used},
-            "sources": sources, "released": release["sha256"], "sha256": null, "identical": false});
+            "sources": sources, "released": release.sha256, "sha256": null, "identical": false});
         if refused {
             return Ok(report);
         }
@@ -580,12 +586,12 @@ impl Session {
         }
         let sha = digest(&fs::read(&out)?);
         report["sha256"] = json!(sha);
-        report["identical"] = json!(release["sha256"] == sha.as_str());
+        report["identical"] = json!(release.sha256 == sha.as_str());
         if report["identical"] != true {
             problems.push(format!(
                 "The rebuilt GLB {} differs from the released {}",
                 &sha[..12],
-                &s(&release["sha256"])[..12]
+                &release.sha256[..12]
             ));
         }
         Ok(report)
@@ -657,8 +663,8 @@ impl Session {
             );
             bytes_of.unwrap_or_default()
         };
-        let release = self.frozen(&edition, self.record("editions", &edition)?)?;
-        let candidate = s(&release["candidate"]).to_owned();
+        let release = self.release(&edition)?;
+        let candidate = release.candidate.clone();
         let mut replayed = Vec::new();
         self.db.set_auditing(true);
         let replay = self.replay(&edition, &mut replayed);
@@ -671,8 +677,8 @@ impl Session {
             .map(|b| serde_json::from_slice(&b))
             .transpose()?
             .unwrap_or(Value::Null);
-        let mut r = json!({"edition": edition, "candidate": candidate, "receipt_id": release["receipt_id"],
-            "sha256": release["sha256"], "build": build});
+        let mut r = json!({"edition": edition, "candidate": candidate, "receipt_id": release.receipt_id,
+            "sha256": release.sha256, "build": build});
         merge(&mut r, self.attribution(&check, "editions", &edition)?);
         if !replayed.is_empty() {
             r["verified"] = json!(false);
@@ -691,41 +697,40 @@ impl Session {
         let now = self.history(&candidate)?;
         let mut decisions = Vec::new();
         let mut cited: Vec<String> = Vec::new();
-        for d in release["dispositions"].as_array().into_iter().flatten() {
-            let id = s(&d["id"]);
-            let ruling = &events[id];
-            let current = now["current"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .find(|c| c["id"] == id)
-                .map_or(json!("withdrawn"), |c| c["status"].clone());
-            let mut row = json!({"id": id, "handle": self.display(id), "scope": d["scope"],
-                "author": ruling["author"], "at_release": d["status"], "now": current});
+        for d in &release.dispositions {
+            let id = d.id.as_str();
+            let ruling = events.get(id).and_then(Event::ruling);
+            let current = now
+                .current
+                .iter()
+                .find(|c| c.id == id)
+                .map_or(json!("withdrawn"), |c| json!(c.status));
+            let mut row = json!({"id": id, "handle": self.display(id), "scope": d.scope,
+                "author": ruling.map(|r| &r.author), "at_release": d.status, "now": current});
             merge(&mut row, self.attribution(&check, "events", id)?);
             decisions.push(row);
-            for o in ruling["support"].as_array().into_iter().flatten() {
-                let o = s(o).to_owned();
-                if !cited.contains(&o) {
-                    cited.push(o);
+            for o in ruling.into_iter().flat_map(|r| &r.support) {
+                if !cited.contains(o) {
+                    cited.push(o.clone());
                 }
             }
         }
         let mut observations = Vec::new();
         for o in &cited {
-            let Some(record) = events.get(o) else {
+            let Some(record) = events.get(o).and_then(Event::observation) else {
                 continue;
             };
-            let attachment = match record["attachment"]["sha256"].as_str() {
-                Some(sha) => {
+            let attachment = match &record.attachment {
+                Some(a) => {
+                    let sha = &a.sha256;
                     let stored = fs::read(self.store().join("attachments").join(sha)).ok();
-                    json!({"file": record["attachment"]["file"], "sha256": sha,
-                        "verified": stored.is_some_and(|b| digest(&b) == sha)})
+                    json!({"file": a.file, "sha256": sha,
+                        "verified": stored.is_some_and(|b| digest(&b) == *sha)})
                 }
                 None => Value::Null,
             };
-            let mut row = json!({"id": o, "handle": self.display(o), "scope": record["scope"],
-                "observer": record["observer"], "attachment": attachment});
+            let mut row = json!({"id": o, "handle": self.display(o), "scope": record.scope,
+                "observer": record.observer, "attachment": attachment});
             merge(&mut row, self.attribution(&check, "events", o)?);
             if row["attachment"]["verified"] == false {
                 row["verified"] = json!(false);
@@ -736,7 +741,7 @@ impl Session {
             }
             observations.push(row);
         }
-        let bom = &release["bom"];
+        let bom = &release.bom;
         let mut parts = Vec::new();
         for (role, slot) in bom["slots"].as_object().into_iter().flatten() {
             let part = slot["id"].as_str().unwrap_or(role);

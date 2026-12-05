@@ -9,7 +9,7 @@
     "crates/release/src/model.rs": "0857e5fdb0fe3e305be2ccdbfc96c23ee24d75b2b6c1c23e3ba302bb8ca89469",
     "crates/release/src/resolve.rs": "68996a15b5d0f4562622af93dfa4efb824a87771ec5f6f413b22e76d2b8eb6c2",
     "crates/release/src/review.rs": "3bf767009df0ce01d7f0c265905f3ec25dd3c1d8d6746608ea6a0708173b0ea0",
-    "crates/release/src/support.rs": "25a7aa4f2198009e2d8b80889649131d28ebf79c5ff1c0ff0efe3ab55e830078",
+    "crates/release/src/support.rs": "85dfae49f17b5290837a555fa20d1dbb1fb396272f9b4330f571d008da4df5ab",
     "crates/release/src/trace.rs": "e950453b96e5263ccb6d29a6f5dfd7ce8096b379f0b8b310ed0d202d747700d3"
   },
   "solver": {
@@ -18,13 +18,13 @@
     "sha256": "e583c4186a45e72411fa2cb2048401eed03f0f8e5f24694676a8f6271a50b765"
   },
   "verus": {
-    "verified": 58,
+    "verified": 63,
     "errors": 0,
     "success": true,
     "encountered_vir_error": false
   },
   "smt_checks": {
-    "solved": 58,
+    "solved": 63,
     "served": 0
   },
   "functions": [
@@ -263,8 +263,26 @@
       "evidence_tier": "smt_verified"
     },
     {
+      "function": "botty_release::support::record_replays_after_append",
+      "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
       "function": "botty_release::support::release_replays",
       "fn_mode": "proof",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::replay",
+      "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::same_status",
+      "fn_mode": "exec",
       "verdict": "verified",
       "evidence_tier": "smt_verified"
     },
@@ -283,6 +301,12 @@
     {
       "function": "botty_release::support::supports",
       "fn_mode": "exec",
+      "verdict": "verified",
+      "evidence_tier": "smt_verified"
+    },
+    {
+      "function": "botty_release::support::unsupported_claim_fails",
+      "fn_mode": "proof",
       "verdict": "verified",
       "evidence_tier": "smt_verified"
     },
@@ -316,7 +340,7 @@
       "weak"
     ],
     "verus": {
-      "verified": 57,
+      "verified": 62,
       "errors": 1,
       "success": false,
       "encountered_vir_error": false

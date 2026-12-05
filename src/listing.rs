@@ -46,10 +46,13 @@ impl Session {
             ("scope", f.scope.is_some()),
             ("trim", f.trim.is_some()),
         ] {
-            ensure!(
+            let listed = serde_json::to_value(kind)?;
+            let listed = listed.as_str().unwrap_or("");
+            refuse_unless!(
                 !given || allowed.contains(&flag),
-                "list {} does not filter by --{flag}",
-                serde_json::to_value(kind)?.as_str().unwrap_or("")
+                "conflicting-options",
+                json!({"options": ["kind", flag], "kind": listed}),
+                "list {listed} does not filter by --{flag}"
             );
         }
         let rows = match kind {
@@ -66,7 +69,7 @@ impl Session {
     fn editions_of(&self, candidate: &str) -> Result<Vec<String>> {
         let mut found = Vec::new();
         for edition in self.db.chronological("editions")? {
-            if self.record("editions", &edition)?["candidate"] == candidate {
+            if self.release(&edition)?.candidate == candidate {
                 found.push(edition);
             }
         }
@@ -83,16 +86,11 @@ impl Session {
             return Ok("held");
         }
         let h = self.history(candidate)?;
-        let statuses: Vec<&str> = h["current"]
-            .as_array()
-            .context("Missing decisions")?
-            .iter()
-            .filter_map(|d| d["status"].as_str())
-            .collect();
-        if statuses.contains(&"reject") {
+        let statuses: Vec<records::Standing> = h.current.iter().map(|d| d.status).collect();
+        if statuses.contains(&records::Standing::Reject) {
             return Ok("rejected");
         }
-        if statuses.contains(&"needs-review") {
+        if statuses.contains(&records::Standing::NeedsReview) {
             return Ok("needs-review");
         }
         let gate = self.evidence_gate(&self.catalog()?.policy, &h, &[], None)?;
@@ -128,10 +126,9 @@ impl Session {
 
     /// Whether any decision on an edition's candidate differs from the
     /// dispositions its release record froze.
-    fn changed_since(&self, release: &Value) -> Result<bool> {
-        let candidate = release["candidate"].as_str().context("Missing candidate")?;
-        let now = self.history(candidate)?;
-        Ok(release["dispositions"] != now["current"])
+    fn changed_since(&self, release: &ReleaseRecord) -> Result<bool> {
+        let now = self.history(&release.candidate)?;
+        Ok(release.dispositions != now.current)
     }
 
     fn edition_rows(&self, f: &Filter) -> Result<Vec<Value>> {
@@ -140,23 +137,23 @@ impl Session {
             if f.edition.as_ref().is_some_and(|e| *e != edition) {
                 continue;
             }
-            let release = self.frozen(&edition, self.record("editions", &edition)?)?;
+            let release = self.release(&edition)?;
             if f.candidate
                 .as_ref()
-                .is_some_and(|c| release["candidate"] != c.as_str())
+                .is_some_and(|c| release.candidate != *c)
                 || f.trim
                     .as_ref()
-                    .is_some_and(|t| release["bom"]["trim"] != t.as_str())
-                || f.part
-                    .as_ref()
-                    .is_some_and(|p| !selects(&release["bom"], p))
+                    .is_some_and(|t| release.bom["trim"] != t.as_str())
+                || f.part.as_ref().is_some_and(|p| !selects(&release.bom, p))
             {
                 continue;
             }
-            rows.push(json!({"edition":edition,"candidate":release["candidate"],"trim":release["bom"]["trim"],
-                "sha256":release["sha256"],"receipt_id":release["receipt_id"],"glb":release["glb"],
-                "target":release["target"],"published_unix_ms":release["published_unix_ms"],
-                "changed_since_release":self.changed_since(&release)?}));
+            rows.push(
+                json!({"edition":edition,"candidate":release.candidate,"trim":release.bom["trim"],
+                "sha256":release.sha256,"receipt_id":release.receipt_id,"glb":release.glb,
+                "target":release.target,"published_unix_ms":release.published_unix_ms,
+                "changed_since_release":self.changed_since(&release)?}),
+            );
         }
         Ok(rows)
     }
@@ -262,78 +259,66 @@ impl Session {
 
     /// Decisions side by side: as an edition's release record froze them and
     /// as they stand now.
-    fn decision_pairs(&self, release: &Value, now: &Value) -> Vec<Value> {
+    fn decision_pairs(&self, release: &ReleaseRecord, now: &History) -> Vec<Value> {
         let mut scopes: Vec<String> = Vec::new();
-        for list in [&release["dispositions"], &now["current"]] {
-            for d in list.as_array().into_iter().flatten() {
-                if let Some(scope) = d["scope"].as_str()
-                    && !scopes.iter().any(|s| s == scope)
-                {
-                    scopes.push(scope.to_owned());
-                }
+        for d in release.dispositions.iter().chain(&now.current) {
+            if !scopes.contains(&d.scope) {
+                scopes.push(d.scope.clone());
             }
         }
-        let find = |list: &Value, scope: &str| {
-            list.as_array()
-                .and_then(|ds| ds.iter().rfind(|d| d["scope"] == scope).cloned())
-                .unwrap_or(Value::Null)
+        let find = |list: &[records::Disposition], scope: &str| {
+            list.iter().rfind(|d| d.scope == scope).cloned()
         };
-        let records = &now["records"];
-        let order: Vec<String> = serde_json::from_value(now["order"].clone()).unwrap_or_default();
-        let events: Map<Value> = serde_json::from_value(records.clone()).unwrap_or_default();
-        let dead = quality::withdrawn(&events, &order);
+        let dead = quality::withdrawn(&now.records, &now.order);
         scopes
             .iter()
             .map(|scope| {
-                let then = find(&release["dispositions"], scope);
-                let current = find(&now["current"], scope);
-                let decision = current["id"].as_str().or(then["id"].as_str());
+                let then = find(&release.dispositions, scope);
+                let current = find(&now.current, scope);
+                let decision = current
+                    .as_ref()
+                    .or(then.as_ref())
+                    .map(|d| d.id.as_str());
                 // The decision's cited observations that are still live.
                 let grounds: Vec<String> = decision
-                    .and_then(|id| records[id]["support"].as_array())
+                    .and_then(|id| now.records.get(id))
+                    .and_then(Event::ruling)
                     .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
+                    .flat_map(|r| &r.support)
                     .filter(|o| !dead.contains(*o))
                     .map(|o| self.display(o))
                     .collect();
-                json!({"scope":scope,"at_release":then["status"],"now":current["status"],
+                json!({"scope":scope,"at_release":then.as_ref().map(|d| d.status),"now":current.as_ref().map(|d| d.status),
                     "decision":decision,"handle":decision.map(|id| self.display(id)),"grounds":grounds})
             })
             .collect()
     }
 
     fn show_edition(&self, edition: &str) -> Result<Value> {
-        let release = self.frozen(edition, self.record("editions", edition)?)?;
-        let candidate = release["candidate"].as_str().context("Missing candidate")?;
+        let release = self.release(edition)?;
+        let candidate = release.candidate.as_str();
         let now = self.history(candidate)?;
         let mut parts = Vec::new();
-        for (position, slot) in release["bom"]["slots"].as_object().into_iter().flatten() {
+        for (position, slot) in release.bom["slots"].as_object().into_iter().flatten() {
             let source = &slot["part"]["source"];
             parts.push(
                 json!({"position":position,"part":slot["id"],"file":source["file"],
                 "node":source["node"],"mount_m":slot["mount_m"]}),
             );
         }
-        for (position, assembly) in release["bom"]["assemblies"]
-            .as_object()
-            .into_iter()
-            .flatten()
-        {
+        for (position, assembly) in release.bom["assemblies"].as_object().into_iter().flatten() {
             parts.push(
                 json!({"position":position,"part":assembly,"file":null,"node":null,"mount_m":null}),
             );
         }
-        let published = release["published_unix_ms"]
-            .as_i64()
-            .map(replay::format_instant);
+        let published = replay::format_instant(release.published_unix_ms as i64);
         Ok(
-            json!({"kind":"edition","edition":edition,"candidate":candidate,"trim":release["bom"]["trim"],
-            "glb":release["glb"],"sha256":release["sha256"],"receipt_id":release["receipt_id"],
+            json!({"kind":"edition","edition":edition,"candidate":candidate,"trim":release.bom["trim"],
+            "glb":release.glb,"sha256":release.sha256,"receipt_id":release.receipt_id,
             "published_at":published,"parts":parts,
-            "work_order":release["bom"]["work_order"],"target":release["target"],
+            "work_order":release.bom["work_order"],"target":release.target,
             "decisions":self.decision_pairs(&release, &now),
-            "orders":release["orders"],"concessions":release["concessions"],"release":release}),
+            "orders":release.orders,"concessions":release.concessions,"release":release.json()}),
         )
     }
 
@@ -342,14 +327,13 @@ impl Session {
         let editions = self.editions_of(id)?;
         let h = self.history(id)?;
         let gate = self.evidence_gate(&self.catalog()?.policy, &h, &[], None)?;
-        let decisions: Vec<Value> = h["current"]
-            .as_array()
-            .into_iter()
-            .flatten()
+        let decisions: Vec<Value> = h
+            .current
+            .iter()
             .map(|d| {
-                let did = d["id"].as_str().unwrap_or("");
-                json!({"scope":d["scope"],"status":d["status"],"decision":did,"handle":self.display(did),
-                    "note":h["records"][did]["note"]})
+                let did = d.id.as_str();
+                json!({"scope":d.scope,"status":d.status,"decision":did,"handle":self.display(did),
+                    "note":h.records.get(did).and_then(Event::note)})
             })
             .collect();
         let holds: Vec<Value> = self
@@ -361,13 +345,14 @@ impl Session {
             json!({"kind":"candidate","candidate":id,"names":self.names_of(id)?,"editions":editions,
             "status":self.status_of(id, &editions)?,"trim":bom["trim"],"sha256":bom["file"]["sha256"],
             "work_order":bom["work_order"],"decisions":decisions,"missing":gate.missing,"holds":holds,
-            "records":h["order"].as_array().map_or(0, Vec::len)}),
+            "records":h.order.len()}),
         )
     }
 
     fn show_record(&self, id: &str) -> Result<Value> {
-        let record = self.record("events", id)?;
-        let candidate = record["candidate"].as_str().context("Missing candidate")?;
+        let event = self.event(id)?;
+        let record = event.json();
+        let candidate = event.candidate();
         let h = self.history(candidate)?;
         let rows = self.chain_rows(&h)?;
         let row = rows

@@ -1,6 +1,7 @@
 //! Replay a release from its record, read the ledger as it stood after an
 //! earlier transaction, and list and audit the transaction log.
 use super::*;
+use botty_release::support::Status;
 
 impl Session {
     /// The transaction an `--as-of` or `--since` reference names: an
@@ -32,12 +33,18 @@ impl Session {
             }
         };
         if let Some(number) = reference.strip_prefix("tx:") {
-            let seq: i64 = number
-                .parse()
-                .with_context(|| format!("Invalid transaction {reference}"))?;
+            let Ok(seq) = number.parse::<i64>() else {
+                refuse!(
+                    "invalid-reference",
+                    json!({"reference": reference}),
+                    "Invalid transaction {reference}"
+                );
+            };
             let (tip, _) = self.db.tip()?;
-            ensure!(
+            refuse_unless!(
                 (0..=tip).contains(&seq),
+                "unknown-transaction",
+                json!({"reference": reference, "newest": format!("tx:{tip}")}),
                 "No transaction {seq}; the newest is tx:{tip}"
             );
             return if reading { predates(seq) } else { Ok(seq) };
@@ -49,9 +56,13 @@ impl Session {
                 .ok_or_else(|| refused(None))?;
             return predates(seq);
         }
-        let instant = instant(reference).with_context(|| {
-            format!("Expected an edition, tx:N or a UTC date or time, not {reference}")
-        })?;
+        let Some(instant) = instant(reference) else {
+            refuse!(
+                "invalid-reference",
+                json!({"reference": reference}),
+                "Expected an edition, tx:N or a UTC date or time, not {reference}"
+            );
+        };
         predates(self.db.at_or_before(instant)?)
     }
 
@@ -59,26 +70,19 @@ impl Session {
     /// candidate's review chain cut to the record's review order.
     pub(super) fn frozen_review(
         &self,
-        release: &Value,
-    ) -> Result<(ReleasePolicy, Value, Vec<Value>)> {
-        let policy =
-            serde_json::from_value(release["policy"].clone()).context("Invalid release policy")?;
-        let candidate = release["candidate"].as_str().context("Missing candidate")?;
-        let order: Vec<String> = serde_json::from_value(release["review_order"].clone())
-            .context("Missing frozen review order")?;
+        release: &ReleaseRecord,
+    ) -> Result<(ReleasePolicy, History, Vec<Value>)> {
+        let candidate = &release.candidate;
+        let order = &release.review_order;
         let bom = self.candidate(candidate)?;
         let (chain, mut events) = self.events(candidate)?;
         ensure!(
-            chain.starts_with(&order),
+            chain.starts_with(order),
             "Review chain diverges from its released baseline"
         );
         events.retain(|id, _| order.contains(id));
-        let h = self.review(candidate, bom, &order, &events)?;
-        let waivers = match &release["concessions"] {
-            Value::Null => Vec::new(),
-            granted => serde_json::from_value(granted.clone())?,
-        };
-        Ok((policy, h, waivers))
+        let h = self.review(candidate, bom, order.clone(), events)?;
+        Ok((release.policy.clone(), h, release.waivers().to_vec()))
     }
 
     /// Recompute the log's hash chain, check every signature against the
@@ -94,12 +98,16 @@ impl Session {
         composer: Option<&str>,
         attestation: Option<&str>,
     ) -> Result<Value> {
-        ensure!(
+        refuse_unless!(
             edition.is_some() || !(rebuild || composer.is_some() || attestation.is_some()),
+            "conflicting-options",
+            json!({"options": ["rebuild", "composer", "attestation"]}),
             "--rebuild, --composer and --attestation check one edition; name it"
         );
-        ensure!(
+        refuse_unless!(
             rebuild || composer.is_none(),
+            "conflicting-options",
+            json!({"options": ["composer", "rebuild"]}),
             "--composer chooses the composer for --rebuild"
         );
         let check = self.ledger_check(trust)?;
@@ -112,7 +120,7 @@ impl Session {
                 .collect()
         };
         let mut report = json!({"ledger":{"transactions":audit.transactions,"head":audit.head,
-            "records":audit.records,"chain":audit.broken.as_deref().unwrap_or("intact"),
+            "records":audit.records,"typed":check.typed,"chain":audit.broken.as_deref().unwrap_or("intact"),
             "unstamped":rows(&audit.unstamped),"altered":rows(&audit.altered),"missing":rows(&audit.missing),
             "signed_by":signers}});
         if let Some(name) = edition {
@@ -286,78 +294,57 @@ impl Session {
     /// the recorded hash, and the holds, concessions and effectivity records
     /// in force must be the ones the record shows.
     pub(super) fn replay(&self, name: &str, problems: &mut Vec<String>) -> Result<Value> {
-        let bytes = self
-            .db
-            .get("editions", name)?
-            .with_context(|| format!("Unknown edition {name}"))?;
-        let release = self.frozen(name, serde_json::from_slice(&bytes)?)?;
-        let candidate = release["candidate"]
-            .as_str()
-            .context("Missing candidate")?
-            .to_owned();
+        let release = self.release(name)?;
+        let candidate = release.candidate.clone();
         let mut report =
-            json!({"edition":name,"receipt_id":release["receipt_id"],"candidate":candidate});
+            json!({"edition":name,"receipt_id":release.receipt_id,"candidate":candidate});
         noted(problems, self.release_bytes(&release));
         let Some((policy, h, waivers)) = noted(problems, self.frozen_review(&release)) else {
             return Ok(report);
         };
-        report["review_records"] = json!(h["order"].as_array().map_or(0, Vec::len));
-        if let Some(gate) = noted(problems, self.evidence_gate(&policy, &h, &waivers, None)) {
-            if !gate.open {
+        report["review_records"] = json!(h.order.len());
+        // One proved function decides the replay: `support::replay` runs the
+        // gate on the frozen review and compares every stored status.
+        if let Some(r) = noted(
+            problems,
+            self.replay_record(&release, &policy, &h, &waivers),
+        ) {
+            if !r.gate.open {
                 problems.push(format!(
                     "The gate does not open on the frozen review: blocking {:?}, missing {:?}",
-                    gate.blocking, gate.missing
+                    r.gate.blocking, r.gate.missing
                 ));
             }
-            let recorded: Vec<(String, String)> = release["dispositions"]
-                .as_array()
-                .context("Missing dispositions")?
-                .iter()
-                .map(|d| {
-                    (
-                        d["id"].as_str().unwrap_or("").to_owned(),
-                        d["status"].as_str().unwrap_or("").to_owned(),
-                    )
-                })
-                .collect();
-            let replayed: Vec<(String, String)> = gate
-                .statuses
-                .iter()
-                .filter_map(|(id, status)| {
-                    status.map(|s| (id.clone(), quality::status_name(s).to_owned()))
-                })
-                .collect();
-            let mut decisions: Vec<&String> = recorded.iter().map(|(id, _)| id).collect();
-            decisions.extend(
-                replayed
-                    .iter()
-                    .map(|(id, _)| id)
-                    .filter(|id| !recorded.iter().any(|(r, _)| r == *id)),
-            );
-            let status = |list: &[(String, String)], id: &str| {
-                list.iter().find(|(d, _)| d == id).map(|(_, s)| s.clone())
-            };
             let mut rows = Vec::new();
-            for id in decisions {
-                let (then, now) = (status(&recorded, id), status(&replayed, id));
-                if then != now {
+            for ((id, then, matches), (_, now)) in r.rows.iter().zip(&r.gate.statuses) {
+                let name = |s: &Option<Status>| s.map(quality::status_name);
+                if !matches {
                     problems.push(format!(
                         "Decision {id} was {} at release and replays as {}",
-                        then.as_deref().unwrap_or("absent"),
-                        now.as_deref().unwrap_or("absent")
+                        name(then).unwrap_or("absent"),
+                        name(now).unwrap_or("absent")
                     ));
                 }
-                rows.push(json!({"decision":id,"scope":h["records"][id]["scope"],"at_release":then,"replayed":now}));
+                if then.is_some() || now.is_some() {
+                    rows.push(json!({"decision":id,"scope":h.scope(id),"at_release":name(then),"replayed":name(now)}));
+                }
             }
-            report["evidence_gate_open"] = json!(gate.open);
+            for id in &r.unknown {
+                problems.push(format!(
+                    "Decision {id} is in the release record but not in the review it froze"
+                ));
+                rows.push(json!({"decision":id,"scope":Value::Null,"at_release":release.status_of(id).map(records::Standing::name),"replayed":Value::Null}));
+            }
+            report["evidence_gate_open"] = json!(r.gate.open);
+            report["replays"] = json!(r.replays);
             report["dispositions"] = json!(rows);
         }
-        let Some(seq) = release["ledger_seq"].as_i64() else {
+        let Some(seq) = release.ledger_seq else {
             // Records published before the log keep only the checks above.
             report["ledger_root"] = Value::Null;
             return Ok(report);
         };
-        let root = release["ledger_root"].as_str().unwrap_or_default();
+        let root = release.ledger_root.as_deref().unwrap_or_default();
         let logged = match seq {
             0 => Some(String::new()),
             _ => self
@@ -390,22 +377,22 @@ impl Session {
 
     /// The candidate record is the BOM the release froze, and the stored GLB
     /// and any export are the released bytes.
-    fn release_bytes(&self, release: &Value) -> Result<()> {
-        let candidate = release["candidate"].as_str().context("Missing candidate")?;
+    fn release_bytes(&self, release: &ReleaseRecord) -> Result<()> {
+        let candidate = &release.candidate;
         ensure!(
-            self.candidate(candidate)? == release["bom"],
+            self.candidate(candidate)? == release.bom,
             "The release BOM differs from candidate {candidate}"
         );
-        let sha = release["sha256"].as_str().context("Missing digest")?;
+        let sha = &release.sha256;
         let stored = fs::read(self.store().join("objects").join(sha)).ok();
         ensure!(
-            stored.is_some_and(|bytes| digest(&bytes) == sha),
+            stored.is_some_and(|bytes| digest(&bytes) == *sha),
             "The stored GLB {sha} is missing or altered"
         );
-        let export = release["glb"].as_str().context("Missing export path")?;
+        let export = &release.glb;
         let path = self.root.join(export);
         ensure!(
-            !path.exists() || digest(&fs::read(&path)?) == sha,
+            !path.exists() || digest(&fs::read(&path)?) == *sha,
             "{export} differs from the released GLB"
         );
         Ok(())
@@ -415,23 +402,23 @@ impl Session {
     /// against what the release record froze.
     fn at_publication(
         &self,
-        release: &Value,
+        release: &ReleaseRecord,
         policy: &ReleasePolicy,
-        h: &Value,
+        h: &History,
         waivers: &[Value],
     ) -> Result<(Vec<Value>, Vec<String>)> {
-        let candidate = release["candidate"].as_str().context("Missing candidate")?;
-        let target = release.get("target");
+        let candidate = release.candidate.as_str();
+        let target = release.target.as_ref();
         let mut problems = Vec::new();
         if let Some(t) = target {
-            let (orders, conflicts) = self.check_orders(&release["bom"], t)?;
+            let (orders, conflicts) = self.check_orders(&release.bom, t)?;
             if !conflicts.is_empty() {
                 problems.push(format!(
                     "Effectivity required a different selection at publication:\n{}",
                     delivery::describe_conflicts(&conflicts)
                 ));
             }
-            if json!(orders) != *release.get("orders").unwrap_or(&json!([])) {
+            if json!(orders) != *release.orders.as_ref().unwrap_or(&json!([])) {
                 problems.push(
                     "The effectivity records in force at publication differ from the record".into(),
                 );
@@ -516,30 +503,23 @@ impl Session {
                 named("candidate", handle, summary)
             }
             "events" => {
-                let e = self.record("events", key)?;
+                let e = self.event(key)?;
                 let handle = self.display(key);
-                let kind = e["type"].as_str().unwrap_or("record").to_owned();
-                let summary = match kind.as_str() {
-                    "observation" => format!(
-                        "observation {handle} on {}",
-                        e["scope"].as_str().unwrap_or("")
-                    ),
-                    "ruling" => format!(
-                        "ruling {handle} {} on {}",
-                        e["verdict"].as_str().unwrap_or(""),
-                        e["scope"].as_str().unwrap_or("")
-                    ),
-                    "withdrawal" => format!(
-                        "withdrawal {handle} of {}",
-                        self.display(e["withdraws"].as_str().unwrap_or(""))
-                    ),
-                    other => format!("{other} {handle}"),
+                let summary = match &e {
+                    Event::Observation(o) => format!("observation {handle} on {}", o.scope),
+                    Event::Ruling(r) => {
+                        format!("ruling {handle} {} on {}", r.verdict.name(), r.scope)
+                    }
+                    Event::Withdrawal(w) => {
+                        format!("withdrawal {handle} of {}", self.display(&w.withdraws))
+                    }
+                    Event::Proposal(_) => format!("proposal {handle}"),
                 };
-                named(&kind, handle, summary)
+                named(e.kind(), handle, summary)
             }
             "editions" => {
-                let release = self.record("editions", key)?;
-                let candidate = release["candidate"].as_str().unwrap_or("");
+                let release = self.release(key)?;
+                let candidate = release.candidate.as_str();
                 let summary = match self.names_of(candidate)?.first() {
                     Some(name) if name != key => format!("edition {key} of {name}"),
                     _ => format!("edition {key}"),

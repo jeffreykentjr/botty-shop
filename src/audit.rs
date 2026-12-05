@@ -3,9 +3,9 @@ use super::*;
 
 impl Session {
     pub(super) fn trace_forward(&self, ground: &str) -> Result<Value> {
-        let source = self.record("events", ground)?;
-        ensure!(source["type"] == "observation", "Expected an observation");
-        let subject = source["candidate"].as_str().context("Missing candidate")?;
+        let event = self.event(ground)?;
+        let source = event.observation().context("Expected an observation")?;
+        let subject = source.candidate.as_str();
         let (chain, events) = self.events(subject)?;
         let dead = quality::withdrawn(&events, &chain);
         let derived = quality::derived(&events, &chain, ground);
@@ -13,34 +13,26 @@ impl Session {
         let mut editions = Vec::new();
         let mut by_hash = Map::<Vec<(String, bool)>>::new();
         for name in self.db.keys("editions")? {
-            let release = self.frozen(&name, self.record("editions", &name)?)?;
+            let release = self.release(&name)?;
             let mut cited = Vec::new();
-            if release["candidate"] == subject {
-                for ruling in release["dispositions"]
-                    .as_array()
-                    .context("Missing decisions")?
-                {
-                    let key = ruling["id"].as_str().context("Missing ruling")?;
-                    let support = events[key]["support"]
-                        .as_array()
-                        .context("Missing support")?;
-                    if support
-                        .iter()
-                        .any(|s| s.as_str().is_some_and(|g| derived.contains(g)))
-                    {
-                        let now = current["current"]
-                            .as_array()
-                            .unwrap()
-                            .iter()
-                            .find(|c| c["id"] == key);
+            if release.candidate == subject {
+                for ruling in &release.dispositions {
+                    let key = ruling.id.as_str();
+                    let support = &events
+                        .get(key)
+                        .and_then(Event::ruling)
+                        .context("Missing support")?
+                        .support;
+                    if support.iter().any(|g| derived.contains(g)) {
+                        let now = current.current.iter().find(|c| c.id == key);
                         cited.push(json!({"decision":key,"handle":self.display(key),"at_release":ruling,"current":now,"cited":support,
-                            "live":support.iter().filter(|s|!dead.contains(s.as_str().unwrap_or(""))).collect::<Vec<_>>()}));
+                            "live":support.iter().filter(|s| !dead.contains(*s)).collect::<Vec<_>>()}));
                     }
                 }
             }
             let used = !cited.is_empty();
             by_hash
-                .entry(release["sha256"].as_str().unwrap().into())
+                .entry(release.sha256.clone())
                 .or_default()
                 .push((name.clone(), used));
             let seen = self.related("loads", "edition", &name)?;
@@ -78,16 +70,16 @@ impl Session {
             let now = self.evidence_gate(&policy, &current, &[], None)?;
             let mut released = Vec::new();
             for name in self.db.keys("editions")? {
-                let release = self.frozen(&name, self.record("editions", &name)?)?;
-                if release["candidate"] == subject {
+                let release = self.release(&name)?;
+                if release.candidate == subject {
                     released.push(release);
                 }
             }
             flips = self.if_withdrawn(&policy, &current, &[], &now, ground, &released)?;
         }
         Ok(
-            json!({"observation":ground,"handle":self.display(ground),"candidate":subject,"scope":source["scope"],
-            "note":source["note"],"withdrawn":dead.contains(ground),"dependent_observations":derived,
+            json!({"observation":ground,"handle":self.display(ground),"candidate":subject,"scope":source.scope,
+            "note":source.note,"withdrawn":dead.contains(ground),"dependent_observations":derived,
             "if_withdrawn":flips,"editions":editions,"installations":installations}),
         )
     }
@@ -98,8 +90,8 @@ impl Session {
             let load = self.record("loads", event["load"].as_str().context("Missing load")?)?;
             let mut origins = Vec::new();
             for name in self.db.keys("editions")? {
-                let release = self.frozen(&name, self.record("editions", &name)?)?;
-                if release["sha256"] != load["selected_sha256"] {
+                let release = self.release(&name)?;
+                if load["selected_sha256"] != release.sha256.as_str() {
                     continue;
                 }
                 if load["edition"].is_string()
@@ -109,9 +101,9 @@ impl Session {
                 {
                     continue;
                 }
-                let h = self.history(release["candidate"].as_str().unwrap())?;
-                origins.push(json!({"edition":name,"receipt":release["receipt_id"],"candidate":release["candidate"],
-                    "at_release":release["dispositions"],"current":h["current"],"grounds":h["records"]}));
+                let h = self.history(&release.candidate)?;
+                origins.push(json!({"edition":name,"receipt":release.receipt_id,"candidate":release.candidate,
+                    "at_release":release.dispositions,"current":h.current,"grounds":h.records}));
             }
             event["observed_load"] = load;
             event["possible_releases"] = json!(origins);

@@ -22,24 +22,21 @@ impl Session {
     /// observation interpreted from the one it names takes one step per ground.
     pub(super) fn trace(&self, subject: &str, requirement: &str) -> Result<Value> {
         let candidate = match self.db.get("editions", subject)? {
-            Some(bytes) => self.frozen(subject, serde_json::from_slice(&bytes)?)?["candidate"]
-                .as_str()
-                .context("Missing candidate")?
-                .to_owned(),
+            Some(bytes) => self.release_from(subject, &bytes)?.candidate,
             None => subject.to_owned(),
         };
         let candidate = candidate.as_str();
         self.scope(candidate, requirement)?;
         let (order, events) = self.events(candidate)?;
-        let mut first: Option<(usize, Value)> = None;
+        let mut first: Option<(usize, ReleaseRecord)> = None;
         for name in self.db.keys("editions")? {
-            let release = self.frozen(&name, self.record("editions", &name)?)?;
-            if release["candidate"] != candidate {
+            let release = self.release(&name)?;
+            if release.candidate != candidate {
                 continue;
             }
-            let then: Vec<String> = serde_json::from_value(release["review_order"].clone())?;
+            let then = &release.review_order;
             ensure!(
-                order.starts_with(&then),
+                order.starts_with(then),
                 "Review chain diverges from its released baseline"
             );
             if first.as_ref().is_none_or(|(seen, _)| then.len() < *seen) {
@@ -47,7 +44,7 @@ impl Session {
             }
         }
         let policy: ReleasePolicy = match &first {
-            Some((_, release)) => serde_json::from_value(release["policy"].clone())?,
+            Some((_, release)) => release.policy.clone(),
             None => self.catalog()?.policy,
         };
         let required = quality::gated(&policy).iter().any(|s| s == requirement);
@@ -78,13 +75,13 @@ impl Session {
         for (i, id) in order.iter().enumerate() {
             let e = &events[id];
             state.chain.push(records[i]);
-            let ours = e["scope"] == requirement;
-            let action = match e["type"].as_str() {
-                Some("proposal") => {
+            let ours = e.scope() == Some(requirement);
+            let action = match e {
+                Event::Proposal(_) => {
                     state.proposed = true;
                     "Propose"
                 }
-                Some("observation") if ours => {
+                Event::Observation(_) if ours => {
                     if state.ground_a.is_none() {
                         state.ground_a = Some(i);
                     } else if state.ground_b.is_none() {
@@ -96,7 +93,7 @@ impl Session {
                     }
                     "Inspect"
                 }
-                Some("ruling") if ours => {
+                Event::Ruling(_) if ours => {
                     let ruling = review
                         .rulings
                         .iter()
@@ -118,8 +115,8 @@ impl Session {
                     });
                     "Decide"
                 }
-                Some("withdrawal") => match e["withdraws"].as_str().map(|w| &events[w]["type"]) {
-                    Some(kind) if kind == "ruling" => "Reopen",
+                Event::Withdrawal(w) => match events.get(&w.withdraws) {
+                    Some(Event::Ruling(_)) => "Reopen",
                     _ => "Withdraw",
                 },
                 _ => "",
@@ -141,17 +138,13 @@ impl Session {
 /// verdict of the decision it disposed of, whether that decision cited
 /// evidence, and whether any cited evidence was live in the frozen chain.
 fn frozen(
-    release: &Value,
+    release: &ReleaseRecord,
     requirement: &str,
     required: bool,
     review: &quality::ReviewChain,
     seen: &[support::Record],
 ) -> Result<Frozen> {
-    let disposition = release["dispositions"]
-        .as_array()
-        .context("Missing dispositions")?
-        .iter()
-        .find(|d| d["scope"] == requirement);
+    let disposition = release.dispositions.iter().find(|d| d.scope == requirement);
     let Some(disposition) = disposition else {
         return Ok(Frozen {
             policy: required,
@@ -163,7 +156,7 @@ fn frozen(
     let ruling = review
         .rulings
         .iter()
-        .find(|r| disposition["id"] == r.id)
+        .find(|r| disposition.id == r.id)
         .context("Disposition names no ruling")?;
     let dead = support::withdrawn(seen, None);
     Ok(Frozen {

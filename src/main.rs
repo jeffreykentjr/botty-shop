@@ -128,6 +128,41 @@ fn keys(command: KeyCommand, as_json: bool) -> Result<()> {
     Ok(())
 }
 
+/// Tools whose result is a table. MCP's `structuredContent` must be an
+/// object, so their rows arrive as `{"rows": [...]}`; `--json` prints the
+/// array itself.
+const TABLES: &[&str] = &[
+    "list",
+    "loads",
+    "holds",
+    "orders",
+    "package-queue",
+    "garage-history",
+    "log",
+];
+
+/// A tool's result as MCP `structuredContent`: an object, with any other
+/// value, such as rows picked by `fields`, under `rows`.
+fn structured(value: Value) -> Value {
+    if value.is_object() {
+        value
+    } else {
+        json!({ "rows": value })
+    }
+}
+
+/// The schema every result of a tool satisfies.
+fn output_schema(name: &str) -> Value {
+    let rows = json!({"type": "array", "description": "One entry per row of the result."});
+    if TABLES.contains(&name) {
+        json!({"type": "object", "properties": {"rows": rows}, "required": ["rows"],
+            "additionalProperties": false})
+    } else {
+        json!({"type": "object", "properties": {"rows": rows},
+            "description": "The command's JSON result, or {\"rows\": [...]} when fields pick rows from a table."})
+    }
+}
+
 fn tools() -> Vec<Value> {
     let schema = serde_json::to_value(schema_for!(Action)).unwrap();
     schema["oneOf"]
@@ -154,7 +189,8 @@ fn tools() -> Vec<Value> {
                 "description":"Keep only these fields: top-level keys or dotted paths into the result, such as release.bom.slots, or dotted paths into each row of its table."});
             input["properties"]["status"] = json!({"type":"string",
                 "description":"Keep only rows with this status; unreleased keeps every status except released."});
-            json!({"name":name,"description":variant["description"],"inputSchema":input})
+            json!({"name":name,"description":variant["description"],"inputSchema":input,
+                "outputSchema":output_schema(name)})
         })
         .collect()
 }
@@ -211,7 +247,8 @@ fn rpc(shop: &Shop, msg: &Value) -> std::result::Result<Value, (i32, String)> {
                 serde_json::from_value(json!({name:args})).map_err(|e| (-32602, e.to_string()))?;
             Ok(match shop.serve(op, &pick, false) {
                 Ok(out) => {
-                    json!({"content":[{"type":"text","text":out.json.to_string()}],"structuredContent":out.json,"isError":false})
+                    let content = structured(out.json);
+                    json!({"content":[{"type":"text","text":content.to_string()}],"structuredContent":content,"isError":false})
                 }
                 Err(e) => {
                     json!({"content":[{"type":"text","text":error_text(&e)}],"structuredContent":error_object(&e),"isError":true})

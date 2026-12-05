@@ -14,6 +14,7 @@ mod listing;
 mod preflight;
 pub mod provenance;
 mod quality;
+mod records;
 pub mod refusal;
 mod replay;
 pub mod signing;
@@ -24,7 +25,8 @@ mod views;
 use ledger::Ledger;
 pub use preflight::{PreflightError, PreflightReport};
 use quality::{ObservationContext, Requirement};
-use refusal::{refusal, refuse_unless};
+use records::{Event, History, Release as ReleaseRecord};
+use refusal::{refusal, refuse, refuse_unless};
 use schemars::{JsonSchema, schema_for};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -111,7 +113,7 @@ pub struct Catalog {
 }
 
 /// Inspection requirements and authorities that gate publication.
-#[derive(Debug, Default, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct ReleasePolicy {
     required: BTreeSet<String>,
@@ -550,11 +552,21 @@ pub struct Release {
     #[arg(long)]
     build: Option<u64>,
 }
-#[derive(Debug, Clone, Serialize, Deserialize, clap::ValueEnum, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum, JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Verdict {
     Accept,
     Reject,
+}
+impl Verdict {
+    fn name(self) -> &'static str {
+        match self {
+            Verdict::Accept => "accept",
+            Verdict::Reject => "reject",
+        }
+    }
 }
 
 fn inspection() -> String {
@@ -599,8 +611,10 @@ fn identifier(id: &str) -> Result<()> {
 }
 fn immutable(path: &Path, bytes: &[u8]) -> Result<()> {
     if path.is_file() {
-        ensure!(
+        refuse_unless!(
             fs::read(path)? == bytes,
+            "immutable-conflict",
+            json!({"path": path.display().to_string()}),
             "Immutable record already exists with different contents: {}",
             path.display()
         );
@@ -615,8 +629,10 @@ fn immutable(path: &Path, bytes: &[u8]) -> Result<()> {
         if e.error.kind() != std::io::ErrorKind::AlreadyExists {
             return Err(e.into());
         }
-        ensure!(
+        refuse_unless!(
             fs::read(path)? == bytes,
+            "immutable-conflict",
+            json!({"path": path.display().to_string()}),
             "Conflicting contents at {}",
             path.display()
         );
@@ -1289,28 +1305,38 @@ impl Session {
         );
         Ok(serde_json::from_slice(&bytes)?)
     }
-    fn frozen(&self, edition: &str, mut receipt: Value) -> Result<Value> {
-        let id = receipt
-            .as_object_mut()
-            .context("Invalid release")?
-            .remove("receipt_id")
+    /// An edition's release record, checked against its receipt in
+    /// `releases`.
+    fn release(&self, edition: &str) -> Result<ReleaseRecord> {
+        let bytes = self
+            .db
+            .get("editions", edition)?
+            .with_context(|| format!("Unknown edition {edition}"))?;
+        self.release_from(edition, &bytes)
+    }
+    fn release_from(&self, edition: &str, bytes: &[u8]) -> Result<ReleaseRecord> {
+        let release: ReleaseRecord = records::parse("editions", edition, bytes)?;
+        let id = release
+            .receipt_id
+            .as_deref()
             .context("Missing receipt ID")?;
-        let id = id.as_str().context("Invalid receipt ID")?;
         identifier(id)?;
-        let bytes = encoded(&receipt)?;
+        let receipt = release.receipt_bytes()?;
         refuse_unless!(
-            receipt["edition"] == edition
-                && digest(&bytes) == id
-                && self.db.require("releases", id)? == bytes,
+            release.edition == edition
+                && digest(&receipt) == id
+                && self.db.require("releases", id)? == receipt,
             "digest-mismatch",
             json!({"collection": "editions", "key": edition}),
             "Release record digest mismatch"
         );
-        receipt["receipt_id"] = json!(id);
-        Ok(receipt)
+        Ok(release)
     }
-    fn events(&self, id: &str) -> Result<(Vec<String>, Map<Value>)> {
-        let order = String::from_utf8(self.db.current("heads", id)?.unwrap_or_default())?;
+    fn events(&self, id: &str) -> Result<(Vec<String>, Map<Event>)> {
+        let order = match self.db.current("heads", id)? {
+            Some(bytes) => records::head(id, &bytes)?,
+            None => String::new(),
+        };
         let mut chain = Vec::new();
         let mut all = Map::new();
         let mut next = order;
@@ -1324,25 +1350,26 @@ impl Session {
                 digest(&bytes) == next && !all.contains_key(&next),
                 "Invalid review chain"
             );
-            let v: Value = serde_json::from_slice(&bytes)?;
+            let event: Event = records::parse("events", &next, &bytes)?;
             ensure!(
-                v["candidate"] == id,
+                event.candidate() == id,
                 "Review belongs to a different candidate"
             );
-            if let Some(attachment) = v["attachment"]["sha256"].as_str() {
-                identifier(attachment)?;
-                let bytes = fs::read(self.store().join("attachments").join(attachment))
+            if let Some(attachment) = event.observation().and_then(|o| o.attachment.as_ref()) {
+                let sha = &attachment.sha256;
+                identifier(sha)?;
+                let bytes = fs::read(self.store().join("attachments").join(sha))
                     .context("Missing evidence attachment")?;
                 refuse_unless!(
-                    digest(&bytes) == attachment,
+                    digest(&bytes) == *sha,
                     "digest-mismatch",
-                    json!({"collection": "attachments", "key": attachment}),
+                    json!({"collection": "attachments", "key": sha}),
                     "Evidence attachment digest mismatch"
                 );
             }
             chain.push(next.clone());
-            let parent = v["parent"].as_str().context("Invalid parent")?.to_owned();
-            all.insert(next, v);
+            let parent = event.parent().to_owned();
+            all.insert(next, event);
             next = parent;
         }
         chain.reverse();
@@ -1368,38 +1395,62 @@ impl Session {
         value["recorded_unix_ms"] = json!(now_ms()?);
         let bytes = encoded(&value)?;
         let key = digest(&bytes);
+        // The record must read back as its type with the same bytes.
+        let event: Event = records::parse("events", &key, &bytes)?;
+        ensure!(
+            records::bytes(&event)? == bytes,
+            "Event {key} does not round-trip"
+        );
         self.db.insert("events", &key, &bytes)?;
         self.db.set_head(id, &key)?;
         Ok(json!({"id":key,"record":value}))
     }
-    fn history(&self, id: &str) -> Result<Value> {
+    fn history(&self, id: &str) -> Result<History> {
         let bom = self.candidate(id)?;
         let (chain, events) = self.events(id)?;
-        self.review(id, bom, &chain, &events)
+        self.review(id, bom, chain, events)
     }
     /// A review summarized: the BOM, the chain in append order, its records,
     /// each standing decision's status and the decisions that block release.
-    fn review(&self, id: &str, bom: Value, chain: &[String], events: &Map<Value>) -> Result<Value> {
-        let review = quality::ReviewChain::new(events, chain)?;
+    fn review(
+        &self,
+        id: &str,
+        bom: Value,
+        chain: Vec<String>,
+        events: Map<Event>,
+    ) -> Result<History> {
+        let review = quality::ReviewChain::new(&events, &chain)?;
         let dead = review.dead(None);
-        let mut checks = Vec::new();
+        let mut current = Vec::new();
         let mut blockers = Vec::new();
         for (d, status) in review.rulings.iter().zip(review.standing(&dead)) {
             let Some(status) = status else { continue };
-            checks.push(json!({"id":d.id,"scope":events[d.id]["scope"],"status":quality::status_name(status)}));
+            current.push(records::Disposition {
+                id: d.id.to_owned(),
+                scope: events[d.id].scope().unwrap_or("").to_owned(),
+                status: status.into(),
+            });
             if status != botty_release::support::Status::Accept {
-                blockers.push(d.id);
+                blockers.push(d.id.to_owned());
             }
         }
-        Ok(
-            json!({"candidate":id,"bom":bom,"order":chain,"records":events,"current":checks,"blockers":blockers}),
-        )
+        drop(review);
+        Ok(History {
+            candidate: id.to_owned(),
+            bom,
+            order: chain,
+            records: events,
+            current,
+            blockers,
+        })
     }
     fn scope(&self, id: &str, scope: &str) -> Result<()> {
         let bom = self.candidate(id)?;
         let role = scope.split('.').next().unwrap_or("");
-        ensure!(
+        refuse_unless!(
             role == "car" || bom["slots"].get(role).is_some(),
+            "unknown-scope",
+            json!({"scope": scope}),
             "Unknown scope {scope}"
         );
         Ok(())
@@ -1416,7 +1467,11 @@ impl Session {
                 at_release: true,
                 as_of: Some(_),
                 ..
-            } => anyhow::bail!("Use --at-release or --as-of, not both"),
+            } => refuse!(
+                "conflicting-options",
+                json!({"options": ["at_release", "as_of"]}),
+                "Use --at-release or --as-of, not both"
+            ),
             _ => {}
         }
         // Names and edition names resolve as of the horizon too, so a name
@@ -1630,9 +1685,10 @@ impl Session {
     fn stage(&self, handle: &str, to: Option<&str>) -> Result<Value> {
         let output = to.map(|to| self.inside(to)).transpose()?;
         let mut result = if let Some(bytes) = self.db.get("editions", handle)? {
-            let release = self.frozen(handle, serde_json::from_slice(&bytes)?)?;
-            self.export(&release)?;
-            json!({"edition":handle,"candidate":release["candidate"],"glb":release["glb"],"sha256":release["sha256"]})
+            let release = self.release_from(handle, &bytes)?;
+            let result = json!({"edition":handle,"candidate":release.candidate,"glb":release.glb,"sha256":release.sha256});
+            self.export(&result)?;
+            result
         } else {
             let bom = self.candidate(handle)?;
             let sha = bom["file"]["sha256"]
@@ -1657,7 +1713,7 @@ impl Session {
     fn compare(&self, before: &str, after: &str) -> Result<Value> {
         let old = self.history(before)?;
         let new = self.candidate(after)?;
-        let previous = &old["bom"]["file"]["signatures"];
+        let previous = &old.bom["file"]["signatures"];
         let current = &new["file"]["signatures"];
         let keys: BTreeSet<_> = previous
             .as_object()
@@ -1669,7 +1725,7 @@ impl Session {
             .into_iter()
             .filter(|k| previous[*k] != current[*k])
             .collect();
-        let old_slots = old["bom"]["slots"]
+        let old_slots = old.bom["slots"]
             .as_object()
             .context("Missing prior occurrences")?;
         let new_slots = new["slots"]
@@ -1679,7 +1735,7 @@ impl Session {
         let selection_changes: Vec<_> = roles
             .into_iter()
             .filter_map(|role| {
-                let before = &old["bom"]["slots"][role]["id"];
+                let before = &old.bom["slots"][role]["id"];
                 let after = &new["slots"][role]["id"];
                 (before != after).then(|| json!({"role":role,"before":before,"after":after}))
             })
@@ -1688,19 +1744,15 @@ impl Session {
         let (order, events) = self.events(before)?;
         let dead = quality::withdrawn(&events, &order);
         for id in order {
-            let r = &events[&id];
-            if r["type"] != "observation" {
+            let Some(r) = events[&id].observation() else {
                 continue;
-            }
+            };
             let stale = dead.contains(&id);
-            let deps = r["depends_on"]
-                .as_array()
-                .context("Missing observation dependencies")?;
-            let matches = deps.iter().all(|d| {
-                d.as_str()
-                    .is_some_and(|k| previous[k] == current[k] && !current[k].is_null())
-            });
-            observations.push(json!({"id":id,"handle":self.display(&id),"scope":r["scope"],"asset_inputs_match":matches,"depends_on":deps,"method":r["method"],"engine":r["engine"],"camera":r["camera"],"lighting":r["lighting"],"withdrawn":stale}));
+            let deps = &r.depends_on;
+            let matches = deps
+                .iter()
+                .all(|k| previous[k] == current[k] && !current[k].is_null());
+            observations.push(json!({"id":id,"handle":self.display(&id),"scope":r.scope,"asset_inputs_match":matches,"depends_on":deps,"method":r.method,"engine":r.engine,"camera":r.camera,"lighting":r.lighting,"withdrawn":stale}));
         }
         Ok(
             json!({"before":before,"after":after,"changed":changed,"selections":selection_changes,"observations":observations}),
@@ -1711,54 +1763,53 @@ impl Session {
     /// release record froze.
     fn reopen(&self, handle: &str, at_release: bool) -> Result<Value> {
         let Some(bytes) = self.db.get("editions", handle)? else {
-            ensure!(
+            refuse_unless!(
                 !at_release,
+                "not-released",
+                json!({"handle": handle}),
                 "--at-release needs an edition; {} is not published",
                 self.display(handle)
             );
-            let mut h = self.history(handle)?;
-            h["chain"] = self.chain_rows(&h)?;
-            return Ok(h);
+            let h = self.history(handle)?;
+            let chain = self.chain_rows(&h)?;
+            let mut shown = h.json();
+            shown["chain"] = chain;
+            return Ok(shown);
         };
-        let frozen = self.frozen(handle, serde_json::from_slice(&bytes)?)?;
-        let mut h = if at_release {
+        let frozen = self.release_from(handle, &bytes)?;
+        let h = if at_release {
             self.frozen_review(&frozen)?.1
         } else {
-            self.history(frozen["candidate"].as_str().context("Missing candidate")?)?
+            self.history(&frozen.candidate)?
         };
-        let then = frozen["review_order"]
-            .as_array()
-            .context("Missing frozen review order")?;
         ensure!(
-            h["order"]
-                .as_array()
-                .context("Missing review order")?
-                .starts_with(then),
+            h.order.starts_with(&frozen.review_order),
             "Review chain diverges from its released baseline"
         );
-        h["chain"] = self.chain_rows(&h)?;
-        h["at_release"] = frozen;
-        Ok(h)
+        let chain = self.chain_rows(&h)?;
+        let mut shown = h.json();
+        shown["chain"] = chain;
+        shown["at_release"] = frozen.json();
+        Ok(shown)
     }
     /// One row per event of a history: its position, handle, type, scope,
     /// verdict, author, label and state. An observation is live or
     /// withdrawn; a decision shows its status while it stands, else
     /// superseded or withdrawn.
-    fn chain_rows(&self, h: &Value) -> Result<Value> {
-        let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
-        let chain: Vec<String> = serde_json::from_value(h["order"].clone())?;
-        let dead = quality::withdrawn(&events, &chain);
-        let mut status = Map::new();
-        for d in h["current"].as_array().context("Missing decisions")? {
-            if let Some(id) = d["id"].as_str() {
-                status.insert(id.to_owned(), d["status"].clone());
-            }
-        }
-        let owner = h["candidate"].as_str().context("Missing candidate")?;
+    fn chain_rows(&self, h: &History) -> Result<Value> {
+        let events = &h.records;
+        let chain = &h.order;
+        let dead = quality::withdrawn(events, chain);
+        let status: Map<Value> = h
+            .current
+            .iter()
+            .map(|d| (d.id.clone(), json!(d.status)))
+            .collect();
+        let owner = h.candidate.as_str();
         let shown = self
             .display_candidate(owner)
             .unwrap_or_else(|| owner.to_owned());
-        let handle = |n: usize, id: &str| match events[id]["label"].as_str() {
+        let handle = |n: usize, id: &str| match events[id].label() {
             Some(label) => format!("{shown}/{label}"),
             None => format!("{shown}/{n}"),
         };
@@ -1766,7 +1817,7 @@ impl Session {
         let mut rows = Vec::new();
         for (i, id) in chain.iter().enumerate() {
             let e = &events[id];
-            let kind = e["type"].as_str().unwrap_or("");
+            let kind = e.kind();
             let state = match kind {
                 "observation" if dead.contains(id) => json!("withdrawn"),
                 "observation" => json!("live"),
@@ -1774,21 +1825,16 @@ impl Session {
                 "ruling" => status.get(id).cloned().unwrap_or(json!("superseded")),
                 _ => Value::Null,
             };
-            let refers = e["withdraws"]
-                .as_str()
-                .or(e["supersedes"].as_str())
-                .and_then(|r| position(r).map(|n| handle(n, r)));
-            let scope = match e["withdraws"].as_str() {
-                Some(r) => events.get(r).map_or(Value::Null, |w| w["scope"].clone()),
-                None => e["scope"].clone(),
+            let refers = e.retracts().and_then(|r| position(r).map(|n| handle(n, r)));
+            let scope = match e {
+                Event::Withdrawal(w) => events.get(&w.withdraws).and_then(Event::scope),
+                _ => e.scope(),
             };
-            let parent = e["parent"]
-                .as_str()
-                .and_then(|p| position(p).map(|n| handle(n, p)));
+            let parent = position(e.parent()).map(|n| handle(n, e.parent()));
             rows.push(
                 json!({"n":i + 1,"id":id,"handle":handle(i + 1, id),"type":kind,"scope":scope,
-                "verdict":e["verdict"],"by":e["observer"].as_str().or(e["author"].as_str()),
-                "label":e["label"],"state":state,"refers":refers,"parent":parent}),
+                "verdict":e.ruling().map(|r| r.verdict),"by":e.by(),
+                "label":e.label(),"state":state,"refers":refers,"parent":parent}),
             );
         }
         Ok(json!(rows))
@@ -1830,7 +1876,9 @@ impl Session {
         );
         let (chain, events) = self.events(candidate)?;
         refuse_unless!(
-            !chain.iter().any(|id| events[id]["label"] == label.as_str()),
+            !chain
+                .iter()
+                .any(|id| events[id].label() == Some(label.as_str())),
             "name-taken",
             json!({"label": label}),
             "{} already has a record labeled {label}",
@@ -1859,8 +1907,10 @@ impl Session {
         }
         let bom = self.candidate(&candidate)?;
         for input in &depends_on {
-            ensure!(
+            refuse_unless!(
                 bom["file"]["signatures"].get(input).is_some(),
+                "unknown-input",
+                json!({"input": input}),
                 "Unknown check input {input}"
             );
         }
@@ -1907,28 +1957,37 @@ impl Session {
         let (order, events) = self.events(&d.candidate)?;
         let dead = quality::withdrawn(&events, &order);
         for id in &d.support {
-            ensure!(
-                h["records"][id]["type"] == "observation" && h["records"][id]["scope"] == d.scope,
+            refuse_unless!(
+                h.records
+                    .get(id)
+                    .and_then(Event::observation)
+                    .is_some_and(|o| o.scope == d.scope),
+                "invalid-support",
+                json!({"support": id, "scope": d.scope}),
                 "Support must identify an observation of {}",
                 d.scope
             );
-            ensure!(!dead.contains(id), "Support already withdrawn");
+            refuse_unless!(
+                !dead.contains(id),
+                "withdrawn-support",
+                json!({"support": id}),
+                "Support already withdrawn"
+            );
         }
-        if let Some(old) = h["current"]
-            .as_array()
-            .context("Missing decisions")?
-            .iter()
-            .find(|e| e["scope"] == d.scope)
-        {
-            ensure!(
-                d.supersedes.as_deref() == old["id"].as_str(),
+        if let Some(old) = h.current.iter().find(|e| e.scope == d.scope) {
+            refuse_unless!(
+                d.supersedes.as_deref() == Some(old.id.as_str()),
+                "stale-supersedes",
+                json!({"scope": d.scope, "standing": old.id, "supersedes": d.supersedes}),
                 "{} already has a decision on {}; replace it with --supersedes current",
                 self.display(&d.candidate),
                 d.scope
             );
         } else {
-            ensure!(
+            refuse_unless!(
                 d.supersedes.is_none(),
+                "stale-supersedes",
+                json!({"scope": d.scope, "standing": null, "supersedes": d.supersedes}),
                 "No decision stands on {} to supersede",
                 d.scope
             );
@@ -1945,33 +2004,36 @@ impl Session {
     /// each decision whose status moved, and the editions that released one
     /// of those decisions.
     fn withdraw(&self, record: &str, author: &str, reason: &str) -> Result<Value> {
-        let event = self.record("events", record)?;
-        let candidate = event["candidate"]
-            .as_str()
-            .context("Missing record candidate")?
-            .to_owned();
+        let event = self.event(record)?;
+        let candidate = event.candidate().to_owned();
         let (_, events) = self.events(&candidate)?;
-        ensure!(
+        refuse_unless!(
             events.contains_key(record),
+            "not-in-review",
+            json!({"record": record, "candidate": candidate}),
             "{} is not in {}'s review",
             self.display(record),
             self.display(&candidate)
         );
-        ensure!(
-            event["type"] == "observation" || event["type"] == "ruling",
+        refuse_unless!(
+            matches!(event, Event::Observation(_) | Event::Ruling(_)),
+            "not-withdrawable",
+            json!({"record": record, "type": event.kind()}),
             "Expected an observation or ruling"
         );
-        ensure!(
-            !events.values().any(|e| e["withdraws"] == record),
+        refuse_unless!(
+            !events
+                .values()
+                .any(|e| matches!(e, Event::Withdrawal(w) if w.withdraws == record)),
+            "already-withdrawn",
+            json!({"record": record}),
             "{} is already withdrawn",
             self.display(record)
         );
-        let statuses = |h: &Value| -> Map<Value> {
-            h["current"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|d| Some((d["id"].as_str()?.to_owned(), d["status"].clone())))
+        let statuses = |h: &History| -> Map<Value> {
+            h.current
+                .iter()
+                .map(|d| (d.id.clone(), json!(d.status)))
                 .collect()
         };
         let before = self.history(&candidate)?;
@@ -1990,17 +2052,17 @@ impl Session {
             };
             if *from != to {
                 decisions.push(json!({"decision":id,"handle":self.display(id),
-                    "scope":before["records"][id]["scope"],"from":from,"to":to}));
+                    "scope":before.scope(id),"from":from,"to":to}));
             }
         }
         let mut editions = Vec::new();
         for edition in self.db.chronological("editions")? {
-            let release = self.record("editions", &edition)?;
-            if release["candidate"] == candidate.as_str()
-                && release["dispositions"].as_array().is_some_and(|ds| {
-                    ds.iter()
-                        .any(|d| decisions.iter().any(|c| c["decision"] == d["id"]))
-                })
+            let release = self.release(&edition)?;
+            if release.candidate == candidate
+                && release
+                    .dispositions
+                    .iter()
+                    .any(|d| decisions.iter().any(|c| c["decision"] == d.id.as_str()))
             {
                 editions.push(edition);
             }
@@ -2012,34 +2074,31 @@ impl Session {
     /// Return an existing edition unchanged, after checking it still binds the same bytes.
     fn republish(&self, r: &Release, target: Option<&Value>, bytes: &[u8]) -> Result<Value> {
         let edition = r.edition.as_deref().context("Missing edition")?;
-        let old = self.frozen(edition, serde_json::from_slice(bytes)?)?;
+        let old = self.release_from(edition, bytes)?;
         refuse_unless!(
-            target.is_none_or(|t| *t == old["target"]),
+            target.is_none_or(|t| Some(t) == old.target.as_ref()),
             "edition-immutable",
-            json!({"edition": edition, "target": old["target"]}),
+            json!({"edition": edition, "target": old.target}),
             "Edition {edition} is immutable: it was published for a different target"
         );
         refuse_unless!(
-            old["candidate"] == r.candidate,
+            old.candidate == r.candidate,
             "edition-immutable",
-            json!({"edition": edition, "candidate": old["candidate"]}),
+            json!({"edition": edition, "candidate": old.candidate}),
             "Edition {edition} is immutable: it releases {}, not {}",
-            self.described(old["candidate"].as_str().unwrap_or("")),
+            self.described(&old.candidate),
             self.described(&r.candidate)
         );
         let bom = self.candidate(&r.candidate)?;
         let sha = bom["file"]["sha256"].as_str().context("Missing digest")?;
         let relative = format!(".botty-shop/exports/{edition}.glb");
         refuse_unless!(
-            old["bom"] == bom
-                && old["sha256"] == sha
-                && old["glb"] == relative
-                && old["edition"] == edition,
+            old.bom == bom && old.sha256 == sha && old.glb == relative && old.edition == edition,
             "digest-mismatch",
             json!({"collection": "editions", "key": edition}),
             "Frozen release binding differs"
         );
-        Ok(old)
+        Ok(old.json())
     }
     /// Freeze an edition when its live evidence covers the policy, all in one transaction.
     fn publish(&self, r: Release) -> Result<Value> {
@@ -2050,7 +2109,11 @@ impl Session {
                 Some(json!({"pack":p,"platform":os,"build":n}))
             }
             (None, None, None) => None,
-            _ => anyhow::bail!("Supply pack, platform and build together"),
+            _ => refuse!(
+                "conflicting-options",
+                json!({"options": ["pack", "platform", "build"]}),
+                "Supply pack, platform and build together"
+            ),
         };
         let candidate = &r.candidate;
         let edition = r.edition.as_deref().context("Missing edition")?;
@@ -2059,7 +2122,7 @@ impl Session {
         }
         refuse_unless!(
             handles::distinct(edition),
-            "error",
+            "invalid-name",
             json!({"edition": edition}),
             "Invalid edition name {edition:?}: use letters, digits, - and _, with at least one character outside 0-9a-f"
         );
@@ -2077,7 +2140,7 @@ impl Session {
         let catalog = self.catalog()?;
         let mut applied = Vec::new();
         if let Some(t) = &target {
-            let (orders, conflicts) = self.check_orders(&h["bom"], t)?;
+            let (orders, conflicts) = self.check_orders(&h.bom, t)?;
             refuse_unless!(
                 conflicts.is_empty(),
                 "effectivity-conflict",
@@ -2117,7 +2180,7 @@ impl Session {
                         .find(|(k, _)| k == id)
                         .and_then(|(_, s)| *s)
                         .map(quality::status_name);
-                    json!({"decision":id,"handle":self.display(id),"scope":h["records"][id]["scope"],"status":status})
+                    json!({"decision":id,"handle":self.display(id),"scope":h.scope(id),"status":status})
                 })
                 .collect();
             let mut lines = Vec::new();
@@ -2141,7 +2204,7 @@ impl Session {
                 json!({"blocking": blocking, "missing": gate.missing}),
             ));
         }
-        let sha = h["bom"]["file"]["sha256"]
+        let sha = h.bom["file"]["sha256"]
             .as_str()
             .context("Missing export digest")?;
         let object = self.store().join("objects").join(sha);
@@ -2156,7 +2219,7 @@ impl Session {
         // The hash of the last transaction before this one binds the record to
         // the whole log as it stood at publication.
         let (ledger_seq, ledger_root) = self.db.tip()?;
-        let mut release = json!({"policy":catalog.policy,"published_unix_ms":now_ms()?,"edition":edition,"candidate":candidate,"glb":relative,"sha256":sha,"bom":h["bom"],"review_order":h["order"],"dispositions":h["current"],"ledger_seq":ledger_seq,"ledger_root":ledger_root});
+        let mut release = json!({"policy":catalog.policy,"published_unix_ms":now_ms()?,"edition":edition,"candidate":candidate,"glb":relative,"sha256":sha,"bom":h.bom,"review_order":h.order,"dispositions":h.current,"ledger_seq":ledger_seq,"ledger_root":ledger_root});
         if let Some(t) = target {
             release["target"] = t;
         }
@@ -2192,7 +2255,7 @@ impl Session {
     /// The first edition published with these GLB bytes.
     fn bytes_of(&self, sha: &Value) -> Result<Option<String>> {
         for edition in self.db.chronological("editions")? {
-            if self.record("editions", &edition)?["sha256"] == *sha {
+            if self.release(&edition)?.sha256 == *sha {
                 return Ok(Some(edition));
             }
         }
@@ -2201,21 +2264,20 @@ impl Session {
     fn where_used(&self, part: &str) -> Result<Value> {
         let mut uses = Vec::new();
         for edition in self.db.keys("editions")? {
-            let receipt = serde_json::from_slice(&self.db.require("editions", &edition)?)?;
-            let release = self.frozen(&edition, receipt)?;
-            if let Some(nested) = release["bom"]["assemblies"].as_object() {
+            let release = self.release(&edition)?;
+            if let Some(nested) = release.bom["assemblies"].as_object() {
                 for (role, id) in nested {
                     if *id == part {
-                        uses.push(json!({"edition":edition,"kind":"assembly","role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release["candidate"]}));
+                        uses.push(json!({"edition":edition,"kind":"assembly","role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release.candidate}));
                     }
                 }
             }
-            for (role, selection) in release["bom"]["slots"]
+            for (role, selection) in release.bom["slots"]
                 .as_object()
                 .context("Invalid release")?
             {
                 if selection["id"] == part {
-                    uses.push(json!({"edition":edition,"kind":"part","role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release["candidate"],"source":selection["part"]["source"]}));
+                    uses.push(json!({"edition":edition,"kind":"part","role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release.candidate,"source":selection["part"]["source"]}));
                 }
             }
         }

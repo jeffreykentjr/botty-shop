@@ -197,6 +197,8 @@ The first proposal writes `catalogs`, `candidates`, `events`, `heads`, `parts` a
 
 The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Every read checks the record against the digest its transaction logged, which catches edits made after dropping the triggers. [Verification](verification.md#append-only-ledger) tests both guards.
 
+Review events, review heads and release records are read into Rust types where the ledger hands them over: an observation, ruling, withdrawal or proposal, a head's event id, and a release record with its typed dispositions. A record with a missing, extra or mistyped field fails with `malformed-record`, naming the record and the field. Each type writes back to the exact bytes it was read from, and `verify` checks that for every such record in the ledger; `--json` reports the count as `ledger.typed`.
+
 <a id="data-flow"></a>
 
 ![Top row: author, Rust resolver, geometry worker, inspection in Three.js and Godot. Bottom row: release ledger, packaged game, saved car.](figures/workshop.png)

@@ -39,6 +39,22 @@ def human(project, *args):
     return p.stdout
 
 
+def conforms(value, schema):
+    """Whether a JSON value satisfies the subset of JSON Schema the tools'
+    output schemas use: type, properties, required and additionalProperties."""
+    kinds = {"object": dict, "array": list, "string": str}
+    if "type" in schema and not isinstance(value, kinds[schema["type"]]):
+        return False
+    if isinstance(value, dict):
+        properties = schema.get("properties", {})
+        if any(key not in value for key in schema.get("required", [])):
+            return False
+        if schema.get("additionalProperties") is False and set(value) - set(properties):
+            return False
+        return all(conforms(value[k], s) for k, s in properties.items() if k in value)
+    return True
+
+
 def mcp(project, calls):
     """Send tools/call requests in one MCP session and return each reply's result."""
     lines = [
@@ -99,7 +115,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Names: write-once, distinct from digests, shared with an edition only by its candidate.
     shop(project, "propose", "rally", "--name", "beef", fail="invalid-name")
     shop(project, "propose", "street", "--name", "stock", fail="name-taken")
-    shop(project, "check", "rally", "--name", "draft", fail="error")
+    shop(project, "check", "rally", "--name", "draft", fail="nothing-to-name")
     stock = shop(project, "coverage", "stock")["candidate"]
     again = shop(project, "propose", "rally", "--intent", "Establish the stock rally edition",
                  "--name", "stock-again")
@@ -128,7 +144,7 @@ with tempfile.TemporaryDirectory() as tmp:
                    "Revised plan passes", "--support", "revised", "--supersedes", "current")
     assert current["record"]["supersedes"] == ruling
     shop(project, "decide", "sport-nose", "WheelFL.fit", "reviewer", "accept", "Stale writer",
-         "--support", "revised", "--supersedes", ruling[:8], fail="error")
+         "--support", "revised", "--supersedes", ruling[:8], fail="stale-supersedes")
 
     # An alternative with two proposals is never resolved by guessing: accepting
     # it without --candidate is refused with both, and show-request lists both.
@@ -219,22 +235,32 @@ with tempfile.TemporaryDirectory() as tmp:
         ("coverage", {"candidate": "stock", "status": "covered"}, ["coverage", "stock", "--status", "covered"]),
     ]
     tools, replies = mcp(project, [(name, arguments) for name, arguments, _ in reads + picks])
+    schemas = {t["name"]: t["outputSchema"] for t in tools}
     for (name, _, args), reply in zip(reads + picks, replies, strict=True):
         assert not reply["isError"], (name, reply)
-        assert reply["structuredContent"] == shop(project, *args), args
+        # structuredContent is always an object that meets the tool's output
+        # schema; a table arrives under rows, and --json prints it bare.
+        content, printed = reply["structuredContent"], shop(project, *args)
+        assert conforms(content, schemas[name]), (name, content)
+        assert content == (printed if isinstance(printed, dict) else {"rows": printed}), args
+        assert json.loads(reply["content"][0]["text"]) == content
         human(project, *args)
+    tables = {name for name, schema in schemas.items() if schema.get("required") == ["rows"]}
+    assert tables == {"list", "loads", "holds", "orders", "package-queue", "garage-history", "log"}, tables
+    for name, _, args in reads:
+        assert isinstance(shop(project, *args), list) == (name in tables), name
     unreleased = ["list", "candidates", "--status", "unreleased", "--fields", "names"]
     assert shop(van, *unreleased) == [{"names": ["oversize-trial"]}]
     _, (reply,) = mcp(van, [("list", {"kind": "candidates", "status": "unreleased", "fields": ["names"]})])
-    assert reply["structuredContent"] == [{"names": ["oversize-trial"]}]
+    assert reply["structuredContent"] == {"rows": [{"names": ["oversize-trial"]}]}
     assert human(van, *unreleased).split() == ["oversize-trial"]
     slots = shop(project, "show", "rally-v2", "--fields", "release.bom.slots")["release.bom.slots"]
     assert slots["Front"]["id"] == "nose.sport@2"
     assert "nose.sport@2" in human(project, "show", "rally-v2", "--fields", "release.bom.slots")
     assert human(project, "show", "rally-v2", "--fields", "sha256").strip() == shop(project, "show", "rally-v2")["sha256"]
     assert human(van, "list", "candidates", "--status", "rejected", "--fields", "names").split() == ["oversize-trial"]
-    shop(project, "history", "rally-v2", "--status", "accept", fail="error")
-    shop(project, "show", "rally-v2", "--fields", "nonsense", fail="error")
+    shop(project, "history", "rally-v2", "--status", "accept", fail="unsupported-filter")
+    shop(project, "show", "rally-v2", "--fields", "nonsense", fail="unknown-field")
 
     # Every tool takes fields and status, and the new commands are tools.
     names = {t["name"] for t in tools}

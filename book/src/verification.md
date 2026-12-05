@@ -15,8 +15,8 @@ python3 tools/verify.py
 ```
 
 ```text
-Verus crates/release: 58 verified, 0 errors, 58 SMT checks solved fresh
-Verus crates/release --features weak: 57 verified, 1 error, botty_release::review::Review::publish fails:
+Verus crates/release: 63 verified, 0 errors, 63 SMT checks solved fresh
+Verus crates/release --features weak: 62 verified, 1 error, botty_release::review::Review::publish fails:
   ensures out.0.view().safe()
   ensures out.1 == (self.view().proposed && self.view().frozen.decision == Disposition::Empty && self.view().allowed())
 TLA+ Release: holds, 580 distinct states, depth 11
@@ -133,7 +133,7 @@ test every_required_inspection_bites ... ok
 
 | Module | Contents |
 | --- | --- |
-| `support.rs` | `withdrawn`, the withdrawal closure, which follows withdrawals through observations interpreted from a withdrawn one, and `standing`, `covered` and `gate`, the release gate. Each states its exact result in `ensures`. Six theorems hold for chains of any length: appending records never revives a withdrawn one or restores a decision's support, withdrawing an observation never opens a closed gate, the hypothetical withdrawal `why` uses only adds to the withdrawn set and equals appending a real one, and a release replays on the review it froze whatever is appended after it. |
+| `support.rs` | `withdrawn`, the withdrawal closure, which follows withdrawals through observations interpreted from a withdrawn one; `standing`, `covered` and `gate`, the release gate; and `replay`, the check `verify` runs on a release record. Each states its exact result in `ensures`. Its theorems hold for chains of any length: appending records never revives a withdrawn one or restores a decision's support, withdrawing an observation never opens a closed gate, the hypothetical withdrawal `why` uses only adds to the withdrawn set and equals appending a real one, a release replays on the review it froze whatever is appended after it, and a record that claims an acceptance its frozen review does not support never replays. |
 | `model.rs` | `Release.tla` as Verus specs: the seven variables, `Init`, each action, `Allowed` and `Safe`. |
 | `review.rs` | One candidate's review as the ledger keeps it, an append-ordered chain of records, with one transition per model action. `Review::view` maps a review to its model state. |
 
@@ -179,21 +179,36 @@ error: postcondition not satisfied
 
 ### Replaying a release
 
-`verify EDITION` recomputes a release from its record ([Release gating](release.md#replaying-the-release)). `release_replays` in `support.rs` is the theorem it rests on:
+`verify EDITION` recomputes a release from its record ([Release gating](release.md#replaying-the-release)) with one proved function, `replay` in `support.rs`. It runs the gate on the review the record froze and compares the status the record stores for each decision with the status the gate gives it:
 
 ```rust
-pub proof fn release_replays(s: Seq<Record>, t: Seq<Record>, decisions: Seq<Decision>, requirements: Seq<Requirement>)
+pub fn replay(
+    chain: &[Record],
+    decisions: &[Decision],
+    requirements: &[Requirement],
+    recorded: &[Option<Status>],
+) -> (r: Replay)
     ensures
-        dead_set((s + t).subrange(0, s.len() as int), None) == dead_set(s, None),
-        forall|k: int| 0 <= k < decisions.len() ==>
-            status(dead_set((s + t).subrange(0, s.len() as int), None), #[trigger] decisions[k])
-                == status(dead_set(s, None), decisions[k]),
-        is_open(dead_set((s + t).subrange(0, s.len() as int), None), decisions, requirements)
-            == is_open(dead_set(s, None), decisions, requirements),
-        forall|i: int| 0 <= i < s.len() && dead(s, None, i) ==> #[trigger] dead(s + t, None, i),
+        r.gate.statuses@.len() == decisions@.len(),
+        forall|k: int|
+            0 <= k < decisions@.len() ==> #[trigger] r.gate.statuses@[k] == status(
+                dead_set(chain@, None),
+                decisions@[k],
+            ),
+        r.gate.open == is_open(dead_set(chain@, None), decisions@, requirements@),
+        r.matches@.len() == decisions@.len(),
+        forall|k: int|
+            0 <= k < decisions@.len() ==> #[trigger] r.matches@[k] == (k < recorded@.len()
+                && recorded@[k] == status(dead_set(chain@, None), decisions@[k])),
+        r.replays == record_replays(chain@, decisions@, requirements@, recorded@),
 ```
 
-`s` is the review a release froze and `t` everything appended after it: evidence, decisions and withdrawals of records in `s`. On the first `s.len()` records of the longer chain, every decision keeps its frozen status and the gate opens exactly when it did, and every record withdrawn at release is still withdrawn in the full chain. Because the chain only grows, the proof is short: that prefix is `s` itself, and `append_never_revives` gives the last clause. `verify` checks the premises at run time: every record matches the digest its transaction logged, the record's `review_order` is a prefix of the current chain, and the gate runs under the frozen policy and concessions.
+`record_replays` says the record stores exactly the gate's status for every decision on the frozen chain and the gate opens there. Two theorems tie it to what a release record can claim:
+
+- **`unsupported_claim_fails`**: a record that stores an acceptance for a decision whose cited observations were all withdrawn by release, or that was itself withdrawn, never replays.
+- **`record_replays_after_append`**: whatever is appended after publication, the record replays on the first `s.len()` records of the longer chain exactly when it replayed on the review it froze, since the chain only grows. `release_replays` states the same for each decision's status and the gate, and adds that every record withdrawn at release stays withdrawn.
+
+The service reads each release record into its Rust type, maps the ledger's ids to chain positions and passes `replay` the stored status of every decision on the frozen chain. A stored decision that is not on that chain fails `verify` as well. The other premises are checked at run time: every record matches the digest its transaction logged, the record's `review_order` is a prefix of the current chain, and the gate runs under the frozen policy and concessions. `tests/ledger.py` forges a record that keeps Rally v2's fit acceptance on a review where its only observation is withdrawn, and `verify` rejects it.
 
 ## Traces through the model
 
@@ -395,7 +410,7 @@ Each formal run writes JSON to `evidence/` with the verdict, counts, runner and 
 
 | File | Contents |
 | --- | --- |
-| `verus.json` | the 58 verified items in `crates/release`, each function's verdict, the solver, source digests, the SMT checks Z3 solved in that run from an empty cache, and the weak build's failure on `Review::publish` |
+| `verus.json` | the 63 verified items in `crates/release`, each function's verdict, the solver, source digests, the SMT checks Z3 solved in that run from an empty cache, and the weak build's failure on `Review::publish` |
 | `release-model.json` | `Release.tla` guarded: holds, 580 distinct states |
 | `weakened-model.json` | `Release.tla` weakened: refuted, with the `Propose -> Publish` trace |
 | `publication-race.json` | `EditionRace.tla` guarded: holds, 64 distinct states |

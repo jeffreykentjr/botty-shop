@@ -1,5 +1,6 @@
 //! Typed failures. A refusal carries a stable code and the detail a client
-//! needs to act on it; every other failure reports the code `error`.
+//! needs to act on it. A failure without one, such as an I/O error, reports
+//! the code `error`.
 use crate::{PreflightReport, VerificationFailed};
 use serde_json::{Map, Value, json};
 use std::fmt;
@@ -43,6 +44,14 @@ macro_rules! refuse_unless {
     };
 }
 pub(crate) use refuse_unless;
+
+/// Fail with a code.
+macro_rules! refuse {
+    ($code:expr, $detail:expr, $($message:tt)+) => {
+        return Err($crate::refusal::refusal($code, format!($($message)+), $detail))
+    };
+}
+pub(crate) use refuse;
 
 /// The error object a failed operation reports: `code`, `message` and the
 /// refusal's detail. Preflight keeps its `violations` and verification its

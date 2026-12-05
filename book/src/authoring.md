@@ -279,7 +279,27 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check","ar
 {"id":1,"jsonrpc":"2.0","result":{"content":[{"text":"Preflight found 1 violation\n  [missing-required] rules.sport-nose-body: Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","type":"text"}],"isError":true,"structuredContent":{"code":"preflight","message":"Preflight found 1 violation\n  [missing-required] rules.sport-nose-body: Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","violations":[{"code":"missing-required","detail":"Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","path":"rules.sport-nose-body"}]}}}
 ```
 
-A failure carries the same `code` and details as `--json`. Names, labels and handles work the same way over MCP: pass `name` to `propose`, `label` to `evidence` or `decide`, and a handle wherever an argument takes a digest.
+`structuredContent` is always an object, and each tool lists an `outputSchema`. A table, such as `list`, `loads`, `holds`, `orders`, `package-queue`, `garage-history` or `log`, or rows picked by `fields`, arrives under `rows`, where `--json` prints the bare array. On a new project after `propose street --name street`:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list","arguments":{"kind":"candidates","fields":["names","status"]}}}' \
+  | botty-shop mcp
+botty-shop --json list candidates --fields names,status
+```
+
+```json
+{"id":1,"jsonrpc":"2.0","result":{"content":[{"text":"{\"rows\":[{\"names\":[\"street\"],\"status\":\"open\"}]}","type":"text"}],"isError":false,"structuredContent":{"rows":[{"names":["street"],"status":"open"}]}}}
+[
+  {
+    "names": [
+      "street"
+    ],
+    "status": "open"
+  }
+]
+```
+
+A failure carries the same `code` and details as `--json`. Each refusal has its own code, such as `stale-supersedes` when another decision now stands on the requirement, `already-withdrawn`, `invalid-reference` for an `--as-of` that names no edition, transaction or time, or `conflicting-options` for flags that cannot go together. Names, labels and handles work the same way over MCP: pass `name` to `propose`, `label` to `evidence` or `decide`, and a handle wherever an argument takes a digest.
 
 `skills/botty-shop/SKILL.md` is a short agent skill for driving the shop through either interface.
 

@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert loads["missing"]["fallback_reason"] and not loads["old"]["fallback_reason"]
     assert loads["correct"]["recipe_sha256"] != loads["variant"]["recipe_sha256"]
     assert len(cli("loads", "rally-v2")) == 4
-    cli("register-load", "correct", "missing", fail="error")
+    cli("register-load", "correct", "missing", fail="immutable-conflict")
     loaded = {row["event"]: row for row in cli("loads", "rally-v2")}
     assert loaded["correct"]["matches_release"] and loaded["correct"]["bytes_of"] == "rally-v2"
     assert loaded["old"]["bytes_of"] == "rally-v1" and not loaded["old"]["matches_release"]

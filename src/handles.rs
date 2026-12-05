@@ -157,11 +157,7 @@ impl Session {
     /// A candidate handle as the candidate's digest.
     pub(super) fn candidate_handle(&self, handle: &str) -> Result<String> {
         if let Some(bytes) = self.db.get("editions", handle)? {
-            let release = self.frozen(handle, serde_json::from_slice(&bytes)?)?;
-            return Ok(release["candidate"]
-                .as_str()
-                .context("Missing candidate")?
-                .to_owned());
+            return Ok(self.release_from(handle, &bytes)?.candidate);
         }
         if let Some(bytes) = self.db.get("names", handle)? {
             let row: Value = serde_json::from_slice(&bytes)?;
@@ -258,13 +254,10 @@ impl Session {
     /// The decision standing on `scope` for a candidate, if any.
     pub(super) fn standing(&self, candidate: &str, scope: &str) -> Result<Option<String>> {
         let h = self.history(candidate)?;
-        Ok(h["current"]
-            .as_array()
-            .context("Missing decisions")?
+        Ok(h.current
             .iter()
-            .rfind(|d| d["scope"] == scope)
-            .and_then(|d| d["id"].as_str())
-            .map(str::to_owned))
+            .rfind(|d| d.scope == scope)
+            .map(|d| d.id.clone()))
     }
 
     /// A review record handle as the record's digest. `within` is the
@@ -345,7 +338,7 @@ impl Session {
             );
             return Ok(chain[n - 1].clone());
         }
-        if let Some(id) = chain.iter().find(|id| events[*id]["label"] == local) {
+        if let Some(id) = chain.iter().find(|id| events[*id].label() == Some(local)) {
             return Ok(id.clone());
         }
         if hex(local) && local.len() >= 6 {
@@ -366,7 +359,7 @@ impl Session {
         }
         let labels: Vec<String> = chain
             .iter()
-            .filter_map(|id| events[id]["label"].as_str().map(str::to_owned))
+            .filter_map(|id| events[id].label().map(str::to_owned))
             .collect();
         Err(unknown(
             handle,
@@ -381,7 +374,7 @@ impl Session {
         if handle == "current" {
             return self.standing(candidate, scope)?.ok_or_else(|| {
                 refusal(
-                    "error",
+                    "stale-supersedes",
                     format!("No decision stands on {scope} to supersede"),
                     json!({"scope": scope}),
                 )
@@ -547,8 +540,15 @@ impl Session {
         let names = self.names_of(candidate)?;
         match names.as_slice() {
             [one] => Ok(one.clone()),
-            [] => anyhow::bail!("Name the edition: {} has no name", short(candidate)),
-            many => anyhow::bail!(
+            [] => refuse!(
+                "unnamed-edition",
+                json!({"candidate": candidate, "names": []}),
+                "Name the edition: {} has no name",
+                short(candidate)
+            ),
+            many => refuse!(
+                "unnamed-edition",
+                json!({"candidate": candidate, "names": many}),
                 "Name the edition: {} has several names ({})",
                 short(candidate),
                 many.join(", ")
@@ -572,8 +572,10 @@ impl Session {
                 Concession(grant)
             }
             Check(mut s) => {
-                ensure!(
+                refuse_unless!(
                     s.name.is_none(),
+                    "nothing-to-name",
+                    json!({"name": s.name}),
                     "check stores no candidate to name; use propose"
                 );
                 s.baseline = s.baseline.map(|b| self.candidate_handle(&b)).transpose()?;
@@ -851,10 +853,9 @@ impl Session {
     fn preferred(&self) -> Result<Map<String>> {
         let mut preferred = Map::new();
         for edition in self.db.chronological("editions")? {
-            let release = self.record("editions", &edition)?;
-            if let Some(candidate) = release["candidate"].as_str() {
-                preferred.entry(candidate.to_owned()).or_insert(edition);
-            }
+            let bytes = self.db.require("editions", &edition)?;
+            let release: ReleaseRecord = records::parse("editions", &edition, &bytes)?;
+            preferred.entry(release.candidate).or_insert(edition);
         }
         for (name, candidate) in self.all_names()? {
             preferred.entry(candidate).or_insert(name);
@@ -868,13 +869,13 @@ impl Session {
             return Some(found.clone());
         }
         let event = self.db.current("events", id).ok()??;
-        let event: Value = serde_json::from_slice(&event).ok()?;
-        let candidate = event["candidate"].as_str()?.to_owned();
+        let event: Event = records::parse("events", id, &event).ok()?;
+        let candidate = event.candidate().to_owned();
         let (chain, events) = self.events(&candidate).ok()?;
         let owner = self.display_candidate(&candidate)?;
         let mut cache = self.shown_cache.borrow_mut();
         for (i, key) in chain.iter().enumerate() {
-            let local = match events[key]["label"].as_str() {
+            let local = match events[key].label() {
                 Some(label) => label.to_owned(),
                 None => (i + 1).to_string(),
             };

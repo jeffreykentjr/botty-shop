@@ -86,8 +86,8 @@ def replay(project):
     assert frozen.pop("at_release")["edition"] == "rally-v2"
     assert frozen == before
     assert cli("why", "rally-v2", "WheelFL.fit", "--as-of", "rally-v2") == before
-    cli("why", "rally-v2", "WheelFL.fit", "--at-release", "--as-of", "rally-v2", fail="error")
-    cli("why", "sport-nose", "WheelFL.fit", "--at-release", fail="error")
+    cli("why", "rally-v2", "WheelFL.fit", "--at-release", "--as-of", "rally-v2", fail="conflicting-options")
+    cli("why", "sport-nose", "WheelFL.fit", "--at-release", fail="not-released")
 
     report = cli("verify", "rally-v2")
     release = report["release"]
@@ -112,7 +112,7 @@ def replay(project):
 
     # MCP takes the same fields and records its channel on the transactions it writes.
     assert mcp(project, "why", candidate="rally-v2", requirement="WheelFL.fit", at_release=True)["covered"]
-    assert mcp(project, "log", since="rally-v2") == cli("log", "--since", "rally-v2")
+    assert mcp(project, "log", since="rally-v2") == {"rows": cli("log", "--since", "rally-v2")}
     mcp(project, "evidence", candidate="rally-v2", scope="car.engine", observer="engine rehearsal", note="Reran both engines")
     assert cli("log", "--since", f"tx:{entry['tx']}")[0]["channel"] == "mcp"
 
@@ -194,9 +194,10 @@ def parity(project):
     for read in (("history", "panel-van"), ("coverage", "panel-van"), ("holds", "stock-tires")):
         refused = cli(*read, "--as-of", "tx:1", fail="unknown-handle")
         assert (refused["handle"], refused["as_of"]) == (read[1], "tx:1"), refused
-    cli("holds", "stock-tires", "--as-of", "tx:999", fail="error")
-    cli("holds", "stock-tires", "--as-of", "last tuesday", fail="error")
-    assert mcp(project, "holds", candidate="stock-tires", as_of=f"tx:{seen[1][0]['tx']}") == answers[1][("holds", "stock-tires")]
+    assert cli("holds", "stock-tires", "--as-of", "tx:999", fail="unknown-transaction")["reference"] == "tx:999"
+    cli("holds", "stock-tires", "--as-of", "last tuesday", fail="invalid-reference")
+    holds = mcp(project, "holds", candidate="stock-tires", as_of=f"tx:{seen[1][0]['tx']}")
+    assert holds == {"rows": answers[1][("holds", "stock-tires")]}
     assert cli("verify", "panel-van")["verified"]
 
 
@@ -236,6 +237,41 @@ def tampering(project):
     assert [(d["at_release"], d["replayed"]) for d in release["dispositions"]] == [("accept", None)] * 2
     assert release["ledger_root"]["published_tx"] is None
 
+    # A record that claims Rally v2's fit decision still stood accepted on a
+    # review in which its only observation is withdrawn fails the replay.
+    receipt = cli("history", "rally-v2")["at_release"]
+    chain = cli("history", "rally-v2")["order"]
+    body = {k: v for k, v in receipt.items() if k != "receipt_id"}
+    forged = dict(body, edition="forged-v2", review_order=chain)
+    record = encode(forged)
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO records VALUES ('releases', ?, ?)", (sha256(record), record))
+        conn.execute(
+            "INSERT INTO records VALUES ('editions', 'forged-v2', ?)",
+            (encode(dict(forged, receipt_id=sha256(record))),),
+        )
+    release = cli("verify", "forged-v2", fail="verification-failed")["release"]
+    assert not release["replays"]
+    claimed = {d["scope"]: (d["at_release"], d["replayed"]) for d in release["dispositions"]}
+    assert claimed == {"car.engine": ("accept", "accept"), "WheelFL.fit": ("accept", "needs-review")}
+
+    # Every review record reads as its type and writes back to its bytes;
+    # a record with a field its type lacks is named.
+    with sqlite3.connect(db) as conn:
+        query = "SELECT count(*) FROM records WHERE collection IN ('events','heads','editions','releases')"
+        (count,) = conn.execute(query).fetchone()
+        (key, value) = conn.execute("SELECT key, value FROM records WHERE collection='events' LIMIT 1").fetchone()
+    report = cli("verify", fail="verification-failed")
+    assert report["ledger"]["typed"] == count, (report["ledger"]["typed"], count)
+    odd = json.loads(value)
+    odd["mood"] = "sunny"
+    odd = encode(odd)
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO records VALUES ('events', ?, ?)", (sha256(odd), odd))
+    report = cli("verify", fail="verification-failed")
+    assert report["ledger"]["typed"] == count
+    assert any(p.startswith(f"Malformed events record {sha256(odd)}: unknown field `mood`") for p in report["problems"]), report["problems"]
+
     with sqlite3.connect(db) as conn:
         conn.execute("DROP TRIGGER records_append_only_update")
         conn.execute(
@@ -243,7 +279,8 @@ def tampering(project):
         )
     report = cli("verify", fail="verification-failed")
     assert report["ledger"]["altered"] == [{"collection": "parts", "key": "nose.sport@2"}]
-    assert mcp(project, "verify", error=True)["ledger"] == report["ledger"]
+    refused = mcp(project, "verify", error=True)
+    assert refused["code"] == "verification-failed" and refused["ledger"] == report["ledger"]
     refused = cli("propose", "rally", "--set", "Front=nose.sport@2", fail="digest-mismatch")
     assert (refused["collection"], refused["key"]) == ("parts", "nose.sport@2")
 

@@ -340,14 +340,14 @@ impl Session {
         let mut saves = Vec::new();
         let mut bytes = Map::<Vec<(String, Vec<String>)>>::new();
         for name in self.db.keys("editions")? {
-            let r = self.frozen(&name, self.record("editions", &name)?)?;
-            let paths = self.selections(&r["bom"], part);
+            let r = self.release(&name)?;
+            let paths = self.selections(&r.bom, part);
             bytes
-                .entry(r["sha256"].as_str().unwrap().into())
+                .entry(r.sha256.clone())
                 .or_default()
                 .push((name.clone(), paths.clone()));
             let loads = self.related("loads", "edition", &name)?;
-            released.push(json!({"edition":name,"candidate":r["candidate"],"design_paths":paths,"installation":if loads.is_empty(){"unknown"}else{"observed"},"loads":loads.iter().map(|l|&l["event"]).collect::<Vec<_>>()}));
+            released.push(json!({"edition":name,"candidate":r.candidate,"design_paths":paths,"installation":if loads.is_empty(){"unknown"}else{"observed"},"loads":loads.iter().map(|l|&l["event"]).collect::<Vec<_>>()}));
         }
         for load in self.all("loads")? {
             let sha = load["selected_sha256"].as_str().context("Invalid load")?;

@@ -410,8 +410,10 @@ impl Ledger {
             "Read-only command tried to write {collection} {key}"
         );
         if let Some(existing) = self.get(collection, key)? {
-            ensure!(
+            crate::refusal::refuse_unless!(
                 existing == bytes,
+                "immutable-conflict",
+                serde_json::json!({"collection": collection, "key": key}),
                 "Immutable {collection} record {key} has different contents"
             );
         } else {

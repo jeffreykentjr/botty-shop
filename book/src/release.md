@@ -298,7 +298,7 @@ rally-v1/6  accept by reviewer; 2 of 2 cited observations live
     if withdrawn: no decision changes, car.engine stays covered, gate open
 ```
 
-At release both drive tests were live, and either alone kept the decision standing. `verify` replays the whole release from its record. It checks the BOM against the candidate and the GLB and export against their digest, cuts the review to the prefix the record froze, runs the gate on it under the frozen policy and concessions, and requires each decision to come out as recorded. It then reruns the effectivity and hold checks as of the transaction the record names:
+At release both drive tests were live, and either alone kept the decision standing. `verify` replays the whole release from its record. It checks the BOM against the candidate and the GLB and export against their digest, cuts the review to the prefix the record froze, and runs the proved `replay` on it under the frozen policy and concessions: the gate must open and each decision must come out as recorded. It then reruns the effectivity and hold checks as of the transaction the record names:
 
 ```sh
 botty-shop verify rally-v1
@@ -311,7 +311,7 @@ release   rally-v1 replays from receipt 8c6a0da: 2 of 2 decisions match, gate op
 verified  yes
 ```
 
-Any difference fails the command with one line per problem and exit status 1; with `--json` and over MCP the report carries `code: "verification-failed"`. Without an edition, `verify` checks only the ledger. The Verus theorem [`release_replays`](verification.md#replaying-a-release) proves that records appended after publication cannot change that answer.
+Any difference fails the command with one line per problem and exit status 1; with `--json` and over MCP the report carries `code: "verification-failed"`. Without an edition, `verify` checks only the ledger. Verus [proves `replay`](verification.md#replaying-a-release): a record replays exactly when it stores the gate's result on its frozen review, a record claiming an acceptance that review does not support never replays, and records appended after publication cannot change the answer.
 
 `log --since rally-v1` lists what the ledger recorded after the release, one transaction per write command:
 
