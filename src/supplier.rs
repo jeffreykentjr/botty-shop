@@ -5,8 +5,8 @@ use super::*;
 pub struct ArticleSpec {
     name: String,
     role: String,
-    report: String,
-    review: String,
+    pub(super) report: String,
+    pub(super) review: String,
     author: String,
 }
 

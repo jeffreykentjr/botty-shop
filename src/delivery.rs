@@ -4,8 +4,8 @@ use super::*;
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, clap::Args)]
 pub struct OrderSpec {
     name: String,
-    baseline: String,
-    candidate: String,
+    pub(super) baseline: String,
+    pub(super) candidate: String,
     author: String,
     reason: String,
     #[arg(long)]

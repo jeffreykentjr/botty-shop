@@ -129,7 +129,7 @@ def validate(parts):
             raise ValueError(f"{role} requires {kind}, received {actual} ({parts[role]})")
 
 
-def make_occurrence(role, part, pieces, trim, offset):
+def make_occurrence(role, part, pieces, trim):
     kind, rev, names = PARTS[part]
     points, faces, slots, smooth = [], [], [], []
     for name in names:
@@ -140,7 +140,7 @@ def make_occurrence(role, part, pieces, trim, offset):
         smooth.extend(piece.smooth)
     origin = Vector((0, 0, 0))
     if kind == "wheel":
-        # The stock four demo wheels are already mounted. Centre the pivot on geometry.
+        # The stock four demo wheels are already mounted. Center the pivot on geometry.
         origin = Vector([(min(v[i] for v in points) + max(v[i] for v in points)) / 2 for i in range(3)])
     mesh = bpy.data.meshes.new(role)
     mesh.from_pydata([v - origin for v in points], [], faces)
@@ -154,8 +154,6 @@ def make_occurrence(role, part, pieces, trim, offset):
     obj = bpy.data.objects.new(role, mesh)
     bpy.context.scene.collection.objects.link(obj)
     obj.location = origin
-    if role == "WheelFL":
-        obj.location.x += offset
     x, y, z = obj.location
     return {"role": role, "part": part, "translation_m": [round(v, 6) for v in (x, z, -y)]}
 
@@ -164,25 +162,24 @@ def sheet_cases(rows):
     cases = []
     for row in rows:
         label, trim, front = row["fixture"], row["trim"], row["front_part"]
-        offset = float(row["front_left_offset_m"])
         parts = {"Body": "body/" + trim, "Front": front, **{role: "wheel/" + role for role in WHEELS}}
         validate(parts)
         if Path(label).name != label or not label:
             raise ValueError("Fixture must be a filename")
-        cases.append((label, trim, parts, offset))
+        cases.append((label, trim, parts))
     return cases
 
 
 def build(pieces, target, cases):
     records = []
-    for label, trim, parts, offset in cases:
+    for label, trim, parts in cases:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        occurrences = [make_occurrence(role, part, pieces, trim, offset) for role, part in parts.items()]
+        occurrences = [make_occurrence(role, part, pieces, trim) for role, part in parts.items()]
         path = target / (label + ".glb")
         bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=True,
                                   export_cameras=False, export_lights=False, export_animations=False)
         records.append({"fixture": label, "sha256": digest(path), "occurrences": occurrences,
-                        "status": "rejected synthetic candidate" if offset else "synthetic baseline",
+                        "status": "synthetic baseline",
                         "paint_role": {"node": "Body", "material": "BodyPaint"}})
     return records
 
@@ -213,7 +210,7 @@ def main():
         "sources": {r: {"url": "https://opengameart.org/sites/default/files/" + n, "sha256": h}
                     for r, (n, h) in SOURCE.items()},
         "parts": {p: {"kind": k, "source_revision": r, "objects": n} for p, (k, r, n) in PARTS.items()},
-        "coordinates": "glTF metres, +Y up, -Z forward, -X left; wheel hubs rotate about local X",
+        "coordinates": "glTF meters, +Y up, -Z forward, -X left; wheel hubs rotate about local X",
         "negative_check_before_export": rejection, "assemblies": assemblies,
     }
     opts.record.write_text(json.dumps(report, indent=2) + "\n")

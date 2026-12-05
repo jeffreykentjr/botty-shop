@@ -1,7 +1,7 @@
 //! Dimensional inspection against a versioned chassis plan, in meters.
 use super::*;
 
-const METHOD: &str = "chassis-cylinder-v1";
+const METHOD: &str = "chassis-cylinder-v2";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -45,6 +45,10 @@ enum Quantity {
         wheel: String,
         body: String,
     },
+    ArchClearance {
+        wheel: String,
+        body: String,
+    },
     AxisError {
         role: String,
         axis: [f64; 3],
@@ -76,6 +80,12 @@ struct Size {
     axis: [f64; 3],
     half_width_m: f64,
     radius_m: f64,
+    /// Radius the surface sweeps about the axis in the plane through the pivot.
+    #[serde(default)]
+    swept_m: Option<f64>,
+    /// Lowest surface of each other occurrence directly above the pivot.
+    #[serde(default)]
+    overhead_m: Map<f64>,
 }
 
 impl Quantity {
@@ -90,7 +100,9 @@ impl Quantity {
             | Self::SweptHalfWidth { role, .. }
             | Self::SweptHeight { role, .. } => vec![role],
             Self::AxleSpan { left, right } => vec![left, right],
-            Self::GroundClearance { wheel, body } => vec![wheel, body],
+            Self::GroundClearance { wheel, body } | Self::ArchClearance { wheel, body } => {
+                vec![wheel, body]
+            }
         }
     }
 
@@ -133,6 +145,15 @@ impl Quantity {
             Self::AxleSpan { left, right } => distance(raw[left].pivot_m, raw[right].pivot_m),
             Self::GroundClearance { wheel, body } => {
                 raw[body].min_m[1] - raw[wheel].pivot_m[1] + raw[wheel].radius_m
+            }
+            // Gap between the top of the rotating tire and the arch directly above its hub;
+            // negative where they overlap.
+            Self::ArchClearance { wheel, body } => {
+                let tire = &raw[wheel];
+                match (tire.swept_m, tire.overhead_m.get(body)) {
+                    (Some(radius), Some(arch)) => arch - tire.pivot_m[1] - radius,
+                    _ => return Ok(None),
+                }
             }
             Self::AxisError { role, axis } => {
                 let norm = axis.iter().map(|x| x * x).sum::<f64>().sqrt();
@@ -271,7 +292,7 @@ impl Session {
         let report = json!({"candidate":candidate,"scope":plan.scope,"revision":plan.revision,"plan":plan_id,"sample":sample_id,"status":status,"findings":findings});
         let id = digest(&encoded(&report)?);
         self.save("fit-reports", &id, report.clone())?;
-        Ok(json!({"id":id,"report":report,"raw":sample["geometry"]}))
+        Ok(json!({"id":id,"report":report}))
     }
 }
 

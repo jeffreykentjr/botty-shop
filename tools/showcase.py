@@ -7,8 +7,11 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from coachworks import prepare  # noqa: E402 (local tools directory)
 
 def shop_binary():
     """BOTTY_SHOP_BIN, else the checkout's debug build, else botty-shop on PATH."""
@@ -25,37 +28,35 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run(project, capture=False, record=False, mcp=False):
-    project = project.resolve()
-    if (project / ".botty-shop").exists():
-        raise SystemExit("Choose a new project directory for the walkthrough")
-    project.mkdir(exist_ok=True, parents=True)
+POSITIONAL = {
+    "propose": ["trim"],
+    "check": ["trim"],
+    "publish": ["candidate", "edition"],
+    "history": ["candidate"],
+    "stage": ["candidate"],
+    "evidence": ["candidate", "scope", "observer", "note"],
+    "decide": ["candidate", "scope", "author", "verdict", "note"],
+    "inspect-fit": ["candidate", "plan"],
+    "where-used": ["part"],
+    "compare": ["before", "after"],
+    "init": [],
+}
+CORNERS = ("FL", "FR", "RL", "RR")
+
+
+def shop(project, mcp):
+    """Call the shop for one project through the CLI or the stdio MCP server."""
     binary = shop_binary()
 
-    def call(name, *args, fail=None, **opts):
-        positional = {
-            "propose": ["trim"],
-            "check": ["trim"],
-            "publish": ["candidate", "edition"],
-            "history": ["candidate"],
-            "stage": ["candidate"],
-            "evidence": ["candidate", "scope", "observer", "note"],
-            "decide": ["candidate", "scope", "author", "verdict", "note"],
-            "where-used": ["part"],
-            "compare": ["before", "after"],
-            "init": [],
-        }
+    def call(op, *args, fail=None, **opts):
         command = [binary, "--project", str(project)]
         if mcp:
-            params = {
-                "name": name,
-                "arguments": dict(zip(positional[name], args, strict=True), **opts),
-            }
+            arguments = dict(zip(POSITIONAL[op], args, strict=True), **opts)
             request = {
                 "jsonrpc": "2.0",
                 "id": 1,
                 "method": "tools/call",
-                "params": params,
+                "params": {"name": op, "arguments": arguments},
             }
             result = subprocess.run(
                 command + ["mcp"],
@@ -70,7 +71,7 @@ def run(project, capture=False, record=False, mcp=False):
                 return
             assert not body["isError"], body
             return body["structuredContent"]
-        command += [name, *args]
+        command += [op, *args]
         for key, value in opts.items():
             for item in value if isinstance(value, list) else [value]:
                 command.extend(["--" + key.replace("_", "-"), item])
@@ -81,38 +82,33 @@ def run(project, capture=False, record=False, mcp=False):
         assert result.returncode == 0, result.stderr
         return json.loads(result.stdout)
 
+    return call
+
+
+def rally(project, call, capture):
+    """Release Street v1, Rally v1 and Rally v2 with engine and fit evidence."""
     call("init")
     call("check", "rally", set=["Front=wheel.fl@1"], fail="[kind-mismatch] Front")
-    street = call("propose", "street", intent="Retain the original street trim")
-    stock = call("propose", "rally", intent="Establish the stock rally edition")
-    change = dict(
+    street = call("propose", "street", name="street", intent="Retain the original street trim")
+    stock = call("propose", "rally", name="stock", intent="Establish the stock rally edition")
+    sport = call(
+        "propose",
+        "rally",
+        name="sport-nose",
         set=["Front=nose.sport@2"],
-        baseline=stock["candidate"],
+        baseline="stock",
         preserve=["Body", "WheelRR"],
-    )
-    bad = call(
-        "propose",
-        "rally",
-        **change,
-        mount=["WheelFL=-1.537,0.42,-1.47"],
-        intent="Trial fit the replacement front",
-    )
-    fixed = call(
-        "propose",
-        "rally",
-        **change,
-        intent="Fit the revised nose and return the front wheel to the approved track width",
+        intent="Fit the supplier's revised nose",
     )
     cases = {
-        "street-v1": street,
-        "rally-v1": stock,
-        "rally-offset": bad,
-        "rally-v2": fixed,
+        "street-v1": ("street", street),
+        "rally-v1": ("stock", stock),
+        "rally-v2": ("sport-nose", sport),
     }
-    call("publish", street["candidate"], "early", fail="Required inspections")
-    for name, proposal in cases.items():
+    call("publish", "street", "early", fail="Required inspections")
+    for name, (label, proposal) in cases.items():
         sha = proposal["bom"]["file"]["sha256"]
-        staged = call("stage", proposal["candidate"])
+        staged = call("stage", label)
         obj = project / staged["glb"]
         assert digest(obj) == staged["sha256"] == sha
         if capture:
@@ -126,9 +122,10 @@ def run(project, capture=False, record=False, mcp=False):
     assert not godot["errors"]
     proofs = project / "inspections"
     shutil.copytree(INSPECTIONS, proofs)
+    shutil.copyfile(ROOT / "kit/inspection/rally-fit.json", project / "rally-fit.json")
     receipts = {}
-    for name, proposal in cases.items():
-        candidate, sha = proposal["candidate"], proposal["bom"]["file"]["sha256"]
+    for name, (label, proposal) in cases.items():
+        sha = proposal["bom"]["file"]["sha256"]
         assert (
             three["files"][name + ".glb"]["sha256"]
             == godot["assets"][name]["input_sha256"]
@@ -147,12 +144,13 @@ def run(project, capture=False, record=False, mcp=False):
         }
         attestation = "inspections/" + name + "-engines.json"
         (project / attestation).write_text(json.dumps(engine_record, indent=2) + "\n")
-        engine = call(
+        call(
             "evidence",
-            candidate,
+            label,
             "car.engine",
             "engine rehearsal",
             "Both engines loaded the delivery and exercised four wheel bindings.",
+            name=name + "-engines",
             attachment=attestation,
             method="import and wheel motion",
             engine="Godot "
@@ -161,68 +159,149 @@ def run(project, capture=False, record=False, mcp=False):
             + three["dependencies"]["three"],
             camera="front-left",
             lighting="inspection studio",
-        )["id"]
+        )
         call(
             "decide",
-            candidate,
+            label,
             "car.engine",
             "showcase maker",
             "accept",
             "Four bound wheels.",
-            support=[engine],
+            support=[name + "-engines"],
         )
-        faulty = name == "rally-offset"
-        note = (
-            "Front-left hub is 550 mm outboard."
-            if faulty
-            else "Front hubs match the intended track width."
-        )
-        hubs = godot["assets"][name]["wheel_motion"]
-        difference = abs(hubs["WheelFL"]["pivot_m"][0] + hubs["WheelFR"]["pivot_m"][0])
-        assert abs(difference - (0.55 if faulty else 0)) < 0.001
-        fit = call(
+        report = call("inspect-fit", label, "rally-fit.json", name=name + "-fit")["report"]
+        assert report["status"] == "pass", report
+        call(
             "evidence",
-            candidate,
+            label,
             "WheelFL.fit",
             "fit inspector",
-            note,
+            "Front plan passes on the delivered GLB.",
+            name=name + "-front",
+            fit_report=name + "-fit",
             attachment="inspections/" + png,
-            method="compare axle centers and inspect wheel arch",
+            method="inspect-fit rally-front-v2",
             engine="Godot " + godot["godot"],
             camera="front-left",
             lighting="inspection studio",
-        )["id"]
+        )
         call(
             "decide",
-            candidate,
+            label,
             "WheelFL.fit",
             "showcase maker",
-            "reject" if faulty else "accept",
-            note,
-            support=[fit],
+            "accept",
+            "Front wheel fits.",
+            support=[name + "-front"],
         )
-        if faulty:
-            call("publish", candidate, name, fail="Release blocked")
-        else:
-            receipt = call("publish", candidate, name)
-            assert digest(project / receipt["glb"]) == sha
-            receipts[name] = receipt
+        receipt = call("publish", label, name)
+        assert digest(project / receipt["glb"]) == sha
+        receipts[name] = receipt
     editions = call("where-used", "nose.stock@1")["uses"]
     assert {(e["edition"], e["role"]) for e in editions} == {
         ("street-v1", "Front"),
         ("rally-v1", "Front"),
     }
-    assert set(call("compare", bad["candidate"], fixed["candidate"])["changed"]) == {
-        "export",
-        "mount:WheelFL",
-    }
+    assert set(call("compare", "rally-v1", "rally-v2")["changed"]) == {"export", "part:Front"}
+    return {name: label for name, (label, _) in cases.items()}, receipts
+
+
+def van(project, call):
+    """Reject the supplier's oversized tires on the Panel Van and release it on its stock tires."""
+    prepare("panel-van", project)
+    config = project / "botty.json"
+    catalog = json.loads(config.read_text())
+    catalog["policy"] = {"required": ["car.clearance"]}
+    config.write_text(json.dumps(catalog, indent=2) + "\n")
+    trial = call(
+        "propose",
+        "panel-van",
+        name="oversize-trial",
+        set=[f"Wheel{c}__Tire=tire.oversize@1" for c in CORNERS],
+        intent="Trial the supplier's oversized tires",
+    )
+    failed = call("inspect-fit", "oversize-trial", "clearance.json", name="oversize-fit")
+    gaps = [f["value"] for f in failed["report"]["findings"]]
+    assert failed["report"]["status"] == "fail" and all(abs(g + 0.070) < 5e-4 for g in gaps), gaps
+    call(
+        "evidence",
+        "oversize-trial",
+        "car.clearance",
+        "fit inspector",
+        "Each tire overlaps its arch by 70 mm.",
+        name="oversize-overlap",
+        fit_report="oversize-fit",
+        method="inspect-fit panel-van-clearance@1",
+    )
+    call(
+        "decide",
+        "oversize-trial",
+        "car.clearance",
+        "showcase maker",
+        "reject",
+        "The oversized tires overlap the wheel arches.",
+        support=["oversize-overlap"],
+    )
+    call("publish", "oversize-trial", "panel-van", fail="Release blocked")
+    fixed = call(
+        "propose",
+        "panel-van",
+        name="stock-tires",
+        baseline="oversize-trial",
+        intent="Return to the stock herringbone tires",
+    )
+    passed = call("inspect-fit", "stock-tires", "clearance.json", name="stock-fit")
+    gaps = [f["value"] for f in passed["report"]["findings"]]
+    assert passed["report"]["status"] == "pass" and all(abs(g - 0.068) < 5e-4 for g in gaps), gaps
+    call(
+        "evidence",
+        "stock-tires",
+        "car.clearance",
+        "fit inspector",
+        "Each tire clears its arch by 68 mm.",
+        name="stock-clearance",
+        fit_report="stock-fit",
+        method="inspect-fit panel-van-clearance@1",
+    )
+    call(
+        "decide",
+        "stock-tires",
+        "car.clearance",
+        "showcase maker",
+        "accept",
+        "The stock tires clear the wheel arches.",
+        support=["stock-clearance"],
+    )
+    receipt = call("publish", "stock-tires", "panel-van")
+    assert digest(project / receipt["glb"]) == fixed["bom"]["file"]["sha256"]
+    changed = set(call("compare", "oversize-trial", "stock-tires")["changed"])
+    assert changed == {"export", *(f"part:Wheel{c}__Tire" for c in CORNERS)}, changed
+    assert trial["candidate"] != fixed["candidate"]
+    return {"oversize-trial": "oversize-trial", "panel-van": "stock-tires"}, {"panel-van": receipt}
+
+
+def run(project, capture=False, record=False, mcp=False):
+    project = project.resolve()
+    if (project / ".botty-shop").exists():
+        raise SystemExit("Choose a new project directory for the walkthrough")
+    project.mkdir(exist_ok=True, parents=True)
+    call = shop(project, mcp)
+    cases, receipts = rally(project, call, capture)
+    van_call = shop(project / "van", mcp)
+    van_cases, van_receipts = van(project / "van", van_call)
     if record:
-        trail = {name: call("history", p["candidate"]) for name, p in cases.items()}
+        trail = {name: call("history", label) for name, label in cases.items()}
+        van_trail = {name: van_call("history", label) for name, label in van_cases.items()}
         (ROOT / "evidence/releases.json").write_text(
-            json.dumps(dict(editions=receipts, history=trail), indent=2) + "\n"
+            json.dumps(
+                dict(editions=receipts, history=trail, van=dict(editions=van_receipts, history=van_trail)),
+                indent=2,
+            )
+            + "\n"
         )
     print(
-        "Released Street v1, Rally v1, and corrected Rally v2. Rejected the outboard candidate."
+        "Released Street v1, Rally v1 and Rally v2. "
+        "Rejected the oversized tires on the Panel Van and released it on its stock tires."
     )
     return cases, receipts
 

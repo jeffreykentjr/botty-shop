@@ -213,70 +213,6 @@
         1.156755,
         0.059208
       ]
-    },
-    "rally-offset": {
-      "sceneChildren": [
-        "Body",
-        "Front",
-        "WheelFL",
-        "WheelFR",
-        "WheelRL",
-        "WheelRR"
-      ],
-      "bodyPaintSRGB": "#f58135",
-      "aabbMin": [
-        -1.663,
-        0,
-        -2.12397
-      ],
-      "aabbMax": [
-        1.134505,
-        1.998511,
-        2.184
-      ],
-      "dimensionsXYZ": [
-        2.797505,
-        1.998511,
-        4.307969
-      ],
-      "wheelCenters": {
-        "WheelFL": [
-          -1.537,
-          0.42,
-          -1.47
-        ],
-        "WheelFR": [
-          0.987,
-          0.42,
-          -1.47
-        ],
-        "WheelRL": [
-          -0.987,
-          0.42,
-          1.47
-        ],
-        "WheelRR": [
-          0.987,
-          0.42,
-          1.47
-        ]
-      },
-      "wheelBoundsCenterToPivotMetres": {
-        "WheelFL": 0,
-        "WheelFR": 0,
-        "WheelRL": 0,
-        "WheelRR": 0
-      },
-      "frontPartWorldCenter": [
-        0,
-        0.798,
-        -1.439985
-      ],
-      "bodyPartWorldCenter": [
-        0,
-        1.156755,
-        0.059208
-      ]
     }
   },
   "paintProbe": {
@@ -364,42 +300,11 @@
       ],
       "witnessTravelMetres": 0.432074,
       "changedPixels": 10625
-    },
-    "rally-offset": {
-      "appliedSpinDeg": 55,
-      "intendedFrontSteerDeg": 23,
-      "measuredFrontAxleTurnDeg": 23,
-      "measuredRearSpinDeg": 55,
-      "measuredRearAxleTurnDeg": 0,
-      "frontPivotDriftMetres": 0,
-      "witnessLocal": [
-        0.126,
-        0,
-        0.42
-      ],
-      "witnessWorldBefore": [
-        -1.411,
-        0.42,
-        -1.05
-      ],
-      "witnessWorldAfter": [
-        -1.326888,
-        0.075956,
-        -1.297481
-      ],
-      "witnessTravelMetres": 0.432074,
-      "changedPixels": 13227
     }
   },
-  "frontLeftDelta": [
-    -0.55,
-    0,
-    0
-  ],
   "renderChangedPixels": {
     "streetVsRallyV1": 69445,
-    "rallyV1VsV2": 31640,
-    "rallyV2VsOffset": 13121
+    "rallyV1VsV2": 31640
   },
   "chromium": "158.0.8127.88",
   "chromiumArgs": [
@@ -423,10 +328,6 @@
     "rally-v2.glb": {
       "bytes": 202444,
       "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723"
-    },
-    "rally-offset.glb": {
-      "bytes": 202400,
-      "sha256": "9a7293583454724ea609d7765d5dfe8b0fe07f53f9c8abccf983ad06f00b06c8"
     }
   },
   "captures": {
@@ -441,18 +342,6 @@
       "left": "rally-v1",
       "right": "rally-v2",
       "view": "front-left"
-    },
-    "three-offset.png": {
-      "sha256": "1ad7c4578ddd97f76e685729c588cb50a7eaf47a5c9bd5dd50cab7dda7785459",
-      "left": "rally-v2",
-      "right": "rally-offset",
-      "view": "front-left"
-    },
-    "three-offset-plan.png": {
-      "sha256": "a1fbed1ff5db226788907087f43515d3f375f6b962dc2910d53948dbae5f5754",
-      "left": "rally-v2",
-      "right": "rally-offset",
-      "view": "top"
     },
     "three-paint.png": {
       "sha256": "715b2d04c76ebb3440da29b7f10990d906c059248cd948d2ab514e144b950ed8",

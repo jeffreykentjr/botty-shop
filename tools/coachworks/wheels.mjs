@@ -21,7 +21,8 @@ export function rim(d,i){
 }
 export const tires=['slick','three-rib','center-rib','grooved-road','block-trial','stagger-block','chevron','herringbone','diamond','studded','paddle','shoulder-lug'];
 export function tire(d,i,sidewallExtension=0){
-  const r=.398+sidewallExtension,w=.132,shoulder=.355+sidewallExtension;
+  // A sidewall extension keeps the bead and width and carries the tread outward with it.
+  const r=.398+sidewallExtension,w=.132,shoulder=.355+sidewallExtension,tread=.40+sidewallExtension;
   d.ring('Rubber',[[-w,.253],[-w,shoulder],[-.114,r],[-.084,r+.008],[.084,r+.008],[.114,r],[w,shoulder],[w,.253]]);
   if(i<=3){
     const rows=[[],[-.076,0,.076],[0],[-.09,-.035,.035,.09]][i];
@@ -34,14 +35,14 @@ export function tire(d,i,sidewallExtension=0){
     const a=tau*(k+(row&&[5,7,9,11].includes(i)?.5:0))/count;
     const bias=([6,7,8,10,11].includes(i)?(row?-1:1):0)*(i===8?.78:.44);
     if(i===9){
-      d.rod('Alloy',[x,.40*Math.cos(a),.40*Math.sin(a)],[x,.415*Math.cos(a),.415*Math.sin(a)],.014,6);
+      d.rod('Alloy',[x,tread*Math.cos(a),tread*Math.sin(a)],[x,(tread+.015)*Math.cos(a),(tread+.015)*Math.sin(a)],.014,6);
     }else{
       // Rotate the tread around its radial normal, then carry it around the tire.
       const c=Math.cos(a),s=Math.sin(a);
       const along=.5*(i===10?.23:i===11?.065:.116);
       const skew=along*Math.sin(bias);
-      d.rod('Tread',[x-along*Math.cos(bias),.40*c-skew*s,.40*s+skew*c],
-        [x+along*Math.cos(bias),.40*c+skew*s,.40*s-skew*c],i===8?.027:.022,i===4?4:6);
+      d.rod('Tread',[x-along*Math.cos(bias),tread*c-skew*s,tread*s+skew*c],
+        [x+along*Math.cos(bias),tread*c+skew*s,tread*s-skew*c],i===8?.027:.022,i===4?4:6);
     }
   }
 }

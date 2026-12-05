@@ -1,6 +1,6 @@
 extends Node
 
-const FILES = ["street-v1", "rally-v1", "rally-v2", "rally-offset"]
+const FILES = ["street-v1", "rally-v1", "rally-v2"]
 const PARTS = ["Body", "Front", "WheelFL", "WheelFR", "WheelRL", "WheelRR"]
 const CAMERA_POSITION = Vector3(-5.6, 3.0, -6.7)
 const CAMERA_TARGET = Vector3(0, 0.68, 0)
@@ -216,29 +216,6 @@ func run_asset(label: String) -> void:
     first.free()
     second.free()
 
-func compare_pixels() -> Dictionary:
-    var before := Image.load_from_file(output.path_join("godot-rally-v2.png"))
-    var after := Image.load_from_file(output.path_join("godot-rally-offset.png"))
-    before.convert(Image.FORMAT_RGB8)
-    after.convert(Image.FORMAT_RGB8)
-    var first := before.get_data()
-    var second := after.get_data()
-    var size := before.get_size()
-    var changed := 0
-    var minimum := Vector2i(size.x, size.y)
-    var maximum := Vector2i(-1, -1)
-    for y in size.y:
-        for x in size.x:
-            var start := 3 * (y * size.x + x)
-            var delta := maxi(absi(first[start] - second[start]), maxi(absi(first[start + 1] - second[start + 1]), absi(first[start + 2] - second[start + 2])))
-            if delta > 16:
-                changed += 1
-                minimum = minimum.min(Vector2i(x, y))
-                maximum = maximum.max(Vector2i(x, y))
-    check(changed > 2000, "Control and baseline do not differ visibly in the fixed view")
-    return {"max_rgb_delta_threshold_8bit": 16, "changed_pixels_above_threshold": changed,
-            "total_pixels": size.x * size.y, "changed_bounds_inclusive_px": [minimum.x, minimum.y, maximum.x, maximum.y]}
-
 func run() -> void:
     var args := OS.get_cmdline_user_args()
     if args.size() != 2 or args[0] != "--out":
@@ -249,19 +226,10 @@ func run() -> void:
     begin_studio()
     for label: String in FILES:
         await run_asset(label)
-    var comparison := {}
-    if reports.has("rally-v2") and reports.has("rally-offset"):
-        var deltas := {}
-        for wheel: String in ["WheelFL", "WheelFR", "WheelRL", "WheelRR"]:
-            var shift := vec(reports["rally-offset"].wheel_motion[wheel].pivot_m) - vec(reports["rally-v2"].wheel_motion[wheel].pivot_m)
-            var expected := Vector3(-0.55, 0, 0) if wheel == "WheelFL" else Vector3.ZERO
-            check(shift.distance_to(expected) < 0.0001, "Unexpected offset control transform on " + wheel)
-            deltas[wheel] = xyz(shift)
-        comparison = {"control": "rally-offset", "baseline": "rally-v2", "imported_pivot_deltas_m": deltas, "fixed_view_difference": compare_pixels()}
     var report := {"harness_sha256": FileAccess.get_sha256("res://proof.gd"), "godot_build_hash": Engine.get_version_info().hash, "godot": Engine.get_version_info().string, "display_driver": DisplayServer.get_name(),
         "renderer": RenderingServer.get_current_rendering_method(), "device": RenderingServer.get_video_adapter_name(),
         "camera": {"position_m": xyz(CAMERA_POSITION), "target_m": xyz(CAMERA_TARGET), "projection": "orthographic"},
-        "assets": reports, "renders": captures, "offset_control": comparison, "errors": errors}
+        "assets": reports, "renders": captures, "errors": errors}
     var file := FileAccess.open(output.path_join("evidence.json"), FileAccess.WRITE)
     file.store_string(JSON.stringify(report, "  ") + "\n")
     file.close()

@@ -3,27 +3,33 @@
   "traces": [
     {
       "source": "tools/showcase.py",
-      "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+      "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
       "trim": "rally",
-      "editions": [],
+      "editions": [
+        "rally-v2"
+      ],
       "requirement": "WheelFL.fit",
       "actions": [
         "Propose",
         "Inspect",
-        "Decide"
+        "Decide",
+        "Publish"
       ],
       "result": "valid"
     },
     {
       "source": "tools/showcase.py",
-      "candidate": "88fee387f5f866b30ee42937e28cbfb385da6808596cecc1cad018b68a40dba7",
+      "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
       "trim": "rally",
-      "editions": [],
+      "editions": [
+        "rally-v2"
+      ],
       "requirement": "car.engine",
       "actions": [
         "Propose",
         "Inspect",
-        "Decide"
+        "Decide",
+        "Publish"
       ],
       "result": "valid"
     },
@@ -93,12 +99,12 @@
     },
     {
       "source": "tools/showcase.py",
-      "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
-      "trim": "rally",
+      "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
+      "trim": "panel-van",
       "editions": [
-        "rally-v2"
+        "panel-van"
       ],
-      "requirement": "WheelFL.fit",
+      "requirement": "car.clearance",
       "actions": [
         "Propose",
         "Inspect",
@@ -109,17 +115,14 @@
     },
     {
       "source": "tools/showcase.py",
-      "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
-      "trim": "rally",
-      "editions": [
-        "rally-v2"
-      ],
-      "requirement": "car.engine",
+      "candidate": "d161e8706798ad5319591a7af9e9811cf6a6b82392421c61ee5f4c0342242bd3",
+      "trim": "panel-van",
+      "editions": [],
+      "requirement": "car.clearance",
       "actions": [
         "Propose",
         "Inspect",
-        "Decide",
-        "Publish"
+        "Decide"
       ],
       "result": "valid"
     },

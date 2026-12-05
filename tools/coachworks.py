@@ -96,6 +96,15 @@ def prepare(name, project):
                 "interface_m": interface,
             }
         pins[path] = entry["sha256"]
+    for revision, entry in LIBRARY["supplier"].items():
+        path = entry["file"]
+        data = (KIT / path).read_bytes()
+        if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            raise ValueError(f"Part digest differs for {revision}")
+        (project / path).parent.mkdir(exist_ok=True)
+        (project / path).write_bytes(data)
+        parts[revision] = {"kind": entry["kind"], "source": {"type": "whole", "file": path}}
+        pins[path] = entry["sha256"]
     cat = dict(
         schema_version=2,
         slots=slots,
@@ -184,6 +193,23 @@ def prepare(name, project):
         )
         + "\n"
     )
+    corners = {"FL": "Front-left", "FR": "Front-right", "RL": "Rear-left", "RR": "Rear-right"}
+    clearance = {
+        "revision": name + "-clearance@1",
+        "scope": "car.clearance",
+        "checks": [
+            {
+                "characteristic": label + " arch clearance (m)",
+                "measure": "arch-clearance",
+                "wheel": "Wheel" + corner + "__Tire",
+                "body": "Body",
+                "min": 0.025,
+                "max": 0.12,
+            }
+            for corner, label in corners.items()
+        ],
+    }
+    (project / "clearance.json").write_text(json.dumps(clearance, indent=2) + "\n")
     (project / "botty.json").write_text(json.dumps(cat, indent=2) + "\n")
 
 

@@ -12,7 +12,7 @@ const workshop = path.join(repo, "demos/web");
 const require = createRequire(path.join(workshop, "package.json"));
 const { chromium } = require("playwright");
 const { build } = require("esbuild");
-const fixtureNames = ["street-v1", "rally-v1", "rally-v2", "rally-offset"];
+const fixtureNames = ["street-v1", "rally-v1", "rally-v2"];
 const sha256 = b => createHash("sha256").update(b).digest("hex");
 const fixtureBytes = new Map(await Promise.all(fixtureNames.map(async name => [
   name+".glb", await fs.readFile(path.join(assets,name+".glb"))
@@ -43,10 +43,6 @@ const plates = [
              pair("rally-v1","Rally · v1","Orange rally body with the same front and wheels.")],
   ["front", pair("rally-v1","Rally · original front","First assembly, before the rally-only swap."),
             pair("rally-v2","Rally · replacement front","Second assembly, at the same camera and scale.")],
-  ["offset", pair("rally-v2","Rally · centered wheel","The front-left hub sits at the original mount."),
-             pair("rally-offset","Rally · displaced wheel","The same wheel sits 550 mm farther outboard.")],
-  ["offset-plan",pair("rally-v2","Rally · plan view","Both front hubs sit 987 mm from the centerline."),
-                 pair("rally-offset","Rally · plan view","Left hub at 1,537 mm. Right hub still at 987 mm."),"top"],
   ["paint", pair("street-v1","Street · source color","The sibling retains the material from the exported car."),
             pair("isolated","Street · instance override","Only this instance uses the pink BodyPaint copy.")]
 ];
@@ -73,14 +69,14 @@ try {
     [name, JSON.parse(await fs.readFile(path.join(workshop,"node_modules",name,"package.json"),"utf8")).version])));
   report.files = Object.fromEntries([...fixtureBytes].map(([name,bytes]) => [name,{bytes:bytes.length,sha256:sha256(bytes)}]));
   report.captures = {};
-  for (const [name, left, right, view] of plates) {
-    await page.evaluate(async ([a,b,v]) => window.plate(a,b,v),[left,right,view]);
+  for (const [name, left, right] of plates) {
+    await page.evaluate(async ([a,b]) => window.plate(a,b),[left,right]);
     const png = await page.locator("main").screenshot({path:path.join(repo,"evidence/inspections","three-"+name+".png")});
-    report.captures["three-"+name+".png"] = {sha256:sha256(png),left:left.id,right:right.id,view:view||"front-left"};
+    report.captures["three-"+name+".png"] = {sha256:sha256(png),left:left.id,right:right.id,view:"front-left"};
   }
   if (errors.length) throw new Error(errors.join("\n"));
   await fs.writeFile(path.join(repo,"evidence/inspections/three.json"),JSON.stringify(report,null,2)+"\n");
-  console.log(JSON.stringify({chromium:report.chromium,driver:report.graphics,paint:report.paintProbe,frontLeftDelta:report.frontLeftDelta,pixelChanges:report.renderChangedPixels}));
+  console.log(JSON.stringify({chromium:report.chromium,driver:report.graphics,paint:report.paintProbe,pixelChanges:report.renderChangedPixels}));
 } finally {
   await browser.close();
 }

@@ -4,4 +4,4 @@ Both supplier revisions are CC0. The source URLs, SHA-256 hashes, named mesh sel
 
     blender -b --factory-startup --python-exit-code 1 -P kit/supplier/build.py -- kit/supplier/source --out target/prepared --record target/assemblies.json
 
-Compare the three production sources against kit/parts. The fourth export is a fault injection. Kit preparation bakes authoring transforms and gives each wheel a hub-local origin.
+Compare the three exports against kit/parts. Kit preparation bakes authoring transforms and gives each wheel a hub-local origin.

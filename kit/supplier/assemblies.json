@@ -75,7 +75,7 @@
       ]
     }
   },
-  "coordinates": "glTF metres, +Y up, -Z forward, -X left; wheel hubs rotate about local X",
+  "coordinates": "glTF meters, +Y up, -Z forward, -X left; wheel hubs rotate about local X",
   "negative_check_before_export": "Front requires front, received wheel (wheel/WheelFL)",
   "assemblies": [
     {
@@ -268,71 +268,6 @@
         }
       ],
       "status": "synthetic baseline",
-      "paint_role": {
-        "node": "Body",
-        "material": "BodyPaint"
-      }
-    },
-    {
-      "fixture": "rally-offset",
-      "sha256": "4ff720f0d7b62778c98fa8ed2009442895b256f0438aa292eff28606d80a4592",
-      "occurrences": [
-        {
-          "role": "Body",
-          "part": "body/rally",
-          "translation_m": [
-            0.0,
-            0.0,
-            -0.0
-          ]
-        },
-        {
-          "role": "Front",
-          "part": "front/replacement",
-          "translation_m": [
-            0.0,
-            0.0,
-            -0.0
-          ]
-        },
-        {
-          "role": "WheelFL",
-          "part": "wheel/WheelFL",
-          "translation_m": [
-            -1.537,
-            0.42,
-            -1.47
-          ]
-        },
-        {
-          "role": "WheelFR",
-          "part": "wheel/WheelFR",
-          "translation_m": [
-            0.987,
-            0.42,
-            -1.47
-          ]
-        },
-        {
-          "role": "WheelRL",
-          "part": "wheel/WheelRL",
-          "translation_m": [
-            -0.987,
-            0.42,
-            1.47
-          ]
-        },
-        {
-          "role": "WheelRR",
-          "part": "wheel/WheelRR",
-          "translation_m": [
-            0.987,
-            0.42,
-            1.47
-          ]
-        }
-      ],
-      "status": "rejected synthetic candidate",
       "paint_role": {
         "node": "Body",
         "material": "BodyPaint"

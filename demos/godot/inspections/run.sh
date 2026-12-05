@@ -10,11 +10,11 @@ project_dir=$work_dir/project
 result_dir=$work_dir/results
 mkdir -p "$project_dir/assets" "$result_dir"
 cp "$proof_dir/project.godot" "$proof_dir/proof.gd" "$proof_dir/proof.tscn" "$project_dir"
-for asset in street-v1 rally-v1 rally-v2 rally-offset; do
+for asset in street-v1 rally-v1 rally-v2; do
     cp "$repo_dir/evidence/cars/$asset.glb" "$project_dir/assets/"
 done
 "$godot_bin" --headless --audio-driver Dummy --path "$project_dir" --import
-for asset in street-v1 rally-v1 rally-v2 rally-offset; do
+for asset in street-v1 rally-v1 rally-v2; do
     test -s "$project_dir/assets/$asset.glb.import"
 done
 display_args=()

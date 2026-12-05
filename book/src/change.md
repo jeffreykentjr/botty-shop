@@ -8,18 +8,17 @@ Run these in the `my-garage` project from the [five-minute demo](demo.md).
 
 ### Raise the change request
 
-The request starts from Rally v1's released candidate.
+The request starts from Rally v1's released candidate; commands that take a candidate also take an edition name.
 
 ```sh
-baseline=$(botty-shop history rally-v1 | jq -r .at_release.candidate)
-botty-shop request winter "$baseline" "Try the sport nose for winter Rally" \
+botty-shop request winter rally-v1 "Try the sport nose for winter Rally" \
   --alternative fleet --alternative rally
 ```
 
 ```json
 {
   "alternatives": ["fleet", "rally"],
-  "baseline": "b7f3eae…",
+  "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
   "brief": "Try the sport nose for winter Rally",
   "request": "winter"
 }
@@ -30,30 +29,45 @@ botty-shop request winter "$baseline" "Try the sport nose for winter Rally" \
 `--set` replaces the revision at one occurrence. `--preserve` requires an occurrence's revision, geometry and mount to match the baseline. `--request` links the order to the request, which must share its baseline.
 
 ```sh
-new=$(botty-shop propose rally --request winter --baseline "$baseline" \
+botty-shop propose rally --request winter --baseline rally-v1 \
   --preserve Body --set Front=nose.sport@2 \
-  --intent "Sport nose for the winter pack" | jq -r .candidate)
-botty-shop history "$new" | jq .bom.work_order
+  --intent "Sport nose for the winter pack" --name winter-sport
 ```
 
 ```json
 {
-  "baseline": "b7f3eae…",
-  "intent": "Sport nose for the winter pack",
-  "preserve": ["Body"],
-  "request": "winter"
+  "bom": {
+    …
+    "work_order": {
+      "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+      "intent": "Sport nose for the winter pack",
+      "preserve": ["Body"],
+      "request": "winter"
+    }
+  },
+  "candidate": "302c3ea5bb931f927afc13cd45e0e5455cdcb96aa8445ad3496de195118c8480",
+  "stored": true
 }
 ```
 
-The candidate ID is the digest of this BOM, so reissuing the same change order returns the same candidate.
+The candidate ID is the digest of this BOM, so reissuing the same change order returns the same candidate. `--name` labels it `winter-sport` for the commands below; the label is not part of the BOM.
 
 Preflight rejects a change order that alters a preserved occurrence or cites a request with a different baseline, before any GLB is built. Violations go to stdout as JSON and to stderr as lines:
 
 ```sh
-botty-shop propose rally --baseline "$baseline" --preserve Front --set Front=nose.sport@2 > /dev/null
+botty-shop propose rally --baseline rally-v1 --preserve Front --set Front=nose.sport@2
 ```
 
 ```text
+{
+  "violations": [
+    {
+      "code": "preserved-changed",
+      "path": "Front",
+      "detail": "Preserved occurrence Front changed revision"
+    }
+  ]
+}
 Error: Preflight found 1 violation
   [preserved-changed] Front: Preserved occurrence Front changed revision
 ```
@@ -61,12 +75,14 @@ Error: Preflight found 1 violation
 ### Compare against the baseline
 
 ```sh
-botty-shop compare "$baseline" "$new" | jq '{changed, selections}'
+botty-shop compare rally-v1 winter-sport
 ```
 
 ```json
 {
+  …
   "changed": ["export", "part:Front"],
+  …
   "selections": [
     { "after": "nose.sport@2", "before": "nose.stock@1", "role": "Front" }
   ]
@@ -80,10 +96,12 @@ botty-shop compare "$baseline" "$new" | jq '{changed, selections}'
 Each alternative gets a disposition and a target (family, trim or stage). An accept names the candidate that implements it.
 
 ```sh
-botty-shop resolve-request winter fleet artist reject family > /dev/null
-botty-shop resolve-request winter rally artist accept winter-pack --candidate "$new" > /dev/null
+botty-shop resolve-request winter fleet artist reject family
+botty-shop resolve-request winter rally artist accept winter-pack --candidate winter-sport
 botty-shop handoff winter-pack
 ```
+
+Each `resolve-request` prints its stored disposition. The handoff:
 
 ```json
 {
@@ -118,9 +136,7 @@ botty-shop handoff winter-pack
 `schedule` writes an effectivity record: the selection difference between two candidates, for one trim, pack, platform and inclusive build range. Here the stock nose becomes the sport nose for builds 1042 through 1099.
 
 ```sh
-stock=$(botty-shop history rally-v1 | jq -r .at_release.candidate)
-sport=$(botty-shop history rally-v2 | jq -r .at_release.candidate)
-botty-shop schedule winter-nose "$stock" "$sport" maker "Revised grille" \
+botty-shop schedule winter-nose rally-v1 rally-v2 maker "Revised grille" \
   --pack winter --platform console --first 1042 --last 1099
 ```
 
@@ -128,7 +144,7 @@ botty-shop schedule winter-nose "$stock" "$sport" maker "Revised grille" \
 {
   "author": "maker",
   "baseline": "b7f3eae…",
-  "candidate": "dafcd13…",
+  "candidate": "569217f…",
   "changes": {
     "Front": {
       "from": { "id": "nose.stock@1", … },
@@ -149,18 +165,30 @@ botty-shop schedule winter-nose "$stock" "$sport" maker "Revised grille" \
 `orders` lists the records in force for one build:
 
 ```sh
-botty-shop orders rally winter console 1041   # []
-botty-shop orders rally winter console 1042 | jq -c '.[] | {name, first, last, to: .changes.Front.to.id}'
+botty-shop orders rally winter console 1041
+botty-shop orders rally winter console 1042
 ```
 
-```text
-{"name":"winter-nose","first":1042,"last":1099,"to":"nose.sport@2"}
+Build 1041 has none (`[]`). Build 1042 has one:
+
+```json
+[
+  {
+    "author": "maker",
+    …
+    "changes": { "Front": { "from": { "id": "nose.stock@1", … }, "to": { "id": "nose.sport@2", … } } },
+    "first": 1042,
+    "last": 1099,
+    "name": "winter-nose",
+    …
+  }
+]
 ```
 
 A targeted publication checks effectivity inside the release transaction. The stock car cannot ship as build 1050:
 
 ```sh
-botty-shop publish "$stock" winter-1050 --pack winter --platform console --build 1050
+botty-shop publish rally-v1 winter-1050 --pack winter --platform console --build 1050
 ```
 
 ```text
@@ -171,12 +199,17 @@ Error: Effectivity requires a different selection:
 The sport-nose candidate publishes, and its release record lists the satisfied records under `orders`:
 
 ```sh
-botty-shop publish "$sport" winter-1042 --pack winter --platform console --build 1042 \
-  | jq '{edition, orders: [.orders[].name]}'
+botty-shop publish rally-v2 winter-1042 --pack winter --platform console --build 1042
 ```
 
 ```json
-{ "edition": "winter-1042", "orders": ["winter-nose"] }
+{
+  …
+  "edition": "winter-1042",
+  …
+  "orders": [{ "name": "winter-nose", … }],
+  …
+}
 ```
 
 ### Roll back part of the range
@@ -184,10 +217,10 @@ botty-shop publish "$sport" winter-1042 --pack winter --platform console --build
 Suppose build 1081 is queued for console and desktop, then the grille is pulled from console builds 1080 to 1099. A second effectivity record reverses the change and supersedes the first within its range.
 
 ```sh
-botty-shop queue-package console-1081 "$sport" winter console 1081 > /dev/null
-botty-shop queue-package desktop-1081 "$sport" winter desktop 1081 > /dev/null
-botty-shop schedule restore "$sport" "$stock" maker "Roll back the grille" \
-  --pack winter --platform console --first 1080 --last 1099 --supersedes winter-nose > /dev/null
+botty-shop queue-package console-1081 rally-v2 winter console 1081
+botty-shop queue-package desktop-1081 rally-v2 winter desktop 1081
+botty-shop schedule restore rally-v2 rally-v1 maker "Roll back the grille" \
+  --pack winter --platform console --first 1080 --last 1099 --supersedes winter-nose
 botty-shop package-queue --order restore
 ```
 
@@ -195,7 +228,7 @@ botty-shop package-queue --order restore
 [
   {
     "build": 1081,
-    "candidate": "dafcd13…",
+    "candidate": "569217f…",
     "conflicts": [
       {
         "order": "restore",
@@ -217,26 +250,28 @@ botty-shop package-queue --order restore
 The console job needs restaging; the desktop job is outside the range and stays current. The queue record is unchanged, so it still shows what was staged. Effectivity now splits at build 1080:
 
 ```sh
-botty-shop orders rally winter console 1060 | jq -c '[.[] | {name, to: .changes.Front.to.id}]'
-botty-shop orders rally winter console 1085 | jq -c '[.[] | {name, to: .changes.Front.to.id}]'
+botty-shop orders rally winter console 1060
+botty-shop orders rally winter console 1085
 ```
 
-```text
-[{"name":"winter-nose","to":"nose.sport@2"}]
-[{"name":"restore","to":"nose.stock@1"}]
-```
+Build 1060 still gets `winter-nose`, whose `to` is `nose.sport@2`; build 1085 gets `restore`, whose `to` is `nose.stock@1`.
 
 ## Where-used
 
 The stock nose is still on two editions; `winter-1042` carries the sport nose. `source` names each use's file:
 
 ```sh
-botty-shop where-used nose.stock@1 | jq -c '.uses[] | {edition, path, source: .source.file}'
+botty-shop where-used nose.stock@1
 ```
 
-```text
-{"edition":"rally-v1","path":["Front"],"source":"parts/rally-v1.glb"}
-{"edition":"street-v1","path":["Front"],"source":"parts/rally-v1.glb"}
+```json
+{
+  "part": "nose.stock@1",
+  "uses": [
+    { …, "edition": "rally-v1", "path": ["Front"], …, "source": { "file": "parts/rally-v1.glb", … } },
+    { …, "edition": "street-v1", "path": ["Front"], …, "source": { "file": "parts/rally-v1.glb", … } }
+  ]
+}
 ```
 
 Paths are full occurrence paths, such as `["FrontAxle", "Left"]` inside an assembly. [`impact`](traceability.md#impact-of-a-part-revision) follows a revision into packaged builds and saved cars.

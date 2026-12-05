@@ -113,4 +113,14 @@ for(const [name,family,half,end,paint] of [
   await save('body',name,d);
   designs[name]={family,wheelbase_m:half*2,front_z_m:-end,rear_z_m:end,cargo_y_m:.776,cargo_z_m:1.01};
 }
-await writeFile(dest+'library.json',JSON.stringify({license:'MIT',frame:{units:'meter',up:'+Y',forward:'-Z'},designs,parts},null,2)+'\n');
+// A supplier's larger sizes of the herringbone: the same bead and width with a taller
+// sidewall. They are not on the shelf; prepared projects offer them for trial fits.
+await mkdir(dest+'supplier',{recursive:true});
+const supplier={};
+for(const [name,extension] of [['plus-size',.053],['oversize',.138]]){
+  const d=new Drawing(),file='supplier/tire-'+name+'.glb';
+  tire(d,tires.indexOf('herringbone'),extension);
+  supplier['tire.'+name+'@1']={name,kind:'tire',file,derived_from:'tire.herringbone@1',
+    sidewall_extension_m:extension,...await d.write(name,dest+file)};
+}
+await writeFile(dest+'library.json',JSON.stringify({license:'MIT',frame:{units:'meter',up:'+Y',forward:'-Z'},designs,parts,supplier},null,2)+'\n');

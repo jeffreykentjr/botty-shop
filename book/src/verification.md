@@ -27,14 +27,14 @@ Explore guarded: 17954 traces of 6 events through 250 distinct states, 17954 val
 Explore weak: 25012 traces of 6 events through 551 distinct states, 17954 valid, 7058 rejected at Publish; all 25012 valid with Weak = TRUE
 Explore propose -> publish: refused by the proved build; the weak build repeats the TLC counterexample, rejected at Publish and valid with Weak = TRUE
 Replay weakened_model_counterexample_is_refused: the CLI refuses Propose -> Publish
-Trace rally 88fee387f5f8 WheelFL.fit: valid, Propose -> Inspect -> Decide
-Trace rally 88fee387f5f8 car.engine: valid, Propose -> Inspect -> Decide
+Trace rally 569217ffaa3b WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
+Trace rally 569217ffaa3b car.engine: valid, Propose -> Inspect -> Decide -> Publish
 Trace street 9e82c51d396a WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
 Trace street 9e82c51d396a car.engine: valid, Propose -> Inspect -> Decide -> Publish
 Trace rally b7f3eae20f73 WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
 Trace rally b7f3eae20f73 car.engine: valid, Propose -> Inspect -> Decide -> Publish
-Trace rally dafcd1325c20 WheelFL.fit: valid, Propose -> Inspect -> Decide -> Publish
-Trace rally dafcd1325c20 car.engine: valid, Propose -> Inspect -> Decide -> Publish
+Trace panel-van 2038670df22a car.clearance: valid, Propose -> Inspect -> Decide -> Publish
+Trace panel-van d161e8706798 car.clearance: valid, Propose -> Inspect -> Decide
 Trace test car.engine: valid, Propose -> Inspect -> Inspect -> Decide -> Decide -> Publish -> Reopen -> Withdraw -> Withdraw
 Trace test WheelFL.fit: valid, Policy -> Propose -> Publish
 Sail could not start Kani (SAIL6304); running cargo kani.
@@ -93,11 +93,11 @@ With `Weak = FALSE`, `Safe` holds on all 580 distinct states (4,160 generated, d
 | `Policy` | set `policy.required` to `["car.engine"]` or `[]` in `botty.json` |
 | `Publish` | `publish`, which must succeed exactly when `Allowed` holds in the state before it |
 
-Here that is two commands on a project requiring `car.engine`:
+Here that is two commands on a fresh project with `policy.required` set to `["car.engine"]`:
 
 ```sh
-c=$(botty-shop propose street | jq -r .candidate)   # ac97d9a3…
-botty-shop publish $c street-v1
+botty-shop propose street --name street
+botty-shop publish street street-v1
 ```
 
 ```text
@@ -198,16 +198,36 @@ From the checkout, with the [release example](release.md#withdrawal-after-releas
 
 ```sh
 botty-shop --project garage trace rally-v1 car.engine > engine.json
-jq -c '[.states[1:][].action.name]' engine.json
 dive validate-trace models/Release.tla --config models/Release.cfg --trace engine.json --claim behavior
 ```
 
 ```text
-["Propose","Inspect","Inspect","Decide","Publish","Withdraw","Withdraw"]
 valid: the 8-state trace validates
 ```
 
-The frozen record keeps the acceptance and its live evidence at release, so `Safe` holds although the current review has no live evidence. `verify.py traces` runs `tools/showcase.py`, the [demo](demo.md), in a fresh directory and validates both required inspections on each of its four candidates, plus the two traces `trace_exports_each_recorded_action` exports, which add a superseded rejection, a reopened decision and a withdrawal that reaches an interpreted observation. All ten are valid. The model has two observations per requirement, so `trace` refuses a requirement with a third, and it has no concessions, so a release made under one does not validate. Traces mark every cited observation applicable, so applicability (camera, lighting, independence and derived captures) is checked by `tests/quality.py`, which requires `decide` to refuse each kind of inapplicable acceptance.
+`engine.json` holds one state per step after the initial one, each naming its action:
+
+```json
+{
+  "ending": { "kind": "behavior" },
+  "format": "dive-trace",
+  "length": 8,
+  "states": [
+    { "action": null, "values": { … } },
+    { "action": { "name": "Propose" }, "values": { … } },
+    { "action": { "name": "Inspect" }, "values": { … } },
+    { "action": { "name": "Inspect" }, "values": { … } },
+    { "action": { "name": "Decide" }, "values": { … } },
+    { "action": { "name": "Publish" }, "values": { … } },
+    { "action": { "name": "Withdraw" }, "values": { … } },
+    { "action": { "name": "Withdraw" }, "values": { … } }
+  ],
+  "variables": ["proposed", "observed", "withdrawn", "ruling", "cited", "required", "frozen"],
+  "version": 1
+}
+```
+
+The frozen record keeps the acceptance and its live evidence at release, so `Safe` holds although the current review has no live evidence. `verify.py traces` runs `tools/showcase.py`, the [demo](demo.md), in a fresh directory and validates every requirement on every candidate it records: both inspections on the three Rally-project candidates, and `car.clearance` on the Panel Van's released stock tires and its rejected oversized trial. It adds the two traces `trace_exports_each_recorded_action` exports, which add a superseded rejection, a reopened decision and a withdrawal that reaches an interpreted observation. All ten are valid. The model has two observations per requirement, so `trace` refuses a requirement with a third, and it has no concessions, so a release made under one does not validate. Traces mark every cited observation applicable, so applicability (camera, lighting, independence and derived captures) is checked by `tests/quality.py`, which requires `decide` to refuse each kind of inapplicable acceptance.
 
 ## Kani on id resolution
 

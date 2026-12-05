@@ -422,7 +422,8 @@ def actions(path):
 
 def showcase_traces(directory):
     """Run tools/showcase.py in a fresh project and export the trace of every
-    candidate for each requirement its chain records or the policy gates."""
+    candidate in its Rally and Panel Van projects for each requirement its
+    chain records or the policy gates."""
     project = WORK / "showcase"
     shutil.rmtree(project, ignore_errors=True)
     subprocess.run(
@@ -430,34 +431,35 @@ def showcase_traces(directory):
         check=True,
         capture_output=True,
     )
-    policy = json.loads((project / "botty.json").read_text())["policy"]
-    gated = set(policy.get("required", [])) | set(policy.get("requirements", {}))
-    ledger = sqlite3.connect(
-        f"file:{project / '.botty-shop' / 'ledger.sqlite'}?mode=ro", uri=True
-    )
-    query = "SELECT key, value FROM records WHERE collection = ? ORDER BY key"
-    candidates = [(k, json.loads(v)["trim"]) for k, v in ledger.execute(query, ("candidates",))]
-    editions = {}
-    for name, _ in ledger.execute(query, ("editions",)):
-        editions.setdefault(shop(project, "history", name)["candidate"], []).append(name)
-    ledger.close()
     rows = []
-    for candidate, trim in candidates:
-        records = shop(project, "history", candidate)["records"].values()
-        scopes = {r["scope"] for r in records if r.get("scope")}
-        for scope in sorted(scopes | gated):
-            path = directory / f"{candidate[:12]}-{scope}.json"
-            path.write_text(json.dumps(shop(project, "trace", candidate, scope)))
-            rows.append(
-                {
-                    "source": "tools/showcase.py",
-                    "candidate": candidate,
-                    "trim": trim,
-                    "editions": editions.get(candidate, []),
-                    "requirement": scope,
-                    "path": path,
-                }
-            )
+    for root in (project, project / "van"):
+        policy = json.loads((root / "botty.json").read_text())["policy"]
+        gated = set(policy.get("required", [])) | set(policy.get("requirements", {}))
+        ledger = sqlite3.connect(
+            f"file:{root / '.botty-shop' / 'ledger.sqlite'}?mode=ro", uri=True
+        )
+        query = "SELECT key, value FROM records WHERE collection = ? ORDER BY key"
+        candidates = [(k, json.loads(v)["trim"]) for k, v in ledger.execute(query, ("candidates",))]
+        editions = {}
+        for name, _ in ledger.execute(query, ("editions",)):
+            editions.setdefault(shop(root, "history", name)["candidate"], []).append(name)
+        ledger.close()
+        for candidate, trim in candidates:
+            records = shop(root, "history", candidate)["records"].values()
+            scopes = {r["scope"] for r in records if r.get("scope")}
+            for scope in sorted(scopes | gated):
+                path = directory / f"{candidate[:12]}-{scope}.json"
+                path.write_text(json.dumps(shop(root, "trace", candidate, scope)))
+                rows.append(
+                    {
+                        "source": "tools/showcase.py",
+                        "candidate": candidate,
+                        "trim": trim,
+                        "editions": editions.get(candidate, []),
+                        "requirement": scope,
+                        "path": path,
+                    }
+                )
     shutil.rmtree(project)
     return rows
 

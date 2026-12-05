@@ -122,9 +122,13 @@ with tempfile.TemporaryDirectory() as tmp:
     cli("first-article", "rear-turbine", "WheelRL__Rim", fit["id"], review, "maker")
     assert len(cli("substitutes", base, "WheelRL__Rim")["approved"]) == 1
     assert not cli("substitutes", base, "WheelFL__Rim")["approved"]
-    moved = cli("propose", "panel-van", "--mount", "WheelRL__Rim=-1,.42,1.27")[
-        "candidate"
-    ]
+    # A lowered stance raises every hub 20 mm in the body frame, so the rear mount
+    # the approval was qualified at no longer holds.
+    lowered = []
+    for corner, x, z in (("FL", -0.86, -1.27), ("FR", 0.86, -1.27), ("RL", -0.86, 1.27), ("RR", 0.86, 1.27)):
+        for part in ("Rim", "Tire"):
+            lowered += ["--mount", f"Wheel{corner}__{part}={x},0.44,{z}"]
+    moved = cli("propose", "panel-van", *lowered)["candidate"]
     assert not cli("substitutes", moved, "WheelRL__Rim")["approved"]
     cli("withdraw", trial, ground, "inspector", "Recheck binding")
     assert not cli("substitutes", base, "WheelRL__Rim")["approved"]

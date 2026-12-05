@@ -4,10 +4,15 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
+sys.path.insert(0, str(ROOT / "tools"))
+from coachworks import prepare  # noqa: E402 (local tools directory)
+
+CLEARANCE = "Front-left arch clearance (m)"
 
 
 def run(project):
@@ -18,47 +23,49 @@ def run(project):
         assert bool(p.returncode) == fails, (args, p.stderr)
         return p.stderr if fails else json.loads(p.stdout)
 
-    cli("init")
+    def tires(part):
+        return sum((["--set", f"Wheel{c}__Tire={part}"] for c in ("FL", "FR", "RL", "RR")), [])
+
+    prepare("panel-van", project)
     config = project / "botty.json"
     catalog = json.loads(config.read_text())
     catalog["policy"] = {
-        "required": [],
-        "concessions": {"WheelFL.fit": "quality"},
+        "required": ["car.clearance"],
+        "concessions": {"car.clearance": "quality"},
         "roles": {"lea": ["quality"]},
     }
     config.write_text(json.dumps(catalog))
-    plan = json.loads((ROOT / "kit/inspection/rally-fit.json").read_text())
-    (project / "fit.json").write_text(json.dumps(plan))
-    bad = cli("propose", "rally", "--mount", "WheelFL=-1.2,.42,-1.47")["candidate"]
-    failed = cli("inspect-fit", bad, "fit.json")
-    name = next(
-        f["characteristic"]
-        for f in failed["report"]["findings"]
-        if f["status"] == "fail"
-    )
-    cli(
-        "open-ncr",
-        "fit-trial",
-        failed["id"],
-        name,
-        "Reinstall wheel at approved mount",
-    )
-    ground = cli(
-        "evidence",
-        bad,
-        "WheelFL.fit",
-        "tester",
-        "Failed plan",
-        "--fit-report",
-        failed["id"],
-    )["id"]
-    cli("decide", bad, "WheelFL.fit", "reviewer", "reject", name, "--support", ground)
-    cli("publish", bad, "retail", fails=True)
+
+    # Oversized tires overlap the arches. The NCR holds the trial and its repair
+    # until a fresh passing report on the repair closes it.
+    cli("propose", "panel-van", *tires("tire.oversize@1"), "--name", "oversize")
+    failed = cli("inspect-fit", "oversize", "clearance.json", "--name", "oversize-fit")
+    assert failed["report"]["status"] == "fail"
+    cli("open-ncr", "oversize-tires", "oversize-fit", CLEARANCE, "Fit the stock tire size")
+    cli("publish", "oversize", "retail", fails=True)
+    cli("propose", "panel-van", "--baseline", "oversize", "--name", "repair")
+    assert "Open nonconformances" in cli("publish", "repair", "corrected", fails=True)
+    cli("inspect-fit", "repair", "clearance.json", "--name", "repair-fit")
+    cli("reinspect", "oversize-tires", "repair-fit", "Refit the stock tires and measure")
+    assert not cli("holds", "repair") and cli("holds", "oversize")
+    assert "Required inspections" in cli("publish", "repair", "corrected", fails=True)
+    cli("evidence", "repair", "car.clearance", "tester", "Clears", "--fit-report", "repair-fit", "--name", "cleared")
+    cli("decide", "repair", "car.clearance", "reviewer", "accept", "Clears", "--support", "cleared")
+    cli("publish", "repair", "corrected")
+    fixed = "repair"
+
+    # Plus-size tires clear the arches at rest by less than the plan keeps for
+    # travel. A concession ships them to a static preview build range only.
+    cli("propose", "panel-van", *tires("tire.plus-size@1"), "--name", "plus")
+    short = cli("inspect-fit", "plus", "clearance.json", "--name", "plus-fit")["report"]
+    assert all(f["status"] == "fail" and abs(f["value"] - 0.015) < 0.0005 for f in short["findings"])
+    cli("open-ncr", "plus-size", "plus-fit", CLEARANCE, "Fit tires that keep 25 mm of clearance")
+    cli("evidence", "plus", "car.clearance", "tester", "Failed plan", "--fit-report", "plus-fit", "--name", "short")
+    cli("decide", "plus", "car.clearance", "reviewer", "reject", CLEARANCE, "--support", "short")
+    cli("publish", "plus", "retail", fails=True)
     grant = (
-        "concession",
-        "fit-trial",
-        bad,
-        "lea",
+        "plus-size",
+        "plus",
         "Static garage preview only",
         "--pack",
         "preview",
@@ -69,12 +76,13 @@ def run(project):
         "--last",
         "5",
     )
-    cli(*grant)
+    assert "concession authority" in cli("concession", grant[0], grant[1], "maker", *grant[2:], fails=True)
+    cli("concession", grant[0], grant[1], "lea", *grant[2:])
 
     def publish(edition, pack, build, fails=False):
         return cli(
             "publish",
-            bad,
+            "plus",
             edition,
             "--pack",
             pack,
@@ -85,15 +93,9 @@ def run(project):
             fails=fails,
         )
 
-    assert publish("preview4", "preview", 4)["concessions"][0]["ncr"] == "fit-trial"
+    assert publish("preview4", "preview", 4)["concessions"][0]["ncr"] == "plus-size"
     publish("preview6", "preview", 6, True)
     publish("retail4", "retail", 4, True)
-    fixed = cli("propose", "rally", "--baseline", bad)["candidate"]
-    cli("publish", fixed, "corrected", fails=True)
-    report = cli("inspect-fit", fixed, "fit.json")
-    cli("reinspect", "fit-trial", report["id"], "Restore front mount and measure")
-    assert not cli("holds", fixed) and cli("holds", bad)
-    cli("publish", fixed, "corrected")
     catalog["policy"]["requirements"] = {
         "car.dusk": {
             "revision": "night-1",
@@ -171,4 +173,4 @@ def run(project):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
-        run(Path(tmp))
+        run(Path(tmp) / "van")

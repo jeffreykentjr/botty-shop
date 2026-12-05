@@ -1,4 +1,10 @@
-"""Measure actual tire/body triangle intersections at steering lock in Blender."""
+"""Measure actual tire/body triangle intersections at steering lock in Blender.
+
+blender -b --factory-startup -P arch_probe.py -- CAR.glb [RESULT.json [CLOSEUP.png [LOCATOR.png]]]
+
+Prints the front-left tire's intersections with the body at 18 degrees of lock and the
+section directly above the hub. The optional paths save the full section and renders.
+"""
 
 import json
 from pathlib import Path
@@ -10,9 +16,10 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from math import hypot, radians
 
-source, dest, closeup, *locator = sys.argv[sys.argv.index("--") + 1 :]
+source, *outputs = [Path(a).resolve() for a in sys.argv[sys.argv.index("--") + 1 :]]
+dest, closeup, *locator = outputs + [None] * max(0, 2 - len(outputs))
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=source)
+bpy.ops.import_scene.gltf(filepath=str(source))
 
 
 def triangles(role, transform):
@@ -47,17 +54,25 @@ pairs = body.overlap(tire)
 # Cut a vertical plane through the hub. At each station find the first
 # underside of the body going up and the outer tread surface going down.
 profile = []
-for offset_mm in range(-250, 251, 2):
-    station = pivot + Vector((0, offset_mm / 1000, 0))
+for along_mm in range(-250, 251, 2):
+    station = pivot + Vector((0, along_mm / 1000, 0))
     lower_body = body.ray_cast(station, (0, 0, 1))[0]
     upper_tire = tire.ray_cast(station + Vector((0, 0, 1)), (0, 0, -1))[0]
     if lower_body is None or upper_tire is None:
-        raise ValueError(f"Section missed the body or tire at {offset_mm} mm")
+        raise ValueError(f"Section missed the body or tire at {along_mm} mm")
     profile.append(
-        [offset_mm, (lower_body.z - pivot.z) * 1000, (upper_tire.z - pivot.z) * 1000]
+        [along_mm, (lower_body.z - pivot.z) * 1000, (upper_tire.z - pivot.z) * 1000]
     )
 
 result = {"intersections": len(pairs), "profile": profile, "inner_radius": inner_radius}
+_, arch, crown = next(row for row in profile if row[0] == 0)
+gap = "clearance" if arch > crown else "overlap"
+print(
+    f"{source.name}: {len(pairs)} intersecting triangle pairs at 18° lock; "
+    f"arch {arch:.0f} mm, tire {crown:.0f} mm above the hub: {abs(arch - crown):.0f} mm {gap}"
+)
+if dest is None:
+    sys.exit(0)
 scene = bpy.context.scene
 for role in ("WheelFL__Tire", "WheelFL__Rim"):
     root = scene.objects[role]
@@ -99,7 +114,7 @@ scene.render.resolution_x, scene.render.resolution_y = 800, 510
 scene.render.resolution_percentage = 100
 scene.view_settings.exposure = 0.9
 if locator:
-    scene.render.filepath = locator[0]
+    scene.render.filepath = str(locator[0])
     bpy.context.view_layer.update()
     hit = world_to_camera_view(scene, scene.camera, pivot)
     result["hub_uv"] = list(hit[:2])
@@ -109,6 +124,6 @@ scene.camera.location = pivot + Vector((0, 0, 0.08)) + eye * 10
 scene.camera.rotation_euler = (-eye).to_track_quat("-Z", "Y").to_euler()
 camera.ortho_scale = 2.60
 scene.render.resolution_x, scene.render.resolution_y = 900, 480
-scene.render.filepath = closeup
+scene.render.filepath = str(closeup)
 bpy.ops.render.render(write_still=True)
 Path(dest).write_text(json.dumps(result))

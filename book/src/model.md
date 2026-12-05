@@ -55,7 +55,7 @@ The first proposal that uses a revision fingerprints its geometry, and the ID me
 
 ## Occurrences and the variant BOM
 
-An occurrence is one installed position on the chassis. The starter kit has six slots: `Body`, `Front` and four wheels, each with a part kind. Nested assemblies join path levels with `__`: `FrontAxle__Left` is the left front wheel, `Equipment__Cargo` the roof fitting on a Coachworks van. An occurrence can carry its own mount frame in chassis space; the trial Rally moved its front-left wheel this way without a new wheel revision.
+An occurrence is one installed position on the chassis. The starter kit has six slots: `Body`, `Front` and four wheels, each with a part kind. Nested assemblies join path levels with `__`: `FrontAxle__Left` is the left front wheel, `Equipment__Cargo` the roof fitting on a Coachworks van. An occurrence can carry its own mount frame in chassis space, so a lowered stance can raise every hub in the body frame without new wheel revisions.
 
 The catalog's `base` selects a revision for every occurrence, and a trim overrides some of them (`rally` selects `body.rally@1`). Resolution applies base, trim, then change order. Preflight then checks part kinds, source pins, mount frames, finish targets and option rules, and reports every violation with a code, path and detail before any geometry is composed.
 
@@ -72,7 +72,7 @@ A release candidate is a resolved BOM plus its composed GLB. Its ID is the SHA-2
   "trim": "rally",
   "work_order": {
     "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
-    "intent": "Fit the revised nose and return the front wheel to the approved track width",
+    "intent": "Fit the supplier's revised nose",
     "preserve": ["Body", "WheelRR"]
   },
   "slots": {
@@ -101,43 +101,47 @@ Per-occurrence signatures let `compare` report that only `part:Front` changed be
 Each candidate has an append-only chain of review events: proposal, observation, inspection decision (type `ruling`) and withdrawal. Each event names its parent and is identified by its content digest. Rally v2's chain from the demo (event IDs include the record time, so yours differ):
 
 ```sh
-botty-shop history rally-v2 | jq -c '.order as $o | [$o[] as $k | .records[$k] | {type, scope, verdict, parent: .parent[0:7]}]'
+botty-shop history rally-v2
 ```
 
 ```json
-[{"type":"proposal","scope":null,"verdict":null,"parent":""},
- {"type":"observation","scope":"car.engine","verdict":null,"parent":"20719cf"},
- {"type":"ruling","scope":"car.engine","verdict":"accept","parent":"5189a26"},
- {"type":"observation","scope":"WheelFL.fit","verdict":null,"parent":"932b308"},
- {"type":"ruling","scope":"WheelFL.fit","verdict":"accept","parent":"5b59fc5"}]
+{
+  …
+  "order": ["d7b39aa…", "dad8377…", "4cd003d…", "0fc2c53…", "dc197cf…"],
+  "records": {
+    "0fc2c53…": { "parent": "4cd003d…", "scope": "WheelFL.fit", "type": "observation", … },
+    "4cd003d…": { "parent": "dad8377…", "scope": "car.engine", "type": "ruling", "verdict": "accept", … },
+    "d7b39aa…": { "parent": "", "type": "proposal", … },
+    "dad8377…": { "parent": "d7b39aa…", "scope": "car.engine", "type": "observation", … },
+    "dc197cf…": { "parent": "0fc2c53…", "scope": "WheelFL.fit", "type": "ruling", "verdict": "accept", … }
+  }
+}
 ```
 
-An observation records observer, method and conditions. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file.
-
-```sh
-botty-shop history rally-v2 | jq '.order[1] as $k | .records[$k]'
-```
+`order` is the chain in append order and `records` holds each event under its ID: the proposal, the engine observation and decision, then the fit observation and decision. An observation records observer, method and conditions. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file. The engine observation in full:
 
 ```json
 {
   "attachment": {
     "file": "inspections/rally-v2-engines.json",
-    "sha256": "282fc380c844f0c4ae1ae5862a92703e624dfe1dec759e0eae582f627a45ab53"
+    "sha256": "417f919ee278f1f2b235cbb407820e7e6cc85b66357280065395f7ad1b3837c4"
   },
   "camera": "front-left",
-  "candidate": "dafcd1325c208f4d46ccc8d9f3a6624e6fcfdfc037460ecd5e787a9d8a1b6ea9",
+  "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
   "depends_on": ["export"],
   "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
   "lighting": "inspection studio",
   "method": "import and wheel motion",
   "note": "Both engines loaded the delivery and exercised four wheel bindings.",
   "observer": "engine rehearsal",
-  "parent": "20719cfa7cbbf1e29f1d9ec61eaccc15e1529dd70861c1b03f5ffbbc9cabae52",
-  "recorded_unix_ms": 1796424793658,
+  "parent": "d7b39aa2753fccc774dc42304a9d1d15ecc319ebc67ca52d28bda5f7ec37e1ef",
+  "recorded_unix_ms": 1796476125131,
   "scope": "car.engine",
   "type": "observation"
 }
 ```
+
+The showcase labeled this observation `rally-v2-engines` with `evidence --name`. A **label** is a maker's name for a candidate, observation, decision or fit report, bound once when the record is created. Every argument that takes one of those digests also takes a label of the matching kind, and candidate arguments also take edition names. Labels are resolved to digests before a command runs, so records only ever store digests, and the labels themselves live in the ledger's `labels` collection.
 
 A decision cites observations and stands while at least one is [live](release.md#live-evidence). The rule is a set of functions in `crates/release/src/support.rs`, proved with [Verus](verification.md).
 
@@ -159,7 +163,7 @@ A project is a directory with `botty.json`, the source parts and a hidden `.bott
 | `inspection/` | GLBs materialized by `stage` |
 | `exports/` | Released GLBs by edition name |
 
-A fresh ledger has `candidates`, `events`, `heads`, `editions`, `releases`, `parts` and `part-interfaces`; `requests`, `orders` (effectivity records), `nonconformances`, `loads` and `service-events` appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state.
+A fresh ledger has `candidates`, `events`, `heads`, `editions`, `releases`, `parts` and `part-interfaces`; `labels`, `requests`, `orders` (effectivity records), `nonconformances`, `loads` and `service-events` appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state.
 
 The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Readers check every record against its digest, which catches edits made after dropping the triggers. [Verification](verification.md) tests both guards.
 

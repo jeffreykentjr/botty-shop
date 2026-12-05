@@ -34,10 +34,10 @@ done
 
 | Suite | What it exercises |
 | --- | --- |
-| `workflow.py` | Concurrent writers, interrupted writes, stale pins, changed policy, corrupted release records and attachments, raw-SQL tampering, evidence withdrawal and export recovery, then the showcase over MCP |
+| `workflow.py` | Concurrent writers, interrupted writes, stale pins, changed policy, label binding and staged exports, corrupted release records and attachments, raw-SQL tampering, evidence withdrawal and export recovery, then the showcase over MCP |
 | `assemblies.py` | Nested mounts, revision binding, a local override and incompatible options |
-| `fit.py` | Fit measurement on rescaled tire meshes and an asymmetric datum |
-| `quality.py` | Nonconformance inheritance, scoped concessions and evidence withdrawal |
+| `fit.py` | Fit measurement on rescaled wheel meshes, arch clearance at both sizes and a chassis datum |
+| `quality.py` | An NCR on the Panel Van's oversized tires and its repair, a scoped concession for the plus-size tires, and evidence withdrawal |
 | `publication_race.py` | The weakened race counterexample replay and a CLI-against-MCP publication race |
 | `handoff.py` | Rebuilding a release from a handoff archive, with one source restricted |
 | `coachworks.py` | The optional parts shelf on nine cars, checked against exported vertices |
@@ -131,6 +131,8 @@ RECORD_DRIVE=1 CHROMIUM_PATH="$(command -v chromium-browser || command -v chromi
 node demos/web/validate.mjs --record
 python3 tools/inspect_deliveries.py --record
 ```
+
+The arch figure, `book/src/figures/arch-contact.png`, comes from the shop's clearance report and a Blender section of the same staged cars. With Blender 5.2 on PATH (or `BLENDER_BIN`), `python3 tools/coachworks/arch_plate.py` redraws it.
 
 ## Conventions
 

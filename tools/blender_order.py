@@ -150,6 +150,7 @@ def submit(args):
     )
     results = {}
     for alternative, settings in [("retain", original), ("scene", proposed)]:
+        name = args.request + "-" + alternative
         c = cli(
             args.project,
             "propose",
@@ -160,11 +161,17 @@ def submit(args):
             baseline,
             "--intent",
             args.brief,
+            "--name",
+            name,
             *common,
             *settings,
         )["candidate"]
-        results[alternative] = cli(args.project, "stage", c)
+        results[alternative] = cli(args.project, "stage", c, "--output", name + ".glb")
     print("ORDER " + json.dumps(results))
+    print(
+        f"Proposed {args.request}-retain and {args.request}-scene for request {args.request}; "
+        f"staged {args.request}-retain.glb and {args.request}-scene.glb in {args.project}"
+    )
 
 
 def compare(args):

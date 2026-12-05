@@ -650,7 +650,7 @@ impl Session {
 #[serde(deny_unknown_fields)]
 pub struct Concession {
     ncr: String,
-    candidate: String,
+    pub(super) candidate: String,
     author: String,
     reason: String,
     #[arg(long)]

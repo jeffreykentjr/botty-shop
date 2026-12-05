@@ -4,7 +4,7 @@ Botty Shop is a small product lifecycle management (PLM) and quality management 
 
 ![Rally v2, Panel Van and Paddock Sprint in the garage](figures/garage.webp)
 
-The problem is the same one a hardware team has. A supplier revises a part. You need to know which released cars use the old revision, whether the new one fits, who checked it and with what evidence, and what the reviewers believed at release time if that evidence is later withdrawn. A game engine will happily load a well-formed GLB with a wheel 550 mm outboard of its hub, so file validity is not enough. Botty Shop records the inspection that catches it and refuses to release the car until a passing inspection exists.
+The problem is the same one a hardware team has. A supplier revises a part. You need to know which released cars use the old revision, whether the new one fits, who checked it and with what evidence, and what the reviewers believed at release time if that evidence is later withdrawn. A game engine will happily load a well-formed GLB whose oversized tires cut 70 mm into the wheel arches, so file validity is not enough. Botty Shop records the inspection that catches it and refuses to release the car until a passing inspection exists.
 
 Everything runs locally. One Rust executable, `botty-shop`, holds the catalog resolver, the release checks and a SQLite ledger. A bundled Node worker composes the GLB. The same operations are available as a command-line tool and as an MCP server for agents, and every operation returns JSON.
 
@@ -20,7 +20,7 @@ The book uses standard PLM and QMS vocabulary. Some commands and JSON fields kee
 | Change request (ECR) | `request` with a brief and alternatives | `request winter ...` |
 | Change order (ECO) | `propose` with a baseline; stored in the BOM as `work_order` | `--set Front=nose.sport@2` |
 | Effectivity record | `schedule` for a pack, platform and build range; listed by `orders` | builds 1042–1099 |
-| Release candidate | Frozen BOM and GLB, identified by digest | `dafcd13…` |
+| Release candidate | Frozen BOM and GLB, identified by digest | `569217f…` |
 | Inspection requirement | Entry in `policy.required`; JSON fields call its name `scope` | `WheelFL.fit`, `car.engine` |
 | Supporting evidence | Observation with method, attachment and conditions; `coverage` lists them as `grounds` | `evidence ... --attachment` |
 | Inspection decision | `decide` accept or reject, citing observations; stored with type `ruling` | `decide ... accept --support ID` |

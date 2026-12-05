@@ -31,12 +31,24 @@ Edit `botty.json`:
 The trim resolves, composes and validates:
 
 ```sh
-botty-shop check sport | jq -c '{trim: .bom.trim, front: .bom.slots.Front.id, validation: .bom.file.validation}'
+botty-shop check sport
 ```
 
-```text
-{"trim":"sport","front":"nose.sport@2","validation":{"errors":0,"tool":"Khronos glTF Validator","version":"2.0.0-dev.3.10","warnings":0}}
+```json
+{
+  "bom": {
+    "file": { …, "validation": { "errors": 0, "tool": "Khronos glTF Validator", "version": "2.0.0-dev.3.10", "warnings": 0 } },
+    …
+    "slots": { "Front": { "id": "nose.sport@2", … }, … },
+    "trim": "sport",
+    …
+  },
+  "candidate": "866b7ec24616cf410691480e595473456cb3de8d2bf813c52ed7aba9201d85c1",
+  "stored": false
+}
 ```
+
+`check` composes and validates without storing a candidate.
 
 On the Street body, preflight reports the rule violation:
 
@@ -124,13 +136,24 @@ In schema version 2, an axle can be a revisioned assembly with wheels at stable 
 The BOM names the children `FrontAxle__Left` and `FrontAxle__Right`, which `--set` can override. With `policy.required` empty, publish and trace a wheel through the assembly:
 
 ```sh
-c=$(botty-shop propose rally | jq -r .candidate)
-botty-shop publish $c rally-axle > /dev/null
-botty-shop where-used wheel.fl@1 | jq -c '.uses[] | {edition, path}'
+botty-shop propose rally --name axle-rally
+botty-shop publish axle-rally rally-axle
+botty-shop where-used wheel.fl@1
 ```
 
-```text
-{"edition":"rally-axle","path":["FrontAxle","Left"]}
+```json
+{
+  "part": "wheel.fl@1",
+  "uses": [
+    {
+      "candidate": "46e571afb069a57333386cb1e98b1fcfb0d13a3b8cc3d99af518f16b5046630b",
+      "edition": "rally-axle",
+      "path": ["FrontAxle", "Left"],
+      "role": "FrontAxle__Left",
+      "source": { "file": "parts/rally-v1.glb", "node": "WheelFL", "type": "subtree" }
+    }
+  ]
+}
 ```
 
 `python3 tests/assemblies.py` builds a two-trim example with a raised wheel and an incompatible order.
@@ -141,11 +164,18 @@ Start with a rigid glTF 2.0 car: a body and four wheels with origins on the hubs
 
 ```sh
 python3 tools/fleet.py prepare van fleet-van --wheel-sets
-botty-shop --project fleet-van inspect van.glb | jq -c '{nodes, materials, files}'
+botty-shop --project fleet-van inspect van.glb
 ```
 
-```text
-{"nodes":["wheel-front-right","wheel-front-left","wheel-back-right","wheel-back-left","body"],"materials":["colormap"],"files":{"Textures/colormap.png":"f3622a03…","van.glb":"ed4ed56e…"}}
+```json
+{
+  "files": {
+    "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
+    "van.glb": "ed4ed56e8e5ed98db050af09ed2062b3b6bb7b93eab1e563cb6774b387b233a1"
+  },
+  "materials": ["colormap"],
+  "nodes": ["wheel-front-right", "wheel-front-left", "wheel-back-right", "wheel-back-left", "body"]
+}
 ```
 
 Copy the digests into `pins`, bind each node as a `subtree` part, and `check` before `propose`. `fleet.py prepare` writes a ready project per fleet car (`--wheel-sets` adds two supplier wheel sets); `coachworks.py prepare NAME PROJECT` does the same for the twelve Coachworks bodies.
@@ -156,42 +186,47 @@ Copy the digests into `pins`, bind each node as a `subtree` part, and `check` be
 
 ```sh
 python3 tools/coachworks.py prepare panel-van van-shop
-c=$(botty-shop --project van-shop propose panel-van | jq -r .candidate)
-botty-shop --project van-shop publish $c panel-van
+botty-shop --project van-shop propose panel-van --name van
+botty-shop --project van-shop publish van panel-van
 blender -b --python-exit-code 1 -P tools/blender_order.py -- checkout van-shop panel-van van.blend
 ```
 
-Change the roof cargo's `shop_select` from `cargo.twin-roll@1` to `cargo.extension-ladder@1`, save and submit. Renaming is safe; moving records a new mount position; mesh, rotation or scale edits need a supplier revision. The adapter prints one `ORDER` line with both alternatives:
+Change the roof cargo's `shop_select` from `cargo.twin-roll@1` to `cargo.extension-ladder@1`, save and submit. Renaming is safe; moving records a new mount position; mesh, rotation or scale edits need a supplier revision. `submit` proposes both alternatives under the request, labels them `REQUEST-retain` and `REQUEST-scene`, and stages each to a file of that name in the project. Labels bind once, so submit a revised scene under a new request name:
 
 ```sh
-order=$(blender -b van.blend --python-exit-code 1 -P tools/blender_order.py -- \
-  submit van-shop touring "Try the longer ladder for the touring stage" | sed -n 's/^ORDER //p')
-echo "$order" | jq -c '.[] | {candidate, sha256}'
+blender -b van.blend --python-exit-code 1 -P tools/blender_order.py -- \
+  submit van-shop touring "Try the longer ladder for the touring stage"
 ```
+
+After Blender's log, it prints an `ORDER` line with both stage receipts for scripts, then:
 
 ```text
-{"candidate":"5999fad2…","sha256":"e2345567…"}
-{"candidate":"51c69393…","sha256":"7a15c80e…"}
+Proposed touring-retain and touring-scene for request touring; staged touring-retain.glb and touring-scene.glb in van-shop
 ```
 
-`retain` rebuilds the baseline, matching the published digest. `scene` applies the edit and preserves untouched occurrences:
+`retain` rebuilds the baseline, matching the published digest `e2345567…`. `scene` applies the edit and preserves untouched occurrences:
 
 ```sh
-retain=$(echo "$order" | jq -r .retain.candidate)
-scene=$(echo "$order" | jq -r .scene.candidate)
-botty-shop --project van-shop compare "$retain" "$scene" | jq -c '{changed, selections}'
+botty-shop --project van-shop compare touring-retain touring-scene
 ```
 
-```text
-{"changed":["export","part:Equipment__Cargo"],"selections":[{"after":"cargo.extension-ladder@1","before":"cargo.twin-roll@1","role":"Equipment__Cargo"}]}
+```json
+{
+  …
+  "changed": ["export", "part:Equipment__Cargo"],
+  …
+  "selections": [
+    { "after": "cargo.extension-ladder@1", "before": "cargo.twin-roll@1", "role": "Equipment__Cargo" }
+  ]
+}
 ```
 
 Render both with the same camera and lights, then record the disposition:
 
 ```sh
 blender -b --python-exit-code 1 -P tools/blender_order.py -- compare touring-views \
-  "van-shop/$(echo "$order" | jq -r .retain.glb)" "van-shop/$(echo "$order" | jq -r .scene.glb)"
-botty-shop --project van-shop resolve-request touring scene maker accept touring-stage --candidate "$scene"
+  van-shop/touring-retain.glb van-shop/touring-scene.glb
+botty-shop --project van-shop resolve-request touring scene maker accept touring-stage --candidate touring-scene
 ```
 
 `compare` writes `retain.png` and `scene.png` (`--lighting dusk` for warm key, cool fill). `show-request touring` returns brief, baseline and dispositions. A `shop_finish` scene property (`white-rims@1`) submits a finish change. `python3 tests/blender_order.py` runs the round trip.
@@ -202,12 +237,14 @@ Operations return JSON on stdout; errors go to stderr with a nonzero exit. `bott
 
 ```sh
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check","arguments":{"trim":"street","set":["Front=nose.sport@2"]}}}' \
-  | botty-shop mcp | jq -c '.result | {isError, structuredContent}'
+  | botty-shop mcp
 ```
 
-```text
-{"isError":true,"structuredContent":{"violations":[{"code":"missing-required","detail":"Option rule sport-nose-body: …","path":"rules.sport-nose-body"}]}}
+```json
+{"id":1,"jsonrpc":"2.0","result":{"content":[{"text":"Preflight found 1 violation\n  [missing-required] rules.sport-nose-body: …","type":"text"}],"isError":true,"structuredContent":{"violations":[{"code":"missing-required","detail":"Option rule sport-nose-body: …","path":"rules.sport-nose-body"}]}}}
 ```
+
+Labels work the same way over MCP: pass `name` to create one and the label wherever an argument takes a digest.
 
 `skills/botty-shop/SKILL.md` is a short agent skill for driving the shop through either interface.
 
@@ -215,11 +252,12 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check","ar
 
 | Script | What it does |
 | --- | --- |
-| `tools/showcase.py DIR` | Runs the Rally example on an empty project: three releases and one rejected candidate. `--mcp` drives it over MCP. |
+| `tools/showcase.py DIR` | Runs the demo on an empty project: three Rally releases, then the Panel Van's oversized-tire trial rejected and its stock-tire release in `DIR/van`. `--mcp` drives it over MCP. |
 | `tools/drive.py` | Serves the browser garage, parts shelf and test track on port 8040 (`--port N` to change it). `--project P --edition E` drives your own release. |
 | `tools/fleet.py prepare CAR DIR` | Writes an editable project for one fleet car. |
 | `tools/coachworks.py prepare NAME DIR` | Writes an editable Coachworks project with its parts library. |
 | `tools/blender_order.py` | The Blender adapter: `checkout`, `submit` and `compare`. |
+| `tools/coachworks/arch_probe.py` | Checks a staged car's front-left tire against the body at 18° of lock in Blender and prints the intersections and the gap above the hub. `arch_plate.py` redraws the arch figure from it. |
 | `tools/club_racer.py` | Releases the second supplier's car and checks its embedded palette and hubs. |
 | `tools/inspect_deliveries.py` | Decodes delivered GLBs with the Python standard library and checks their parts and installed transforms. |
 | `tools/handoff.py` | Exports an edition's source closure and notices for supplier handoff, and restores it elsewhere. `--restricted-sources DIR` supplies studio-only files on restore. |

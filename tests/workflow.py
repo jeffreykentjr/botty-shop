@@ -31,9 +31,26 @@ def exercise(project):
         assert result.returncode == 0, (args, result.stderr)
         return json.loads(result.stdout)
 
-    stock = cases["rally-v1"]["candidate"]
-    fixed = cases["rally-v2"]["candidate"]
+    stock = cli("history", cases["rally-v1"])["candidate"]
+    fixed = cli("history", cases["rally-v2"])["candidate"]
     receipt = releases["rally-v2"]
+
+    # Labels resolve to digests before a command runs and bind once, to one record of one kind.
+    assert cli("history", "sport-nose")["candidate"] == fixed
+    again = cli("propose", "rally", "--name", "stock", "--intent", "Establish the stock rally edition")
+    assert again["candidate"] == stock
+    cli("propose", "rally", "--name", "stock", fail="Label stock already names another record")
+    cli("propose", "street", "--name", "rally-v1", fail="Label rally-v1 is an edition of another candidate")
+    cli("publish", "street", "stock", fail="Edition name is a label of another record")
+    cli(
+        "decide", "sport-nose", "WheelFL.fit", "reviewer", "accept", "Fit report as ground",
+        "--support", "rally-v2-fit", fail="Label rally-v2-fit names a fit report, not an observation",
+    )
+    cli("stage", "no-such-label", fail="No digest or label no-such-label")
+    cli("check", "rally", "--name", "draft", fail="Only propose stores a candidate to label")
+    staged = cli("stage", "rally-v2", "--output", "exports/rally-v2.glb")
+    assert (project / staged["output"]).read_bytes() == (project / staged["glb"]).read_bytes()
+    cli("stage", "rally-v2", "--output", "../outside.glb", fail="Path outside project")
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         assert all(
             r == receipt

@@ -1,101 +1,5 @@
 {
   "assets": {
-    "rally-offset": {
-      "aabb_max_m": [
-        1.13450539112091,
-        1.99851083755493,
-        2.18399953842163
-      ],
-      "aabb_min_m": [
-        -1.66299998760223,
-        0.0,
-        -2.12396955490112
-      ],
-      "dimensions_xyz_m": [
-        2.79750537872314,
-        1.99851083755493,
-        4.30796909332275
-      ],
-      "front_center_m": [
-        0.0,
-        0.797999978065491,
-        -1.4399847984314
-      ],
-      "front_minus_z": true,
-      "godot_resource_type": "PackedScene",
-      "input_sha256": "9a7293583454724ea609d7765d5dfe8b0fe07f53f9c8abccf983ad06f00b06c8",
-      "instance_count": 2,
-      "paint": {
-        "first_color_after_godot_rgba": "8655d9ff",
-        "second_color_before_and_after_godot_rgba": "f58135ff",
-        "shared_before": true,
-        "surface": 0,
-        "untouched_second_instance": true
-      },
-      "parts": [
-        "Body",
-        "Front",
-        "WheelFL",
-        "WheelFR",
-        "WheelRL",
-        "WheelRR"
-      ],
-      "wheel_motion": {
-        "WheelFL": {
-          "mesh_vertex_chord_m": 0.501572787761688,
-          "pivot_displacement_m": 0.0,
-          "pivot_m": [
-            -1.53699994087219,
-            0.419999986886978,
-            -1.47000002861023
-          ],
-          "sibling_transform_unchanged": true,
-          "spin_deg": 67,
-          "steer_deg": 22.0,
-          "wheel_center_to_pivot_m": 0.0
-        },
-        "WheelFR": {
-          "mesh_vertex_chord_m": 0.492493122816086,
-          "pivot_displacement_m": 0.0,
-          "pivot_m": [
-            0.986999988555908,
-            0.419999986886978,
-            -1.47000002861023
-          ],
-          "sibling_transform_unchanged": true,
-          "spin_deg": 67,
-          "steer_deg": 22.0,
-          "wheel_center_to_pivot_m": 0.0
-        },
-        "WheelRL": {
-          "mesh_vertex_chord_m": 0.46363577246666,
-          "pivot_displacement_m": 0.0,
-          "pivot_m": [
-            -0.986999988555908,
-            0.419999986886978,
-            1.47000002861023
-          ],
-          "sibling_transform_unchanged": true,
-          "spin_deg": 67,
-          "steer_deg": 0.0,
-          "wheel_center_to_pivot_m": 0.0
-        },
-        "WheelRR": {
-          "mesh_vertex_chord_m": 0.46363577246666,
-          "pivot_displacement_m": 0.0,
-          "pivot_m": [
-            0.986999988555908,
-            0.419999986886978,
-            1.47000002861023
-          ],
-          "sibling_transform_unchanged": true,
-          "spin_deg": 67,
-          "steer_deg": 0.0,
-          "wheel_center_to_pivot_m": 0.0
-        }
-      },
-      "wheelbase_z_m": 2.94000005722046
-    },
     "rally-v1": {
       "aabb_max_m": [
         1.13450539112091,
@@ -404,43 +308,6 @@
   "godot": "4.7.2-stable (official)",
   "godot_build_hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
   "harness_sha256": "63e7135d392799efeed1c115071264da505c71b33e8cc629670323dc80fd0ce4",
-  "offset_control": {
-    "baseline": "rally-v2",
-    "control": "rally-offset",
-    "fixed_view_difference": {
-      "changed_bounds_inclusive_px": [
-        420,
-        414,
-        666,
-        608
-      ],
-      "changed_pixels_above_threshold": 29152,
-      "max_rgb_delta_threshold_8bit": 16,
-      "total_pixels": 756000
-    },
-    "imported_pivot_deltas_m": {
-      "WheelFL": [
-        -0.549999952316284,
-        0.0,
-        0.0
-      ],
-      "WheelFR": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "WheelRL": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "WheelRR": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    }
-  },
   "renderer": "gl_compatibility",
   "renders": {
     "godot-paint-isolation.png": {
@@ -453,17 +320,6 @@
       "sources": [
         "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723",
         "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723"
-      ]
-    },
-    "godot-rally-offset.png": {
-      "horizontal_span_m": 5.40000009536743,
-      "sha256": "2151772c5878309abdc77033a02f9b105b480ead2f9c4e4aeab3e6c6c161a7a0",
-      "size_px": [
-        1080,
-        700
-      ],
-      "sources": [
-        "9a7293583454724ea609d7765d5dfe8b0fe07f53f9c8abccf983ad06f00b06c8"
       ]
     },
     "godot-rally-v1.png": {

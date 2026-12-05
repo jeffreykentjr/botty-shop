@@ -6,6 +6,7 @@ mod audit;
 mod changes;
 mod delivery;
 mod fit;
+mod labels;
 mod ledger;
 mod preflight;
 mod quality;
@@ -115,7 +116,12 @@ pub enum Action {
     /// Freeze a candidate GLB and its resolved bill of materials.
     Propose(Selection),
     /// Materialize the exact candidate GLB for inspection before publication.
-    Stage { candidate: String },
+    Stage {
+        candidate: String,
+        /// Also write the GLB to this path in the project.
+        #[arg(long)]
+        output: Option<String>,
+    },
     /// Identify changed fitted parts and observations whose declared asset inputs changed.
     Compare { before: String, after: String },
     /// Record an attributed observation for a candidate property.
@@ -153,8 +159,12 @@ pub enum Action {
     InspectFit {
         candidate: String,
         plan: String,
+        /// Reuse an earlier measurement: a fit sample digest, or a fit report digest or label.
         #[arg(long)]
         reuse: Option<String>,
+        /// Label the fit report so later commands can cite it by name.
+        #[arg(long)]
+        name: Option<String>,
     },
     /// Qualify a trial fit using a scoped dimension plan and a grounded engine review.
     FirstArticle {
@@ -268,6 +278,9 @@ pub enum Action {
 #[serde(deny_unknown_fields)]
 pub struct Selection {
     trim: String,
+    /// Label the stored candidate so later commands can name it (propose only).
+    #[arg(long)]
+    name: Option<String>,
     /// Optional named request matching this order's baseline.
     #[arg(long)]
     request: Option<String>,
@@ -298,6 +311,9 @@ pub struct Observation {
     candidate: String,
     scope: String,
     observer: String,
+    /// Label the observation so decisions can cite it by name.
+    #[arg(long)]
+    name: Option<String>,
     #[arg(long)]
     #[serde(default)]
     depends_on: Vec<String>,
@@ -325,6 +341,9 @@ pub struct Decision {
     author: String,
     verdict: Verdict,
     note: String,
+    /// Label the decision so later commands can name it.
+    #[arg(long)]
+    name: Option<String>,
     #[arg(long)]
     #[serde(default)]
     support: Vec<String>,
@@ -837,7 +856,7 @@ impl Session {
     }
     fn execute(&self, action: Action) -> Result<Value> {
         use Action::*;
-        match action {
+        match self.resolve(action)? {
             Init {} => self.init(),
             Coverage { candidate } => {
                 self.coverage(&self.catalog()?.policy, &self.history(&candidate)?)
@@ -846,7 +865,16 @@ impl Session {
                 candidate,
                 plan,
                 reuse,
-            } => self.inspect_fit(&candidate, &plan, reuse.as_deref()),
+                name,
+            } => {
+                let result = self.inspect_fit(&candidate, &plan, reuse.as_deref())?;
+                self.label(
+                    name.as_deref(),
+                    "fit-report",
+                    result["id"].as_str().unwrap_or(""),
+                )?;
+                Ok(result)
+            }
             Request {
                 name,
                 baseline,
@@ -925,8 +953,14 @@ impl Session {
                 self.worker(json!({"inspect":file}), None)
             }
             Check(s) => self.assemble(s, false),
-            Propose(s) => self.assemble(s, true),
-            Stage { candidate } => self.stage(&candidate),
+            Propose(s) => {
+                let name = s.name.clone();
+                let result = self.assemble(s, true)?;
+                let id = result["candidate"].as_str().unwrap_or("");
+                self.label(name.as_deref(), "candidate", id)?;
+                Ok(result)
+            }
+            Stage { candidate, output } => self.stage(&candidate, output.as_deref()),
             Compare { before, after } => self.compare(&before, &after),
             History { candidate } => self.reopen(&candidate),
             Why {
@@ -937,8 +971,26 @@ impl Session {
                 candidate,
                 requirement,
             } => self.trace(&candidate, &requirement),
-            Evidence(observation) => self.observe(observation),
-            Decide(decision) => self.decide(decision),
+            Evidence(observation) => {
+                let name = observation.name.clone();
+                let result = self.observe(observation)?;
+                self.label(
+                    name.as_deref(),
+                    "observation",
+                    result["id"].as_str().unwrap_or(""),
+                )?;
+                Ok(result)
+            }
+            Decide(decision) => {
+                let name = decision.name.clone();
+                let result = self.decide(decision)?;
+                self.label(
+                    name.as_deref(),
+                    "ruling",
+                    result["id"].as_str().unwrap_or(""),
+                )?;
+                Ok(result)
+            }
             Withdraw {
                 candidate,
                 record,
@@ -974,14 +1026,25 @@ impl Session {
         }
         Ok(json!({"catalog":"botty.json","trims":["street","rally"]}))
     }
-    fn stage(&self, candidate: &str) -> Result<Value> {
+    fn stage(&self, candidate: &str, output: Option<&str>) -> Result<Value> {
         let bom = self.candidate(candidate)?;
         let sha = bom["file"]["sha256"]
             .as_str()
             .context("Missing output digest")?;
         let relative = format!(".botty-shop/inspection/{candidate}.glb");
-        let result = json!({"candidate":candidate,"glb":relative,"sha256":sha});
+        let mut result = json!({"candidate":candidate,"glb":relative,"sha256":sha});
         self.export(&result)?;
+        if let Some(output) = output {
+            let path = self.root.join(output);
+            let parent = path.parent().context("Missing output directory")?;
+            fs::create_dir_all(parent)?;
+            ensure!(
+                parent.canonicalize()?.starts_with(&self.root) && !output.contains(".."),
+                "Path outside project"
+            );
+            fs::write(&path, fs::read(self.root.join(&relative))?)?;
+            result["output"] = json!(output);
+        }
         Ok(result)
     }
     /// Report changed fitted parts and whether each observation's declared inputs still match.
@@ -1063,6 +1126,7 @@ impl Session {
             candidate,
             scope,
             observer,
+            name: _,
             mut depends_on,
             note,
             attachment,
@@ -1196,6 +1260,13 @@ impl Session {
         );
         if let Some(bytes) = self.db.get("editions", edition)? {
             return self.republish(&r, target.as_ref(), &bytes);
+        }
+        if let Some(bytes) = self.db.get("labels", edition)? {
+            let label: Value = serde_json::from_slice(&bytes)?;
+            ensure!(
+                label["kind"] == "candidate" && label["id"] == *candidate,
+                "Edition name is a label of another record"
+            );
         }
         let h = self.history(candidate)?;
         let catalog = self.catalog()?;

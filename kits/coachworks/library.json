@@ -1556,5 +1556,33 @@
         3.62
       ]
     }
+  },
+  "supplier": {
+    "tire.plus-size@1": {
+      "name": "plus-size",
+      "kind": "tire",
+      "file": "supplier/tire-plus-size.glb",
+      "derived_from": "tire.herringbone@1",
+      "sidewall_extension_m": 0.053,
+      "sha256": "2eaa915bee48aff31b8f37d57d4b3dddc04ce31a9a82496fe1e20ba7ee1fb4a4",
+      "dimensions_m": [
+        0.26568,
+        0.94985,
+        0.95
+      ]
+    },
+    "tire.oversize@1": {
+      "name": "oversize",
+      "kind": "tire",
+      "file": "supplier/tire-oversize.glb",
+      "derived_from": "tire.herringbone@1",
+      "sidewall_extension_m": 0.138,
+      "sha256": "7cbd0080ccaff4bdb081e3c6fc5423cfa23f427a199e124e3dd3c89771011a98",
+      "dimensions_m": [
+        0.26568,
+        1.11985,
+        1.12
+      ]
+    }
   }
 }

@@ -1,5 +1,4 @@
-fixture,trim,front_part,front_left_offset_m
-street-v1,street,front/stock,0
-rally-v1,rally,front/stock,0
-rally-v2,rally,front/replacement,0
-rally-offset,rally,front/replacement,-0.55
+fixture,trim,front_part
+street-v1,street,front/stock
+rally-v1,rally,front/stock
+rally-v2,rally,front/replacement

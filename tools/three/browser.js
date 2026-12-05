@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-const names = ["street-v1", "rally-v1", "rally-v2", "rally-offset"];
+const names = ["street-v1", "rally-v1", "rally-v2"];
 const wheelNames = ["WheelFL", "WheelFR", "WheelRL", "WheelRR"];
 const width = 720;
 const height = 455;
@@ -58,10 +58,6 @@ function fixedCamera(eye, target, horizontal) {
   return camera;
 }
 const camera = fixedCamera([-5.6, 3.0, -6.7], [0, 0.68, 0], 5.4);
-const topCamera = fixedCamera([0, 9, 0], [0, 0, 0], 7.8);
-topCamera.up.set(0, 0, -1);
-topCamera.lookAt(0, 0, 0);
-topCamera.updateMatrixWorld(true);
 const models = {};
 const loader = new GLTFLoader();
 for (const name of names) {
@@ -231,28 +227,24 @@ function steerAndSpin(root) {
   return result;
 }
 const wheelProbes = Object.fromEntries(names.map(name => [name,steerAndSpin(models[name])]));
-const base = measurements["rally-v2"], moved = measurements["rally-offset"];
-const frontLeftDelta = base.wheelCenters.WheelFL.map((v,i) => round(moved.wheelCenters.WheelFL[i] - v));
-requireFact(Math.abs(frontLeftDelta[0]+0.55)<0.0001 && !frontLeftDelta[1] && !frontLeftDelta[2], "Expected 0.55 m FL displacement");
 
 window.report = {
   threeRevision: THREE.REVISION, glVersion: gl.getParameter(gl.VERSION),
   graphics: driver ? gl.getParameter(driver.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
   units: "metres", axes: "+Y up, -Z forward, -X left", camera: { eye: vec(camera.position), target: [0,.68,0], horizontal: 5.4 },
-  viewport: [width,height], measurements, paintProbe, wheelProbes, frontLeftDelta,
+  viewport: [width,height], measurements, paintProbe, wheelProbes,
   renderChangedPixels: {
     streetVsRallyV1: differentPixels(pixels(models["street-v1"]),pixels(models["rally-v1"])),
-    rallyV1VsV2: differentPixels(pixels(models["rally-v1"]),pixels(models["rally-v2"])),
-    rallyV2VsOffset: differentPixels(pixels(models["rally-v2"]),pixels(models["rally-offset"]))
+    rallyV1VsV2: differentPixels(pixels(models["rally-v1"]),pixels(models["rally-v2"]))
   }
 };
-window.plate = async (left,right,view) => {
+window.plate = async (left,right) => {
   const inputs = [left,right];
   const figures = document.querySelectorAll("figure");
   for (const [i,item] of inputs.entries()) {
     const figure = figures[i];
     const img = figure.querySelector("img");
-    img.src = screenshot(item.id === "isolated" ? edited : models[item.id], view === "top" ? topCamera : camera);
+    img.src = screenshot(item.id === "isolated" ? edited : models[item.id], camera);
     await img.decode();
     figure.querySelector("h2").textContent = item.name;
     figure.querySelector("p").textContent = item.caption;

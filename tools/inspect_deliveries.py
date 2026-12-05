@@ -75,7 +75,7 @@ def main():
     record = parser.parse_args().record
     cars = {
         name: inspect(ROOT / "evidence/cars" / f"{name}.glb")
-        for name in ("street-v1", "rally-v1", "rally-v2", "rally-offset")
+        for name in ("street-v1", "rally-v1", "rally-v2")
     }
 
     def changed(a, b, field):
@@ -88,14 +88,6 @@ def main():
     assert changed("street-v1", "rally-v1", "parts") == {"Body"}
     assert changed("rally-v1", "rally-v2", "parts") == {"Front"}
     assert changed("rally-v1", "rally-v2", "mounts") == set()
-    assert changed("rally-v2", "rally-offset", "parts") == set()
-    assert changed("rally-v2", "rally-offset", "mounts") == {"WheelFL"}
-    assert math.isclose(
-        cars["rally-v2"]["mounts"]["WheelFL"][0]
-        - cars["rally-offset"]["mounts"]["WheelFL"][0],
-        0.55,
-        abs_tol=0.00001,
-    )
     path = ROOT / "evidence/geometry.json"
     if record:
         path.write_text(json.dumps(cars, indent=2) + "\n")

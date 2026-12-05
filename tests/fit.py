@@ -1,4 +1,4 @@
-"""Inspect real rescaled tire meshes and an asymmetric datum in isolated projects."""
+"""Inspect real rescaled wheel meshes, arch clearance and a chassis datum in isolated projects."""
 
 import hashlib
 import json
@@ -56,7 +56,7 @@ def main(project):
     base = inspect(c, plan)
     assert base["status"] == "pass"
     for label in ("large", "small"):
-        v = cli("propose", "rally", "--set", "WheelFL=" + label + "@1")["candidate"]
+        v = cli("propose", "rally", "--set", "WheelFL=" + label + "@1", "--name", label)["candidate"]
         report = inspect(v, plan)
         assert report["status"] == "fail"
         assert report["findings"][0]["status"] == "fail"
@@ -70,18 +70,39 @@ def main(project):
     check["min"] = 0
     check["max"] = limit - 0.00001
     assert inspect(c, plan, "--reuse", base["sample"])["status"] == "fail"
-    moved = cli("propose", "rally", "--mount", "WheelFL=-1.10,0.42,-1.47")["candidate"]
+    # The kit wheel's own node gives the chassis datum the stock hub must sit on.
+    hub = next(x for x in json.loads(data[20 : 20 + n])["nodes"] if x.get("name") == "WheelFL")
     plan["checks"] = [
         {
-            "characteristic": "Custom joint",
+            "characteristic": "Front-left joint to chassis datum",
             "measure": "mount-distance",
             "role": "WheelFL",
-            "datum_m": [-1.10, 0.42, -1.47],
+            "datum_m": hub["translation"],
             "min": 0,
             "max": 0.001,
         }
     ]
-    assert inspect(moved, plan)["status"] == "pass"
+    assert inspect(c, plan)["status"] == "pass"
+    # The stock tire meets the arch above the hub; a larger wheel cuts into it and a
+    # smaller one leaves a gap.
+    plan["checks"] = [
+        {
+            "characteristic": "Front-left arch clearance (m)",
+            "measure": "arch-clearance",
+            "wheel": "WheelFL",
+            "body": "Body",
+            "min": -0.001,
+            "max": 0.001,
+        }
+    ]
+    gaps = {}
+    for label, car in (("stock", c), ("large", "large"), ("small", "small")):
+        finding = inspect(car, plan)["findings"][0]
+        gaps[label] = finding["value"]
+        assert (finding["status"] == "pass") == (label == "stock"), (label, finding)
+    radius = 0.42
+    assert abs(gaps["stock"]) < 0.001
+    assert abs(gaps["large"] + 0.30 * radius) < 0.002 and abs(gaps["small"] - 0.25 * radius) < 0.002, gaps
     plan["checks"] = [
         {
             "characteristic": "Bore to spigot",
@@ -96,7 +117,7 @@ def main(project):
     ]
     assert inspect(c, plan)["status"] == "unmeasured"
     print(
-        "Fit: measured stock, oversize, undersize, inclusive boundary, stale mount and valid asymmetry."
+        "Fit: measured stock, oversize and undersize wheels, arch clearance, inclusive boundary, chassis datum and stale part."
     )
 
 

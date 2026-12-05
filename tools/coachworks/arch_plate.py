@@ -1,6 +1,5 @@
-"""Export stock and oversized tires through the shop and draw their measured intersections."""
+"""Fit the stock and the supplier's oversized tires through the shop and draw their measured contact."""
 
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -29,8 +28,8 @@ def draw_plate(trials):
     fig.text(
         0.055,
         0.800,
-        "Both tires are mounted on the same front-left hub.\n"
-        "The section below each view measures the gap at the crown.",
+        "Each car has one tire size on all four wheels; the views show the\n"
+        "front-left hub. The section below each view measures the gap above it.",
         size=11.3,
         color=ink,
         linespacing=1.45,
@@ -47,28 +46,28 @@ def draw_plate(trials):
     ax.scatter(x, y, s=230, facecolor="none", edgecolor="#b64516", linewidth=1.4)
     ax.set_axis_off()
 
-    for i, (name, radius, scene) in enumerate(trials):
+    for i, (name, size, scene) in enumerate(trials):
         left = 0.075 + 0.485 * i
         fig.text(left, 0.736, name, size=19, weight="bold", color=ink)
-        fig.text(left, 0.700, f"{radius:.0f} mm tire radius", size=12, color=muted)
+        fig.text(left, 0.700, size, size=12, color=muted)
         detail = fig.add_axes([left, 0.446, 0.40, 0.232])
         detail.imshow(imread(scene["closeup"]))
         detail.set_axis_off()
         ax = fig.add_axes([left, 0.165, 0.40, 0.248], facecolor="white")
-        offset, body, tire = np.array(scene["profile"]).T
-        ax.fill_between(offset, body, 600, color="#d2e1e1")
-        ax.fill_between(offset, 245, tire, color="#526370")
+        along, body, tire = np.array(scene["profile"]).T
+        ax.fill_between(along, body, 600, color="#d2e1e1")
+        ax.fill_between(along, 245, tire, color="#526370")
         ax.fill_between(
-            offset, body, tire, where=tire > body, interpolate=True, color="#e48c54"
+            along, body, tire, where=tire > body, interpolate=True, color="#e48c54"
         )
-        ax.plot(offset, body, color="#205866", lw=1.9)
-        ax.plot(offset, tire, color=ink, lw=1.7)
+        ax.plot(along, body, color="#205866", lw=1.9)
+        ax.plot(along, tire, color=ink, lw=1.7)
         ax.text(230, 564, "Arch underside", size=9, color="#205866")
         ax.text(230, 269, "Tire tread", size=9, color="white")
         if i:
-            j = np.flatnonzero(offset == -100).item()
+            j = np.flatnonzero(along == -100).item()
             ax.text(
-                offset[j],
+                along[j],
                 (body[j] + tire[j]) / 2,
                 "Overlap",
                 ha="center",
@@ -76,7 +75,7 @@ def draw_plate(trials):
                 size=9,
                 color="#502100",
             )
-        center = np.flatnonzero(offset == 0).item()
+        center = np.flatnonzero(along == 0).item()
         a, b = body[center], tire[center]
         ax.plot([0, 0], [a, b], color=ink, lw=1.4)
         for h in (a, b):
@@ -125,40 +124,25 @@ def draw_plate(trials):
     plt.close(fig)
 
 
+TIRES = [
+    ("Stock tire", "Herringbone, stock size", "tire.herringbone@1"),
+    ("Oversized tire", "Supplier size, 138 mm taller sidewall", "tire.oversize@1"),
+]
+
 with tempfile.TemporaryDirectory() as tmp:
     p = Path(tmp) / "garage"
     prepare("panel-van", p)
-    cfg = p / "botty.json"
-    cat = json.loads(cfg.read_text())
-    stock = cat["parts"]["tire.slick@2"]
-    trial_file = p / "oversize.glb"
-    subprocess.run(
-        ["node", ROOT / "tools/coachworks/arch_tire.mjs", trial_file], check=True
-    )
-    cat["parts"]["tire.tall@1"] = {
-        **stock,
-        "source": {"type": "whole", "file": "oversize.glb"},
-    }
-    cat["pins"]["oversize.glb"] = hashlib.sha256(trial_file.read_bytes()).hexdigest()
-    cfg.write_text(json.dumps(cat))
 
     def cli(*args):
         return json.loads(subprocess.check_output([BIN, "--project", p, *args]))
 
     trials = []
-    for i, (label, tire) in enumerate(
-        [("Stock tire", "tire.slick@2"), ("Oversized trial", "tire.tall@1")]
-    ):
-        c = cli(
-            "propose",
-            "panel-van",
-            "--set",
-            "WheelFL__Tire=" + tire,
-            "--set",
-            "WheelFL__Rim=rim.turbine@2",
-        )["candidate"]
-        report = cli("inspect-fit", c, "front-fit.json")["report"]
-        stage = cli("stage", c)
+    for i, (label, size, tire) in enumerate(TIRES):
+        corners = [f"Wheel{c}__Tire={tire}" for c in ("FL", "FR", "RL", "RR")]
+        c = cli("propose", "panel-van", *sum((["--set", s] for s in corners), []))["candidate"]
+        report = cli("inspect-fit", c, "clearance.json")["report"]
+        glb = f"car-{i}.glb"
+        cli("stage", c, "--output", glb)
         out = p / (str(i) + ".json")
         subprocess.run(
             [
@@ -172,7 +156,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 "-P",
                 ROOT / "tools/coachworks/arch_probe.py",
                 "--",
-                p / stage["glb"],
+                p / glb,
                 out,
                 p / f"detail-{i}.png",
                 *([p / "locator.png"] if i == 0 else []),
@@ -186,12 +170,13 @@ with tempfile.TemporaryDirectory() as tmp:
             scene["locator"] = p / "locator.png"
         assert bool(scene["intersections"]) == bool(i), (label, scene["intersections"])
         assert (report["status"] == "fail") == bool(i)
-        radius = next(
-            f["value"]
-            for f in report["findings"]
-            if f["characteristic"].startswith("Front rolling")
+        # The shop's clearance on the composed GLB and Blender's section agree.
+        measured = next(
+            f["value"] for f in report["findings"] if f["characteristic"].startswith("Front-left")
         )
-        trials.append((label, radius * 1000, scene))
+        _, arch, crown = next(row for row in scene["profile"] if row[0] == 0)
+        assert abs(measured * 1000 - (arch - crown)) < 0.5, (measured, arch, crown)
+        trials.append((label, size, scene))
     assert np.isclose(
         trials[0][2]["inner_radius"], trials[1][2]["inner_radius"], atol=1e-6
     )
