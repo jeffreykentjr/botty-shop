@@ -307,7 +307,7 @@
   "errors": [],
   "godot": "4.7.2-stable (official)",
   "godot_build_hash": "ed1daf0bf001b61586d9930840f2f1394092c079",
-  "harness_sha256": "63e7135d392799efeed1c115071264da505c71b33e8cc629670323dc80fd0ce4",
+  "harness_sha256": "4bc9f6e2860fb67eea37b0b3af5e3e081eb3d33bb6bd461bacf29efe8c37dcf5",
   "renderer": "gl_compatibility",
   "renders": {
     "godot-paint-isolation.png": {

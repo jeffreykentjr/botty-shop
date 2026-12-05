@@ -89,7 +89,7 @@ def build(engine, rows, edition, fallback, output, fault, animations, staged=Fal
         if fault != "missing":
             shutil.copyfile(alt if fault == "old" else model, source / "requested.car")
         pack = result / "track.pck"
-        subprocess.run(
+        packed = subprocess.run(
             [
                 engine,
                 "--headless",
@@ -101,8 +101,11 @@ def build(engine, rows, edition, fallback, output, fault, animations, staged=Fal
                 str(source),
                 str(pack),
             ],
-            check=True,
+            capture_output=True,
+            text=True,
         )
+        if packed.returncode:
+            raise RuntimeError(packed.stderr + packed.stdout)
         entries = observe(engine, pack, "inventory", run)
         if entries != {p.name: sha(p) for p in source.iterdir()}:
             raise ValueError("Pack inventory differs from staged files")
