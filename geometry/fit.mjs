@@ -199,7 +199,8 @@ function envelope(tris, pivot, motion, reach, B, h, horizon) {
           let steer = Math.asin(ratio) - alpha;
           steer = Math.atan2(Math.sin(steer), Math.cos(steer));
           if (Math.abs(steer) > lock) steer = Math.PI - Math.asin(ratio) - alpha, steer = Math.atan2(Math.sin(steer), Math.cos(steer));
-          at[b] = { steer_rad: Math.max(-lock, Math.min(lock, steer)), travel_m: y - yt, point_m: [px, py, pz] };
+          // The obstacle turns by -steer in the wheel's frame when the wheel steers by +steer.
+          at[b] = { steer_rad: -Math.max(-lock, Math.min(lock, steer)), travel_m: y - yt, point_m: [px, py, pz] };
         }
       }
     }

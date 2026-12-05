@@ -244,6 +244,13 @@
     "Rule": {
       "additionalProperties": false,
       "properties": {
+        "excludes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Choices this condition rules out, such as a tire that does not fit a body.",
+          "type": "object"
+        },
         "requires": {
           "additionalProperties": {
             "type": "string"
@@ -258,8 +265,7 @@
         }
       },
       "required": [
-        "when",
-        "requires"
+        "when"
       ],
       "type": "object"
     },

@@ -94,6 +94,13 @@ pub enum FitFinding {
         assembly: String,
         occupies: String,
     },
+    /// The composed car disagrees with the prediction.
+    ReplayDivergence {
+        hub: String,
+        car: Map<String>,
+        predicted_mm: f64,
+        intersecting_pairs: u64,
+    },
     /// The catalog's own base car does not fit.
     BaseClash {
         hub: String,
@@ -109,7 +116,9 @@ pub struct OptionRow {
     path: String,
     part: String,
     fits: bool,
-    /// Cars with this option that fit.
+    /// Cars with this option that the catalog rules allow.
+    orderable: String,
+    /// Of those, cars that fit.
     cars: String,
     /// Clearance of the best car with this option; `None` means nothing within the horizon.
     best_clearance_mm: Option<f64>,
@@ -128,8 +137,10 @@ pub struct FitMap {
     base_fits: bool,
     findings: Vec<FitFinding>,
     options: Vec<OptionRow>,
-    /// Exclusions that would make every orderable car fit.
-    proposed_exclusions: Vec<Value>,
+    /// Catalog rules that would make every orderable car fit.
+    proposed_rules: Map<Value>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    replays: Vec<Replay>,
 }
 
 const NONE: f64 = f64::INFINITY;
@@ -168,6 +179,8 @@ impl Session {
     fn fit_space(&self, catalog: &Catalog, found: &mut Vec<FitFinding>) -> Result<Space> {
         let mut errors = Vec::new();
         let base = self.resolve_assembly(catalog, &catalog.base, false, &mut errors)?;
+        // The base car may break an exclusion rule; the map still describes it.
+        errors.retain(|e| !matches!(e, PreflightError::ExcludedOption { .. }));
         PreflightReport::check(errors)?;
         ensure!(
             !catalog.motion.is_empty(),
@@ -183,6 +196,7 @@ impl Session {
                 selected.insert(slot.clone(), id.clone());
                 let mut errors = Vec::new();
                 let alt = self.resolve_assembly(catalog, &selected, false, &mut errors)?;
+                errors.retain(|e| !matches!(e, PreflightError::ExcludedOption { .. }));
                 if !errors.is_empty() {
                     continue;
                 }
@@ -303,18 +317,216 @@ impl Session {
         Ok(serde_json::from_slice(&output.stdout)?)
     }
 
-    pub(super) fn fit_map(&self) -> Result<Value> {
+    pub(super) fn fit_map(&self, replay: bool, write_rules: bool) -> Result<Value> {
+        if write_rules {
+            let proposed = self.fit_map(false, false)?["proposed_rules"].clone();
+            let path = self.root.join("botty.json");
+            let mut catalog = read_json(&path)?;
+            ensure!(
+                catalog["schema_version"] == 2,
+                "Exclusion rules need catalog schema version 2"
+            );
+            let rules = catalog
+                .as_object_mut()
+                .context("Catalog is not an object")?
+                .entry("rules")
+                .or_insert_with(|| json!({}));
+            for (name, rule) in proposed.as_object().context("Missing proposals")? {
+                rules[name] = rule.clone();
+            }
+            fs::write(&path, [encoded(&catalog)?, b"\n".to_vec()].concat())?;
+        }
         let catalog = self.catalog()?;
         let mut findings = Vec::new();
         let space = self.fit_space(&catalog, &mut findings)?;
         let (facts, sha) = self.fit_facts(&catalog, &space)?;
-        let map = evaluate(&catalog.motion, &space, &facts, findings)?;
+        let exclusions = exclusions(&catalog)?;
+        let mut map = evaluate(&catalog.motion, &space, &facts, &exclusions, findings)?;
+        if replay {
+            map.replays = self.replays(&catalog, &space, &facts, &map.options)?;
+            for r in &map.replays {
+                if !r.agrees {
+                    map.findings.push(FitFinding::ReplayDivergence {
+                        hub: r.hub.clone(),
+                        car: r.car.clone(),
+                        predicted_mm: r.predicted_mm,
+                        intersecting_pairs: r.intersecting_pairs,
+                    });
+                }
+            }
+        }
         Ok(json!(FitMap {
             facts_sha256: sha,
             method: facts.method.clone(),
             ..map
         }))
     }
+
+    /// Rebuild cars through the real composer and look for overlap with an unrelated
+    /// method: triangle-pair intersection with the wheel posed as the game poses it.
+    /// The check is one-sided: a predicted clash must show intersections at its pose,
+    /// and a predicted fit must show none anywhere in the lock.
+    fn replays(
+        &self,
+        catalog: &Catalog,
+        space: &Space,
+        facts: &Facts,
+        options: &[OptionRow],
+    ) -> Result<Vec<Replay>> {
+        const TOLERANCE: f64 = 0.003;
+        let mut cars: Vec<(String, Map<String>, f64, Option<f64>)> = Vec::new();
+        let clearance = |hub: &str, car: &Map<String>| -> (f64, Option<f64>) {
+            let mut worst = (NONE, None);
+            for c in &facts.hubs[hub].clearances {
+                if car.get(&c.spinning) == Some(&c.part)
+                    && car.get(&c.obstacle) == Some(&c.against)
+                    && c.clearance_m < worst.0
+                {
+                    worst = (c.clearance_m, Some(c.at.steer_rad));
+                }
+            }
+            worst
+        };
+        // The base car at every hub.
+        for hub in space.spinning.keys() {
+            let (c, steer) = clearance(hub, &space.base);
+            cars.push((hub.clone(), Map::new(), c, steer));
+        }
+        // The deepest clash anywhere, and the tightest fit anywhere.
+        let all = facts
+            .hubs
+            .iter()
+            .flat_map(|(h, f)| f.clearances.iter().map(move |c| (h, c)));
+        if let Some((hub, c)) = all
+            .clone()
+            .min_by(|a, b| a.1.clearance_m.total_cmp(&b.1.clearance_m))
+        {
+            let mut set = Map::new();
+            set.insert(c.spinning.clone(), c.part.clone());
+            set.insert(c.obstacle.clone(), c.against.clone());
+            cars.push((hub.clone(), set, c.clearance_m, Some(c.at.steer_rad)));
+        }
+        // The tightest car that fits: the witness of the spinning option with the least room.
+        if let Some(row) = options
+            .iter()
+            .filter(|r| r.fits && space.spinning.values().flatten().any(|v| v.path == r.path))
+            .filter(|r| r.best_clearance_mm.is_some_and(|c| c / 1000.0 >= TOLERANCE))
+            .min_by(|a, b| {
+                a.best_clearance_mm
+                    .unwrap()
+                    .total_cmp(&b.best_clearance_mm.unwrap())
+            })
+        {
+            let hub = space
+                .spinning
+                .iter()
+                .find(|(_, vs)| vs.iter().any(|v| v.path == row.path))
+                .map(|(h, _)| h.clone())
+                .context("Option outside any hub")?;
+            let mut car = space.base.clone();
+            car.extend(row.witness.clone());
+            let (worst, steer) = clearance(&hub, &car);
+            cars.push((hub, row.witness.clone(), worst, steer));
+        }
+        let mut out = Vec::new();
+        for (hub, set, predicted, steer) in cars {
+            let motion = &catalog.motion[&hub];
+            let mut car = catalog.base.clone();
+            car.extend(set.clone());
+            let mut errors = Vec::new();
+            let leaves = self
+                .resolve_assembly(catalog, &car, false, &mut errors)?
+                .leaves;
+            errors.retain(|e| !matches!(e, PreflightError::ExcludedOption { .. }));
+            PreflightReport::check(errors)?;
+            let glb = tempfile::Builder::new().suffix(".glb").tempfile()?;
+            self.worker(json!({"slots": leaves, "finish": null}), Some(glb.path()))?;
+            let clash = predicted < motion.min_clearance_m - TOLERANCE;
+            let fits = predicted >= motion.min_clearance_m + TOLERANCE;
+            if !clash && !fits {
+                continue; // too close to call either way
+            }
+            let lock = motion.steer_max_rad;
+            let steers: Vec<f64> = if clash {
+                // The predicted pose, and a little either side of it.
+                let s = steer.unwrap_or(0.0);
+                (-4..=4)
+                    .map(|k| (s + f64::from(k) * 0.5f64.to_radians()).clamp(-lock, lock))
+                    .collect()
+            } else {
+                vec![-lock, -lock / 2.0, 0.0, lock / 2.0, lock]
+            };
+            let poses: Vec<Value> = steers
+                .iter()
+                .flat_map(|s| (0..36).map(move |k| json!({"steer_rad": s, "spin_deg": k * 10})))
+                .collect();
+            let wheel: Vec<&String> = space.spinning[&hub].iter().map(|v| &v.path).collect();
+            let result = self.fit_worker(&json!({"overlap": {
+                "glb": glb.path(), "wheel": wheel, "pivot_m": facts.hubs[&hub].pivot_m,
+                "mates": motion.mates, "poses": poses}}))?;
+            let pairs = result["results"]
+                .as_array()
+                .context("Missing overlap results")?
+                .iter()
+                .map(|r| r["intersecting_pairs"].as_u64().unwrap_or(0))
+                .max()
+                .unwrap_or(0);
+            let set = set
+                .into_iter()
+                .filter(|(p, c)| space.base.get(p) != Some(c))
+                .collect();
+            out.push(Replay {
+                hub,
+                car: set,
+                predicted_mm: mm(predicted),
+                poses: poses.len(),
+                intersecting_pairs: pairs,
+                agrees: if clash { pairs > 0 } else { pairs == 0 },
+            });
+        }
+        Ok(out)
+    }
+}
+
+/// One car rebuilt by the composer and checked for overlap.
+#[derive(Debug, Clone, Serialize)]
+pub struct Replay {
+    hub: String,
+    /// Choices that differ from the base car.
+    car: Map<String>,
+    predicted_mm: f64,
+    poses: usize,
+    intersecting_pairs: u64,
+    agrees: bool,
+}
+
+/// Catalog rules as exclusions the count understands. Other rule shapes are refused
+/// rather than ignored, so the count never silently includes a car the catalog forbids.
+fn exclusions(catalog: &Catalog) -> Result<Vec<Exclusion>> {
+    let mut out = Vec::new();
+    for (name, rule) in &catalog.rules {
+        ensure!(
+            rule.requires.is_empty() && rule.when.len() == 1 && rule.excludes.len() == 1,
+            "The fit map counts rules of the form one choice excludes one choice; {name} is not"
+        );
+        let (w, x) = rule.when.iter().next().context("when")?;
+        let (p, y) = rule.excludes.iter().next().context("excludes")?;
+        let spin = |path: &str| {
+            catalog
+                .motion
+                .keys()
+                .any(|s| path.starts_with(&format!("{s}__")))
+        };
+        let (when, excludes) = match (spin(w), spin(p)) {
+            (false, true) => ((w.clone(), x.clone()), (p.clone(), y.clone())),
+            (true, false) => ((p.clone(), y.clone()), (w.clone(), x.clone())),
+            _ => anyhow::bail!(
+                "The fit map counts exclusions between a wheel part and another part; {name} is not"
+            ),
+        };
+        out.push(Exclusion { when, excludes });
+    }
+    Ok(out)
 }
 
 pub(super) const FIT_WORKER: &[u8] = include_bytes!("../geometry/fit-worker.mjs");
@@ -322,15 +534,35 @@ pub(super) const FIT_WORKER: &[u8] = include_bytes!("../geometry/fit-worker.mjs"
 /// Clearance of one spinning option against one obstacle option; NONE when out of reach.
 type Table = BTreeMap<(String, String, String, String, String), (f64, Pose)>;
 
+/// A catalog rule the fit map can count with: one choice excludes one spinning option.
+#[derive(Debug, Clone)]
+pub(super) struct Exclusion {
+    pub when: (String, String),
+    pub excludes: (String, String),
+}
+
+/// Per-assignment state for one spinning occurrence.
+struct Slot<'a> {
+    hub: &'a str,
+    var: &'a Variable,
+    /// Per option: (orderable here, clearance against the assignment).
+    options: Vec<(bool, f64)>,
+    allowed: u128,
+    fitting: u128,
+    /// Best clearance among orderable options, and the option a witness uses.
+    top: f64,
+    pick: usize,
+}
+
 fn evaluate(
     motion: &Map<Motion>,
     space: &Space,
     facts: &Facts,
+    exclusions: &[Exclusion],
     mut findings: Vec<FitFinding>,
 ) -> Result<FitMap> {
     let mut table: Table = BTreeMap::new();
     for (hub, h) in &facts.hubs {
-        let _ = h.pivot_m;
         for c in &h.clearances {
             let key = (
                 hub.clone(),
@@ -342,18 +574,34 @@ fn evaluate(
             table.insert(key, (c.clearance_m, c.at.clone()));
         }
     }
-    // Obstacles that reach any wheel are enumerated together; the rest multiply.
-    let reaching: BTreeSet<&str> = table.keys().map(|k| k.3.as_str()).collect();
+    let spinning: Vec<(&str, &Variable)> = space
+        .spinning
+        .iter()
+        .flat_map(|(h, vs)| vs.iter().map(move |v| (h.as_str(), v)))
+        .collect();
+    let is_spinning = |p: &str| spinning.iter().any(|(_, v)| v.path == p);
+    for key in table.keys() {
+        ensure!(
+            !is_spinning(&key.3),
+            "{} reaches {}; the fit map assumes wheels do not reach each other",
+            key.1,
+            key.3
+        );
+    }
+    // Obstacles that reach a wheel or carry an exclusion are enumerated together.
+    let mut involved: BTreeSet<&str> = table.keys().map(|k| k.3.as_str()).collect();
+    for e in exclusions {
+        involved.insert(e.when.0.as_str());
+    }
     let shared: Vec<&Variable> = space
         .obstacles
         .iter()
-        .chain(space.spinning.values().flatten())
-        .filter(|v| reaching.contains(v.path.as_str()))
+        .filter(|v| involved.contains(v.path.as_str()))
         .collect();
     let free: u128 = space
         .obstacles
         .iter()
-        .filter(|v| !reaching.contains(v.path.as_str()))
+        .filter(|v| !involved.contains(v.path.as_str()))
         .map(|v| v.options.len() as u128)
         .product();
     let assignments: u128 = shared.iter().map(|v| v.options.len() as u128).product();
@@ -361,37 +609,45 @@ fn evaluate(
         assignments <= 1_000_000,
         "{assignments} combinations of parts reach the wheels; the fit map stops at a million"
     );
-    let orderable: u128 = space
-        .obstacles
-        .iter()
-        .chain(space.spinning.values().flatten())
-        .map(|v| v.options.len() as u128)
-        .product();
 
-    // clearance of spinning option y at (hub, path) against an assignment of shared obstacles
-    let against = |hub: &str, path: &str, part: &str, a: &BTreeMap<&str, &str>| -> f64 {
-        let mut best = NONE;
-        for (obstacle, choice) in a {
-            if obstacle.starts_with(&format!("{hub}__")) {
-                continue;
-            }
-            if let Some((c, _)) = table.get(&(
-                hub.into(),
-                path.into(),
-                part.into(),
-                (*obstacle).into(),
-                (*choice).into(),
-            )) {
-                best = best.min(*c);
-            }
-        }
-        best
+    let clearance = |hub: &str, path: &str, part: &str, a: &BTreeMap<&str, &str>| -> f64 {
+        a.iter()
+            .filter_map(|(o, x)| {
+                table
+                    .get(&(
+                        hub.into(),
+                        path.into(),
+                        part.into(),
+                        (*o).into(),
+                        (*x).into(),
+                    ))
+                    .map(|(c, _)| *c)
+            })
+            .fold(NONE, f64::min)
+    };
+    let allowed = |path: &str, part: &str, a: &BTreeMap<&str, &str>| {
+        !exclusions.iter().any(|e| {
+            e.excludes.0 == path
+                && e.excludes.1 == part
+                && a.get(e.when.0.as_str()) == Some(&e.when.1.as_str())
+        })
     };
 
+    let mut orderable: u128 = 0;
     let mut fitting: u128 = 0;
-    let mut option_cars: BTreeMap<(String, String), u128> = BTreeMap::new();
-    let mut option_best: BTreeMap<(String, String), (f64, Map<String>)> = BTreeMap::new();
+    let mut opt_orderable: BTreeMap<(String, String), u128> = BTreeMap::new();
+    let mut opt_cars: BTreeMap<(String, String), u128> = BTreeMap::new();
+    let mut opt_best: BTreeMap<(String, String), (f64, Map<String>)> = BTreeMap::new();
     let mut global: (f64, Map<String>) = (f64::NEG_INFINITY, Map::new());
+    let mut consider = |key: (String, String), value: f64, car: &Map<String>| {
+        let e = opt_best
+            .entry(key)
+            .or_insert((f64::NEG_INFINITY, Map::new()));
+        if value > e.0 {
+            *e = (value, car.clone());
+        }
+    };
+
     let mut index = vec![0usize; shared.len()];
     loop {
         let a: BTreeMap<&str, &str> = shared
@@ -399,120 +655,104 @@ fn evaluate(
             .zip(&index)
             .map(|(v, &i)| (v.path.as_str(), v.options[i].as_str()))
             .collect();
-        // A shared variable that is itself a spinning occurrence is fixed by the assignment.
-        let mut hub_counts: Map<u128> = Map::new();
-        let mut per_path: BTreeMap<(String, String), (u128, f64, String)> = BTreeMap::new();
-        let mut bottleneck = NONE;
-        let mut best_choice: Map<String> = Map::new();
-        for (hub, vars) in &space.spinning {
-            let limit = motion[hub].min_clearance_m;
-            let mut count: u128 = 1;
-            for v in vars {
-                let candidates: Vec<&String> = match a.get(v.path.as_str()) {
-                    Some(fixed) => v.options.iter().filter(|o| o.as_str() == *fixed).collect(),
-                    None => v.options.iter().collect(),
-                };
-                let mut n = 0u128;
-                let (mut top, mut top_part) = (f64::NEG_INFINITY, String::new());
-                for o in candidates {
-                    let c = against(hub, &v.path, o, &a);
-                    if c >= limit {
-                        n += 1;
-                    }
-                    if c > top {
-                        top = c;
-                        top_part = o.clone();
+        let slots: Vec<Slot> = spinning
+            .iter()
+            .map(|(hub, var)| {
+                let limit = motion[*hub].min_clearance_m;
+                let options: Vec<(bool, f64)> = var
+                    .options
+                    .iter()
+                    .map(|o| (allowed(&var.path, o, &a), clearance(hub, &var.path, o, &a)))
+                    .collect();
+                let base = var.options.iter().position(|o| *o == space.base[&var.path]);
+                let mut top = f64::NEG_INFINITY;
+                let mut best = 0;
+                for (i, (ok, c)) in options.iter().enumerate() {
+                    if *ok && *c > top {
+                        top = *c;
+                        best = i;
                     }
                 }
-                count *= n;
-                per_path.insert((hub.clone(), v.path.clone()), (n, top, top_part.clone()));
-                bottleneck = bottleneck.min(top);
-                // Witnesses stay as close to the base car as they can.
-                let base = &space.base[&v.path];
-                let keep = a.get(v.path.as_str()).is_none_or(|f| f == base)
-                    && against(hub, &v.path, base, &a) >= limit;
-                best_choice.insert(v.path.clone(), if keep { base.clone() } else { top_part });
+                // Witnesses keep the base choice where it is orderable and fits.
+                let pick = match base {
+                    Some(i) if options[i].0 && options[i].1 >= limit => i,
+                    _ => best,
+                };
+                Slot {
+                    hub,
+                    var,
+                    allowed: options.iter().filter(|(ok, _)| *ok).count() as u128,
+                    fitting: options.iter().filter(|(ok, c)| *ok && *c >= limit).count() as u128,
+                    options,
+                    top,
+                    pick,
+                }
+            })
+            .collect();
+        let product = |f: &dyn Fn(&Slot) -> u128, skip: Option<usize>| -> u128 {
+            slots
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| Some(*i) != skip)
+                .map(|(_, s)| f(s))
+                .product::<u128>()
+                * free
+        };
+        let here_orderable = product(&|s| s.allowed, None);
+        let here_fitting = product(&|s| s.fitting, None);
+        orderable += here_orderable;
+        fitting += here_fitting;
+        let witness = |swap: Option<(usize, usize)>| -> Map<String> {
+            let mut car: Map<String> = a.iter().map(|(p, c)| ((*p).into(), (*c).into())).collect();
+            for (i, s) in slots.iter().enumerate() {
+                let pick = match swap {
+                    Some((j, o)) if j == i => o,
+                    _ => s.pick,
+                };
+                car.insert(s.var.path.clone(), s.var.options[pick].clone());
             }
-            hub_counts.insert(hub.clone(), count);
+            car
+        };
+        if here_orderable > 0 {
+            let bottleneck = slots.iter().map(|s| s.top).fold(NONE, f64::min);
+            let car = witness(None);
+            if bottleneck > global.0 {
+                global = (bottleneck, car.clone());
+            }
+            for (p, c) in &a {
+                let key: (String, String) = ((*p).into(), (*c).into());
+                *opt_orderable.entry(key.clone()).or_default() += here_orderable;
+                *opt_cars.entry(key.clone()).or_default() += here_fitting;
+                consider(key, bottleneck, &car);
+            }
         }
-        let cars: u128 = hub_counts.values().product::<u128>() * free;
-        fitting += cars;
-        for (path, choice) in &a {
-            *option_cars
-                .entry(((*path).into(), (*choice).into()))
-                .or_default() += cars;
-        }
-        // Spinning options: fix one, the rest of the car varies freely.
-        for (hub, vars) in &space.spinning {
-            let limit = motion[hub].min_clearance_m;
-            for v in vars {
-                if a.contains_key(v.path.as_str()) {
+        for (i, s) in slots.iter().enumerate() {
+            let limit = motion[s.hub].min_clearance_m;
+            let others_orderable = product(&|t| t.allowed, Some(i));
+            if others_orderable == 0 {
+                continue;
+            }
+            let others_fitting = product(&|t| t.fitting, Some(i));
+            let rest = slots
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| *j != i)
+                .map(|(_, t)| t.top)
+                .fold(NONE, f64::min);
+            for (o, (ok, c)) in s.options.iter().enumerate() {
+                if !ok {
                     continue;
                 }
-                let others: u128 = hub_counts
-                    .iter()
-                    .filter(|(h, _)| *h != hub)
-                    .map(|(_, c)| *c)
-                    .product::<u128>()
-                    * vars
-                        .iter()
-                        .filter(|w| w.path != v.path)
-                        .map(|w| per_path[&(hub.clone(), w.path.clone())].0)
-                        .product::<u128>()
-                    * free;
-                for o in &v.options {
-                    let c = against(hub, &v.path, o, &a);
-                    if c >= limit {
-                        *option_cars.entry((v.path.clone(), o.clone())).or_default() += others;
-                    }
-                    // Best car with this option: everything else at its best.
-                    let rest = space
-                        .spinning
-                        .iter()
-                        .flat_map(|(h, ws)| ws.iter().map(move |w| (h, w)))
-                        .filter(|(_, w)| w.path != v.path)
-                        .map(|(h, w)| per_path[&(h.clone(), w.path.clone())].1)
-                        .fold(NONE, f64::min);
-                    let value = c.min(rest);
-                    let entry = option_best
-                        .entry((v.path.clone(), o.clone()))
-                        .or_insert((f64::NEG_INFINITY, Map::new()));
-                    if value > entry.0 {
-                        let mut w = best_choice.clone();
-                        w.insert(v.path.clone(), o.clone());
-                        for (p, c) in &a {
-                            w.insert((*p).into(), (*c).into());
-                        }
-                        *entry = (value, w);
-                    }
+                let key = (s.var.path.clone(), s.var.options[o].clone());
+                *opt_orderable.entry(key.clone()).or_default() += others_orderable;
+                if *c >= limit {
+                    *opt_cars.entry(key.clone()).or_default() += others_fitting;
                 }
+                consider(key, c.min(rest), &witness(Some((i, o))));
             }
         }
-        if bottleneck > global.0 {
-            let mut w = best_choice.clone();
-            for (p, c) in &a {
-                w.insert((*p).into(), (*c).into());
-            }
-            global = (bottleneck, w);
-        }
-        for (path, choice) in &a {
-            let entry = option_best
-                .entry(((*path).into(), (*choice).into()))
-                .or_insert((f64::NEG_INFINITY, Map::new()));
-            if bottleneck > entry.0 {
-                let mut w = best_choice.clone();
-                for (p, c) in &a {
-                    w.insert((*p).into(), (*c).into());
-                }
-                *entry = (bottleneck, w);
-            }
-        }
-        // next assignment
         let mut k = 0;
-        loop {
-            if k == index.len() {
-                break;
-            }
+        while k < index.len() {
             index[k] += 1;
             if index[k] < shared[k].options.len() {
                 break;
@@ -525,48 +765,50 @@ fn evaluate(
         }
     }
 
-    // Base car.
+    // The base car, geometrically.
     let base_a: BTreeMap<&str, &str> = shared
         .iter()
         .map(|v| (v.path.as_str(), space.base[&v.path].as_str()))
         .collect();
     let mut base_fits = true;
-    for (hub, vars) in &space.spinning {
-        for v in vars {
-            let part = &space.base[&v.path];
-            let c = against(hub, &v.path, part, &base_a);
-            if c < motion[hub].min_clearance_m {
-                base_fits = false;
-                let worst = table
-                    .iter()
-                    .filter(|((h, p, y, o, x), _)| {
-                        h == hub
-                            && p == &v.path
-                            && y == part
-                            && base_a.get(o.as_str()) == Some(&x.as_str())
-                    })
-                    .min_by(|a, b| a.1.0.total_cmp(&b.1.0))
-                    .map(|(k, _)| k.4.clone())
-                    .unwrap_or_default();
-                findings.push(FitFinding::BaseClash {
-                    hub: hub.clone(),
-                    path: v.path.clone(),
-                    part: part.clone(),
-                    against: worst,
-                    clearance_mm: mm(c),
-                });
-            }
+    for (hub, v) in &spinning {
+        let part = &space.base[&v.path];
+        let c = clearance(hub, &v.path, part, &base_a);
+        if c < motion[*hub].min_clearance_m {
+            base_fits = false;
+            let against = table
+                .iter()
+                .filter(|((h, p, y, o, x), _)| {
+                    h == hub
+                        && *p == v.path
+                        && y == part
+                        && base_a.get(o.as_str()) == Some(&x.as_str())
+                })
+                .min_by(|a, b| a.1.0.total_cmp(&b.1.0))
+                .map(|(k, _)| k.4.clone())
+                .unwrap_or_default();
+            findings.push(FitFinding::BaseClash {
+                hub: (*hub).into(),
+                path: v.path.clone(),
+                part: part.clone(),
+                against,
+                clearance_mm: mm(c),
+            });
         }
     }
 
-    // Every overlapping pair, worst first.
+    // Every overlapping pair, worst first, and an exclusion for each one not yet excluded.
     let mut clashes: Vec<_> = table
         .iter()
         .filter(|(k, (c, _))| *c < motion[&k.0].min_clearance_m)
         .collect();
     clashes.sort_by(|a, b| a.1.0.total_cmp(&b.1.0).then(a.0.cmp(b.0)));
-    let mut proposed = Vec::new();
+    let mut proposed: Map<Value> = Map::new();
     for ((hub, path, part, obstacle, against), (c, at)) in &clashes {
+        let covered = exclusions.iter().any(|e| {
+            e.when == (obstacle.clone(), against.clone())
+                && e.excludes == (path.clone(), part.clone())
+        });
         findings.push(FitFinding::Clash {
             hub: hub.clone(),
             path: path.clone(),
@@ -578,52 +820,58 @@ fn evaluate(
             travel_mm: mm(at.travel_m),
             lateral_mm: mm(at.lateral_m),
         });
-        proposed.push(json!({"when": {obstacle: against}, "excludes": {path: part}}));
+        if !covered {
+            let name = format!("no-{part}-at-{path}-with-{against}");
+            proposed.insert(
+                name,
+                json!({"when": {obstacle: against}, "excludes": {path: part}}),
+            );
+        }
     }
-    proposed.sort_by_key(|v| v.to_string());
-    proposed.dedup();
 
     let mut options = Vec::new();
     for v in space
         .obstacles
         .iter()
-        .chain(space.spinning.values().flatten())
+        .chain(spinning.iter().map(|(_, v)| *v))
     {
+        let pooled = !involved.contains(v.path.as_str()) && !is_spinning(&v.path);
         for o in &v.options {
             let key = (v.path.clone(), o.clone());
-            let cars = if reaching.contains(v.path.as_str())
-                || space.spinning.values().flatten().any(|w| w.path == v.path)
-            {
-                option_cars.get(&key).copied().unwrap_or(0)
-            } else {
-                fitting / v.options.len() as u128
-            };
-            let (best, witness) = option_best.get(&key).cloned().unwrap_or_else(|| {
-                // Options that never reach a wheel ride along with the best car.
+            let (ordered, cars, best, witness) = if pooled {
+                let n = v.options.len() as u128;
                 let mut w = global.1.clone();
                 w.insert(v.path.clone(), o.clone());
-                (global.0, w)
-            });
+                (orderable / n, fitting / n, global.0, w)
+            } else {
+                let (best, w) = opt_best.get(&key).cloned().unwrap_or((NONE, Map::new()));
+                (
+                    opt_orderable.get(&key).copied().unwrap_or(0),
+                    opt_cars.get(&key).copied().unwrap_or(0),
+                    best,
+                    w,
+                )
+            };
             let witness = witness
                 .into_iter()
                 .filter(|(p, c)| space.base.get(p) != Some(c))
                 .collect();
-            let row = OptionRow {
-                path: v.path.clone(),
-                part: o.clone(),
-                fits: cars > 0,
-                cars: cars.to_string(),
-                best_clearance_mm: best.is_finite().then(|| mm(best)),
-                witness,
-            };
-            if cars == 0 {
+            if ordered > 0 && cars == 0 {
                 findings.push(FitFinding::DeadOption {
-                    path: row.path.clone(),
-                    part: row.part.clone(),
+                    path: v.path.clone(),
+                    part: o.clone(),
                     best_clearance_mm: mm(best),
                 });
             }
-            options.push(row);
+            options.push(OptionRow {
+                path: v.path.clone(),
+                part: o.clone(),
+                fits: cars > 0,
+                orderable: ordered.to_string(),
+                cars: cars.to_string(),
+                best_clearance_mm: (ordered > 0 && best.is_finite()).then(|| mm(best)),
+                witness,
+            });
         }
     }
     Ok(FitMap {
@@ -635,7 +883,8 @@ fn evaluate(
         base_fits,
         findings,
         options,
-        proposed_exclusions: proposed,
+        proposed_rules: proposed,
+        replays: Vec::new(),
     })
 }
 
@@ -752,7 +1001,25 @@ mod tests {
                 obstacles: obstacles.clone(),
                 leaves: Map::new(),
             };
-            let map = evaluate(&motion, &space, &facts, Vec::new()).unwrap();
+            let mut exclusions = Vec::new();
+            for hub in hubs {
+                for s in &spinning[hub] {
+                    for y in &s.options {
+                        for o in ["Front", "Lamp"] {
+                            let ov = obstacles.iter().find(|v| v.path == o).unwrap();
+                            for x in &ov.options {
+                                if rng.next() < 0.08 {
+                                    exclusions.push(Exclusion {
+                                        when: (o.into(), x.clone()),
+                                        excludes: (s.path.clone(), y.clone()),
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let map = evaluate(&motion, &space, &facts, &exclusions, Vec::new()).unwrap();
 
             // Brute force over every car.
             let vars: Vec<&Variable> = obstacles
@@ -770,7 +1037,9 @@ mod tests {
                     .unwrap_or(NONE)
             };
             let mut total = 0u128;
+            let mut ordered = 0u128;
             let mut per: BTreeMap<(String, String), u128> = BTreeMap::new();
+            let mut per_ordered: BTreeMap<(String, String), u128> = BTreeMap::new();
             let mut best: BTreeMap<(String, String), f64> = BTreeMap::new();
             let mut idx = vec![0usize; vars.len()];
             loop {
@@ -787,11 +1056,17 @@ mod tests {
                         }
                     }
                 }
-                let fits = worst >= 0.0;
-                if fits {
-                    total += 1;
-                }
+                let ok = !exclusions
+                    .iter()
+                    .any(|e| car[&e.when.0] == e.when.1 && car[&e.excludes.0] == e.excludes.1);
+                let fits = ok && worst >= 0.0;
+                ordered += u128::from(ok);
+                total += u128::from(fits);
                 for (p, c) in &car {
+                    if !ok {
+                        continue;
+                    }
+                    *per_ordered.entry((p.clone(), c.clone())).or_default() += 1;
                     if fits {
                         *per.entry((p.clone(), c.clone())).or_default() += 1;
                     }
@@ -814,14 +1089,15 @@ mod tests {
                 }
             }
             assert_eq!(map.fitting, total.to_string(), "seed {seed}");
+            assert_eq!(map.orderable, ordered.to_string(), "seed {seed}");
             for row in &map.options {
                 let key = (row.path.clone(), row.part.clone());
-                assert_eq!(
-                    row.cars,
-                    per.get(&key).copied().unwrap_or(0).to_string(),
-                    "seed {seed} {key:?}"
-                );
-                let b = best[&key];
+                let n = |m: &BTreeMap<(String, String), u128>| {
+                    m.get(&key).copied().unwrap_or(0).to_string()
+                };
+                assert_eq!(row.cars, n(&per), "seed {seed} {key:?}");
+                assert_eq!(row.orderable, n(&per_ordered), "seed {seed} {key:?}");
+                let b = best.get(&key).copied().unwrap_or(NONE);
                 assert_eq!(
                     row.best_clearance_mm,
                     b.is_finite().then(|| mm(b)),

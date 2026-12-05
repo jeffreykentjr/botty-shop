@@ -11,11 +11,11 @@ import coachworks
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def fit_map(binary, body, scratch):
+def fit_map(binary, body, scratch, replay):
     project = scratch / body
     coachworks.prepare(body, project)
     out = subprocess.run(
-        [binary, "--project", str(project), "fit-map"],
+        [binary, "--project", str(project), "fit-map", *(["--replay"] if replay else [])],
         check=True,
         capture_output=True,
         text=True,
@@ -42,6 +42,7 @@ def summary(body, report):
         "duplicate_placements": sum(f["code"] == "duplicate-placement" for f in findings),
         "worst_clash": worst,
         "facts_sha256": report["facts_sha256"],
+        "replays": report.get("replays", []),
     }
 
 
@@ -49,12 +50,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default=str(ROOT / "target/debug/botty-shop"))
     parser.add_argument("--out", type=Path, default=ROOT / "evidence/fitmap.json")
+    parser.add_argument("--replay", action="store_true", help="rebuild and overlap-check cars")
     parser.add_argument("bodies", nargs="*", default=list(coachworks.LIBRARY["designs"]))
     args = parser.parse_args()
     rows = []
     with tempfile.TemporaryDirectory() as tmp:
         for body in args.bodies:
-            report = fit_map(args.binary, body, Path(tmp))
+            report = fit_map(args.binary, body, Path(tmp), args.replay)
             row = summary(body, report)
             rows.append(row)
             dead = sum(len(v) for v in row["dead_options"].values())
@@ -65,6 +67,11 @@ def main():
                 + (
                     f"  worst {worst['part']} vs {worst['against']} {worst['clearance_mm']} mm"
                     if worst
+                    else ""
+                )
+                + (
+                    f"  replays {sum(r['agrees'] for r in row['replays'])}/{len(row['replays'])} agree"
+                    if args.replay
                     else ""
                 )
             )

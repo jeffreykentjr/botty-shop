@@ -113,7 +113,17 @@ pub enum Action {
     /// Install the starter catalog, editable kit, and release policy.
     Init {},
     /// Check every car the catalog can build for wheel clearance through steering and travel.
-    FitMap {},
+    FitMap {
+        /// Rebuild the base car, the deepest clash and the tightest fit through the
+        /// composer and check them with an independent overlap test.
+        #[arg(long)]
+        #[serde(default)]
+        replay: bool,
+        /// Add the proposed exclusion rules to botty.json, then report again.
+        #[arg(long)]
+        #[serde(default)]
+        write_rules: bool,
+    },
     /// List the selected scene's real node and material names and all input file hashes.
     Inspect { file: String },
     /// Check a resolved configuration and build a transient GLB.
@@ -848,7 +858,10 @@ impl Session {
         use Action::*;
         match action {
             Init {} => self.init(),
-            FitMap {} => self.fit_map(),
+            FitMap {
+                replay,
+                write_rules,
+            } => self.fit_map(replay, write_rules),
             Coverage { candidate } => {
                 self.coverage(&self.catalog()?.policy, &self.history(&candidate)?)
             }

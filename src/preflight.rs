@@ -101,6 +101,13 @@ pub enum PreflightError {
         selected: Option<String>,
         condition: String,
     },
+    /// A selection meets an option rule's condition and picks a choice it excludes.
+    ExcludedOption {
+        rule: String,
+        role: String,
+        part: String,
+        condition: String,
+    },
     /// The adapter read a source file whose pin is missing or different.
     StalePin {
         file: String,
@@ -153,6 +160,7 @@ impl PreflightError {
             NonFinite { .. } => "non-finite",
             EmptyRule { .. } => "empty-rule",
             MissingRequired { .. } => "missing-required",
+            ExcludedOption { .. } => "excluded-option",
             StalePin { .. } => "stale-pin",
             RevisionRebind { .. } => "revision-rebind",
             SourceRebind { .. } => "source-rebind",
@@ -186,7 +194,9 @@ impl PreflightError {
             UnknownRequest { request } | RequestBaseline { request } => {
                 format!("requests.{request}")
             }
-            EmptyRule { rule } | MissingRequired { rule, .. } => format!("rules.{rule}"),
+            EmptyRule { rule } | MissingRequired { rule, .. } | ExcludedOption { rule, .. } => {
+                format!("rules.{rule}")
+            }
             StalePin { file } => format!("pins.{file}"),
             RevisionRebind { group, name } => format!("{group}.{name}"),
             SourceRebind { part } => format!("parts.{part}"),
@@ -236,6 +246,12 @@ impl PreflightError {
                 "Option rule {rule}: {condition} requires {role}={required}, selected {}",
                 selected.as_deref().unwrap_or("nothing")
             ),
+            ExcludedOption {
+                rule,
+                role,
+                part,
+                condition,
+            } => format!("Option rule {rule}: {condition} excludes {role}={part}"),
             StalePin { file } => format!(
                 "Missing or stale source pin: {file}; inspect the source and update its revision"
             ),

@@ -94,10 +94,66 @@
         "obstacle": "Equipment__Front",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": 17.6,
+        "steer_deg": -17.6,
         "travel_mm": 0.0
       },
-      "facts_sha256": "bbea5324447e27a21c7e6315ccbd5c77269db76ecf24fd70f9bed38d84e39447"
+      "facts_sha256": "4c643f1e792f0e8ba845984679166fd73a8c8c9aa7d9bc4f8e5639b21ea2cc56",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 20.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 20.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 15,
+          "poses": 324,
+          "predicted_mm": -112.4
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.brush-guard@1",
+            "WheelFL__Tire": "tire.paddle@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
     },
     {
       "body": "parcel-mini",
@@ -213,10 +269,66 @@
         "obstacle": "Equipment__Front",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": 19.5,
+        "steer_deg": -19.5,
         "travel_mm": 0.0
       },
-      "facts_sha256": "c9c6918b02a0e61a4aac04687e80144a681d9cdeb196cc2f19e7b169e9a2d74f"
+      "facts_sha256": "16b2c4d170dc532e9fb43cb0cffb950e5e4fb89d2b69c92a4ed7e31f49beafca",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 22,
+          "poses": 324,
+          "predicted_mm": -15.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 22,
+          "poses": 324,
+          "predicted_mm": -15.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 4.7
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 4.7
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 13,
+          "poses": 324,
+          "predicted_mm": -144.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.brush-guard@1",
+            "WheelFL__Tire": "tire.studded@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 3.3
+        }
+      ]
     },
     {
       "body": "city-coupe",
@@ -269,10 +381,66 @@
         "obstacle": "Equipment__Front",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": 16.5,
+        "steer_deg": -16.5,
         "travel_mm": 0.0
       },
-      "facts_sha256": "8c551a41789ecdb7fda92423c46d3e879398d98c8241508a2aad99fd65b564f0"
+      "facts_sha256": "a91254a9c9c27a407945b78aa7ad433cbbd3d01c0ba0d401aad87656706e65d1",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 24.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 24,
+          "poses": 324,
+          "predicted_mm": -91.3
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.paddle@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
     },
     {
       "body": "touring-estate",
@@ -321,10 +489,65 @@
         "obstacle": "Body",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": -20.6,
+        "steer_deg": 20.6,
         "travel_mm": 0.0
       },
-      "facts_sha256": "6f1cdffe88da061c043917058201d11811553b66660c1b2c3550b6743efdb58b"
+      "facts_sha256": "0a47bf3462afcadb00acac5448fb3c3107c0c7a4ac890fe8bd728f652007b52d",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 16.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 16.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 16.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 16.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 16,
+          "poses": 324,
+          "predicted_mm": -49.1
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.paddle@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
     },
     {
       "body": "club-saloon",
@@ -390,10 +613,66 @@
         "obstacle": "Body",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": -20.6,
+        "steer_deg": 20.6,
         "travel_mm": 0.0
       },
-      "facts_sha256": "09a86a7f527ae2ca2d03ca85e106acd9f9969c37c95df2a5e4d8d2965c653b88"
+      "facts_sha256": "3e4e9996aed1fcdc15505654e5a21d08ccf640796a14f0c7681974515bed5379",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 8,
+          "poses": 324,
+          "predicted_mm": -21.2
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 8,
+          "poses": 324,
+          "predicted_mm": -21.2
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 8.5
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 8.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 16,
+          "poses": 324,
+          "predicted_mm": -49.0
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
     },
     {
       "body": "longroof",
@@ -459,10 +738,65 @@
         "obstacle": "Body",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": -20.6,
+        "steer_deg": 20.6,
         "travel_mm": 0.0
       },
-      "facts_sha256": "122e937b5fa6cc3e7ae0fb62cf009396645e78c455b742559b6c6a1d6995ad90"
+      "facts_sha256": "8e5e68163f7dee463852094abf0d91499f82dde48ed5d9d323c3c13c7c4f7f1f",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 11,
+          "poses": 324,
+          "predicted_mm": -21.0
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 11,
+          "poses": 324,
+          "predicted_mm": -21.0
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 8.6
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 8.6
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 16,
+          "poses": 324,
+          "predicted_mm": -48.2
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
     },
     {
       "body": "coast-gt",
@@ -528,10 +862,65 @@
         "obstacle": "Body",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": -20.6,
+        "steer_deg": 20.6,
         "travel_mm": 0.0
       },
-      "facts_sha256": "1ee4b18fcf3ef398651a1f2bb6cf16bf49a4067226c289be9edef43543bb2a58"
+      "facts_sha256": "b5779f79c9b545041b6498f61311ecb3c7592fa57006c2d5460bdc55be5833bb",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 10,
+          "poses": 324,
+          "predicted_mm": -20.8
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 8,
+          "poses": 324,
+          "predicted_mm": -20.1
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 7.7
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 7.8
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 16,
+          "poses": 324,
+          "predicted_mm": -48.8
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
     },
     {
       "body": "panel-van",
@@ -597,10 +986,65 @@
         "obstacle": "Body",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": -20.6,
+        "steer_deg": 20.6,
         "travel_mm": 0.0
       },
-      "facts_sha256": "21481bc995d9188d55a9a31c43ddf3969f622a95d1b566d23bbc4f4207d49bbf"
+      "facts_sha256": "d30d3fd42529fe64c88b9ac266c83f142e44f7571ed73a8c64636af60205dec6",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 10,
+          "poses": 324,
+          "predicted_mm": -20.4
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 8,
+          "poses": 324,
+          "predicted_mm": -20.4
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 7.7
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 7.8
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 16,
+          "poses": 324,
+          "predicted_mm": -48.5
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
     },
     {
       "body": "trail-pickup",
@@ -666,10 +1110,49 @@
         "obstacle": "Body",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": -20.6,
+        "steer_deg": 20.6,
         "travel_mm": 0.0
       },
-      "facts_sha256": "04c1132bf72627cde989f9acaa7472fd177d0cc028733334932d192fba764bd0"
+      "facts_sha256": "27136ca1c0a6c4a9713a264e4d193c6682e7eca52e0809de9c336309608860d3",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 5,
+          "poses": 324,
+          "predicted_mm": -14.1
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 5,
+          "poses": 324,
+          "predicted_mm": -14.1
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 16,
+          "poses": 324,
+          "predicted_mm": -48.6
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFL__Tire": "tire.paddle@1",
+            "WheelFR__Tire": "tire.center-rib@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 5.5
+        }
+      ]
     },
     {
       "body": "paddock-sprint",
@@ -693,10 +1176,55 @@
         "obstacle": "Equipment__Front",
         "part": "tire.shoulder-lug@1",
         "path": "WheelFR__Tire",
-        "steer_deg": 14.1,
+        "steer_deg": -14.1,
         "travel_mm": 0.0
       },
-      "facts_sha256": "61073f7545e3005b1ec70421b89782de238f399929abcfcdccbbbab7388994de"
+      "facts_sha256": "f76cf863c98a86517311c9186cbb24ff52dcda59179894675a2779c0a69c4eae",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.splitter@1",
+            "WheelFR__Tire": "tire.shoulder-lug@1"
+          },
+          "hub": "WheelFR",
+          "intersecting_pairs": 18,
+          "poses": 324,
+          "predicted_mm": -39.1
+        }
+      ]
     },
     {
       "body": "endurance-gt",
@@ -708,7 +1236,61 @@
       "dead_options": {},
       "duplicate_placements": 12,
       "worst_clash": null,
-      "facts_sha256": "7a1e474a6f0380fc5ea5d19e3b0e0acfa1480d78f524330105d7e66f2152948f"
+      "facts_sha256": "0310a605541987a7c3ed15aa148a62f7a33829a34bc08f2770b3bbaf6914e663",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 38.2
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 38.2
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 49.6
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 49.6
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFL__Tire": "tire.diamond@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.0
+        },
+        {
+          "agrees": true,
+          "car": {
+            "WheelFL__Tire": "tire.diamond@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.0
+        }
+      ]
     },
     {
       "body": "barchetta",
@@ -720,7 +1302,52 @@
       "dead_options": {},
       "duplicate_placements": 12,
       "worst_clash": null,
-      "facts_sha256": "37ed3f84c0ae67ece41de7519767ce90f5c1f80f417abae092946e63d659e9ea"
+      "facts_sha256": "082fa920acd9bd87f0646641d971cec2d0f80f9058d3666182e1b2b11a056259",
+      "replays": [
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.9
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelFR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.9
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {},
+          "hub": "WheelRR",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": null
+        },
+        {
+          "agrees": true,
+          "car": {
+            "Equipment__Front": "front.billet@1",
+            "WheelFL__Tire": "tire.diamond@1"
+          },
+          "hub": "WheelFL",
+          "intersecting_pairs": 0,
+          "poses": 180,
+          "predicted_mm": 32.0
+        }
+      ]
     }
   ]
 }
