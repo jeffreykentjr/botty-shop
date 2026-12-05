@@ -87,6 +87,46 @@
     "Kind": {
       "type": "string"
     },
+    "Motion": {
+      "additionalProperties": false,
+      "description": "How a wheel position moves in the game, and where those numbers come from.",
+      "properties": {
+        "basis": {
+          "description": "The requirement or file these numbers come from.",
+          "type": "string"
+        },
+        "mates": {
+          "description": "Occurrences that meet the wheel by design, such as its axle.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "min_clearance_m": {
+          "default": 0.0,
+          "description": "Smallest radial clearance that counts as a fit, in meters.",
+          "format": "double",
+          "type": "number"
+        },
+        "steer_max_rad": {
+          "default": 0.0,
+          "description": "Largest steering angle either side of straight ahead, in radians.",
+          "format": "double",
+          "type": "number"
+        },
+        "travel_m": {
+          "default": 0.0,
+          "description": "Upward suspension travel, in meters.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "basis"
+      ],
+      "type": "object"
+    },
     "Part": {
       "additionalProperties": false,
       "properties": {
@@ -327,6 +367,14 @@
       "additionalProperties": {
         "$ref": "#/$defs/Finish"
       },
+      "type": "object"
+    },
+    "motion": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Motion"
+      },
+      "default": {},
+      "description": "How each wheel position moves in the game, for the catalog fit map.",
       "type": "object"
     },
     "parts": {

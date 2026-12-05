@@ -6,6 +6,7 @@ mod audit;
 mod changes;
 mod delivery;
 mod fit;
+mod fitmap;
 mod ledger;
 mod preflight;
 mod quality;
@@ -87,6 +88,9 @@ pub struct Catalog {
     base: Map<String>,
     trims: Map<Trim>,
     finishes: Map<Finish>,
+    /// How each wheel position moves in the game, for the catalog fit map.
+    #[serde(default)]
+    motion: Map<fitmap::Motion>,
 }
 
 /// Inspection requirements and authorities that gate publication.
@@ -108,6 +112,8 @@ pub enum Action {
     Concession(quality::Concession),
     /// Install the starter catalog, editable kit, and release policy.
     Init {},
+    /// Check every car the catalog can build for wheel clearance through steering and travel.
+    FitMap {},
     /// List the selected scene's real node and material names and all input file hashes.
     Inspect { file: String },
     /// Check a resolved configuration and build a transient GLB.
@@ -636,6 +642,9 @@ impl Session {
         if s.baseline.is_none() && !s.preserve.is_empty() {
             found.push(PreflightError::PreserveWithoutBaseline);
         }
+        for (path, other) in fitmap::duplicate_placements(&slots) {
+            found.push(PreflightError::DuplicatePlacement { path, other });
+        }
         // The geometry adapter only runs on a selection that resolved cleanly.
         PreflightReport::check(std::mem::take(&mut found))?;
         let temp = tempfile::NamedTempFile::new()?;
@@ -839,6 +848,7 @@ impl Session {
         use Action::*;
         match action {
             Init {} => self.init(),
+            FitMap {} => self.fit_map(),
             Coverage { candidate } => {
                 self.coverage(&self.catalog()?.policy, &self.history(&candidate)?)
             }

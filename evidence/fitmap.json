@@ -1,0 +1,726 @@
+{
+  "motion": {
+    "WheelFL": {
+      "basis": "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel",
+      "mates": [
+        "Equipment__FrontAxle"
+      ],
+      "min_clearance_m": 0.0,
+      "steer_max_rad": 0.36,
+      "travel_m": 0.0
+    },
+    "WheelFR": {
+      "basis": "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel",
+      "mates": [
+        "Equipment__FrontAxle"
+      ],
+      "min_clearance_m": 0.0,
+      "steer_max_rad": 0.36,
+      "travel_m": 0.0
+    },
+    "WheelRL": {
+      "basis": "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel",
+      "mates": [
+        "Equipment__RearAxle"
+      ],
+      "min_clearance_m": 0.0,
+      "steer_max_rad": 0.0,
+      "travel_m": 0.0
+    },
+    "WheelRR": {
+      "basis": "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel",
+      "mates": [
+        "Equipment__RearAxle"
+      ],
+      "min_clearance_m": 0.0,
+      "steer_max_rad": 0.0,
+      "travel_m": 0.0
+    }
+  },
+  "method": {
+    "band_m": 0.002,
+    "horizon_m": 0.05,
+    "sample_m": 0.002
+  },
+  "bodies": [
+    {
+      "body": "town-three",
+      "orderable": "4039781642309468160",
+      "fitting": "754653654014754816",
+      "fitting_share": 0.18680555555555556,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "Equipment__Front": [
+          "front.chin-spoiler@1",
+          "front.splitter@1"
+        ],
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -112.4,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -137.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 17.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "bbea5324447e27a21c7e6315ccbd5c77269db76ecf24fd70f9bed38d84e39447"
+    },
+    {
+      "body": "parcel-mini",
+      "orderable": "4039781642309468160",
+      "fitting": "48704929136640000",
+      "fitting_share": 0.012056327160493827,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "front.split-grille@1",
+          "clearance_mm": -15.8,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.three-rib@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "front.split-grille@1",
+          "clearance_mm": -15.8,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.three-rib@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "Equipment__Front": [
+          "front.billet@1",
+          "front.canard@1",
+          "front.chin-spoiler@1",
+          "front.crosshatch@1",
+          "front.eggcrate@1",
+          "front.recessed-billet@1",
+          "front.skid-plate@1",
+          "front.slat-grille@1",
+          "front.split-grille@1",
+          "front.splitter@1",
+          "front.twin-waterfall@1",
+          "front.waterfall@1"
+        ],
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.paddle@1",
+          "tire.paddle@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.paddle@1",
+          "tire.paddle@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.paddle@1",
+          "tire.paddle@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelRR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.paddle@1",
+          "tire.paddle@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -144.5,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -137.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 19.5,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "c9c6918b02a0e61a4aac04687e80144a681d9cdeb196cc2f19e7b169e9a2d74f"
+    },
+    {
+      "body": "city-coupe",
+      "orderable": "4039781642309468160",
+      "fitting": "908950869519630336",
+      "fitting_share": 0.225,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "Equipment__Front": [
+          "front.chin-spoiler@1",
+          "front.splitter@1"
+        ],
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -91.3,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -137.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 16.5,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "8c551a41789ecdb7fda92423c46d3e879398d98c8241508a2aad99fd65b564f0"
+    },
+    {
+      "body": "touring-estate",
+      "orderable": "4039781642309468160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.25,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.touring-estate@1",
+        "clearance_mm": -49.1,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -143.0,
+        "obstacle": "Body",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "6f1cdffe88da061c043917058201d11811553b66660c1b2c3550b6743efdb58b"
+    },
+    {
+      "body": "club-saloon",
+      "orderable": "4039781642309468160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.25,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.club-saloon@1",
+          "clearance_mm": -21.2,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.block-trial@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.club-saloon@1",
+          "clearance_mm": -21.2,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.block-trial@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.club-saloon@1",
+        "clearance_mm": -49.0,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -143.0,
+        "obstacle": "Body",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "09a86a7f527ae2ca2d03ca85e106acd9f9969c37c95df2a5e4d8d2965c653b88"
+    },
+    {
+      "body": "longroof",
+      "orderable": "4039781642309468160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.25,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.longroof@1",
+          "clearance_mm": -21.0,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.stagger-block@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.longroof@1",
+          "clearance_mm": -21.0,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.stagger-block@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.longroof@1",
+        "clearance_mm": -48.2,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -143.0,
+        "obstacle": "Body",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "122e937b5fa6cc3e7ae0fb62cf009396645e78c455b742559b6c6a1d6995ad90"
+    },
+    {
+      "body": "coast-gt",
+      "orderable": "4039781642309468160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.25,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.coast-gt@1",
+          "clearance_mm": -20.8,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.chevron@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.coast-gt@1",
+          "clearance_mm": -20.1,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.chevron@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.coast-gt@1",
+        "clearance_mm": -48.8,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -143.0,
+        "obstacle": "Body",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "1ee4b18fcf3ef398651a1f2bb6cf16bf49a4067226c289be9edef43543bb2a58"
+    },
+    {
+      "body": "panel-van",
+      "orderable": "4039781642309468160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.25,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.panel-van@1",
+          "clearance_mm": -20.4,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.herringbone@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.panel-van@1",
+          "clearance_mm": -20.4,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.herringbone@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.panel-van@1",
+        "clearance_mm": -48.5,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -143.0,
+        "obstacle": "Body",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "21481bc995d9188d55a9a31c43ddf3969f622a95d1b566d23bbc4f4207d49bbf"
+    },
+    {
+      "body": "trail-pickup",
+      "orderable": "4039781642309468160",
+      "fitting": "1009945410577367040",
+      "fitting_share": 0.25,
+      "base_fits": false,
+      "base_clashes": [
+        {
+          "against": "body.trail-pickup@1",
+          "clearance_mm": -14.1,
+          "code": "base-clash",
+          "hub": "WheelFL",
+          "part": "tire.diamond@1",
+          "path": "WheelFL__Tire"
+        },
+        {
+          "against": "body.trail-pickup@1",
+          "clearance_mm": -14.1,
+          "code": "base-clash",
+          "hub": "WheelFR",
+          "part": "tire.diamond@1",
+          "path": "WheelFR__Tire"
+        }
+      ],
+      "dead_options": {
+        "WheelFL__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ],
+        "WheelFR__Tire": [
+          "tire.block-trial@1",
+          "tire.block-trial@2",
+          "tire.chevron@1",
+          "tire.chevron@2",
+          "tire.diamond@1",
+          "tire.diamond@2",
+          "tire.herringbone@1",
+          "tire.herringbone@2",
+          "tire.shoulder-lug@1",
+          "tire.shoulder-lug@2",
+          "tire.stagger-block@1",
+          "tire.stagger-block@2"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "body.trail-pickup@1",
+        "clearance_mm": -48.6,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -143.0,
+        "obstacle": "Body",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": -20.6,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "04c1132bf72627cde989f9acaa7472fd177d0cc028733334932d192fba764bd0"
+    },
+    {
+      "body": "paddock-sprint",
+      "orderable": "4039781642309468160",
+      "fitting": "3837792560193994752",
+      "fitting_share": 0.95,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {
+        "Equipment__Front": [
+          "front.splitter@1"
+        ]
+      },
+      "duplicate_placements": 12,
+      "worst_clash": {
+        "against": "front.splitter@1",
+        "clearance_mm": -39.1,
+        "code": "clash",
+        "hub": "WheelFR",
+        "lateral_mm": -135.0,
+        "obstacle": "Equipment__Front",
+        "part": "tire.shoulder-lug@1",
+        "path": "WheelFR__Tire",
+        "steer_deg": 14.1,
+        "travel_mm": 0.0
+      },
+      "facts_sha256": "61073f7545e3005b1ec70421b89782de238f399929abcfcdccbbbab7388994de"
+    },
+    {
+      "body": "endurance-gt",
+      "orderable": "4039781642309468160",
+      "fitting": "4039781642309468160",
+      "fitting_share": 1.0,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {},
+      "duplicate_placements": 12,
+      "worst_clash": null,
+      "facts_sha256": "7a1e474a6f0380fc5ea5d19e3b0e0acfa1480d78f524330105d7e66f2152948f"
+    },
+    {
+      "body": "barchetta",
+      "orderable": "4039781642309468160",
+      "fitting": "4039781642309468160",
+      "fitting_share": 1.0,
+      "base_fits": true,
+      "base_clashes": [],
+      "dead_options": {},
+      "duplicate_placements": 12,
+      "worst_clash": null,
+      "facts_sha256": "37ed3f84c0ae67ece41de7519767ce90f5c1f80f417abae092946e63d659e9ea"
+    }
+  ]
+}

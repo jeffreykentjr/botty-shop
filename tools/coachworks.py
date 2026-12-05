@@ -11,6 +11,10 @@ from fleet import release
 
 KIT = Path(__file__).resolve().parents[1] / "kits/coachworks"
 LIBRARY = json.loads((KIT / "library.json").read_text())
+# The game client steers the front wheels by steer * 0.36 rad and has no suspension
+# travel (demos/godot/track/track.gd); tests/fitmap.py keeps the two in step.
+STEER_MAX_RAD = 0.36
+MOTION_BASIS = "demos/godot/track/track.gd: front wheels steer up to 0.36 rad, no suspension travel"
 DEFAULTS = dict(
     rim="pentagon",
     tire="three-rib",
@@ -111,6 +115,15 @@ def prepare(name, project):
             }
         },
         assemblies=assemblies,
+        motion={
+            "Wheel" + end + side: {
+                "steer_max_rad": STEER_MAX_RAD if end == "F" else 0.0,
+                "mates": ["Equipment__FrontAxle" if end == "F" else "Equipment__RearAxle"],
+                "basis": MOTION_BASIS,
+            }
+            for end in "FR"
+            for side in "LR"
+        },
     )
     checks = [
         {

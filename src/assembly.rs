@@ -19,7 +19,7 @@ pub(super) struct Use {
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Assembly {
-    kind: Kind,
+    pub(super) kind: Kind,
     children: Map<Use>,
 }
 

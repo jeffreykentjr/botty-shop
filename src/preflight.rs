@@ -75,6 +75,11 @@ pub enum PreflightError {
     ReservedSeparator {
         path: String,
     },
+    /// Two occurrences of the same kind would sit in the same place, leaving another empty.
+    DuplicatePlacement {
+        path: String,
+        other: String,
+    },
     /// A rotation is not a unit quaternion.
     InvalidRotation {
         path: String,
@@ -144,6 +149,7 @@ impl PreflightError {
             Cycle { .. } => "cycle",
             ReservedSeparator { .. } => "reserved-separator",
             InvalidRotation { .. } => "invalid-rotation",
+            DuplicatePlacement { .. } => "duplicate-placement",
             NonFinite { .. } => "non-finite",
             EmptyRule { .. } => "empty-rule",
             MissingRequired { .. } => "missing-required",
@@ -172,6 +178,7 @@ impl PreflightError {
             | Cycle { path, .. }
             | ReservedSeparator { path }
             | InvalidRotation { path }
+            | DuplicatePlacement { path, .. }
             | NonFinite { path, .. } => path.clone(),
             UnknownTrim { trim } => format!("trims.{trim}"),
             UnknownFinish { finish } => format!("finishes.{finish}"),
@@ -215,6 +222,9 @@ impl PreflightError {
             Cycle { path, assembly } => format!("Assembly cycle at {path}: {assembly}"),
             ReservedSeparator { path } => format!("Reserved path separator in {path}"),
             InvalidRotation { path } => format!("Rotation at {path} must be a unit quaternion"),
+            DuplicatePlacement { path, other } => {
+                format!("{path} would sit exactly where {other} already is")
+            }
             EmptyRule { rule } => format!("Empty option rule {rule}"),
             MissingRequired {
                 rule,
