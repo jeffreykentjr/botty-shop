@@ -1384,17 +1384,30 @@ fn fit_map(_c: &Cells, v: &Value) -> String {
     }
     let dead = of("dead-option");
     if !dead.is_empty() {
+        // One row per part: the positions where it can never fit and its best clearance.
+        let mut parts: Vec<(String, Vec<String>, f64)> = Vec::new();
+        for f in &dead {
+            let part = s(&f["part"]).to_owned();
+            let at = s(&f["path"])
+                .split("__")
+                .next()
+                .unwrap_or("")
+                .trim_start_matches("Wheel")
+                .to_owned();
+            let best = f["best_clearance_mm"].as_f64().unwrap_or(f64::NAN);
+            match parts.iter_mut().find(|(p, _, _)| *p == part) {
+                Some((_, hubs, b)) => {
+                    hubs.push(at);
+                    *b = b.max(best);
+                }
+                None => parts.push((part, vec![at], best)),
+            }
+        }
         out.push(table(
-            &["DEAD OPTION", "AT", "BEST CLEARANCE"],
-            &dead
-                .iter()
-                .map(|f| {
-                    vec![
-                        s(&f["part"]).into(),
-                        s(&f["path"]).into(),
-                        format!("{} mm", f["best_clearance_mm"]),
-                    ]
-                })
+            &["NEVER FITS", "AT", "BEST CLEARANCE"],
+            &parts
+                .into_iter()
+                .map(|(p, hubs, b)| vec![p, hubs.join(" "), format!("{b} mm")])
                 .collect::<Vec<_>>(),
         ));
     }

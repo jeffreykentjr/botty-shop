@@ -63,6 +63,58 @@ The shop's measurement on the composed GLB and Blender's section agree. `tools/c
 
 The plus-size tire clears the arch by 15 mm at rest, short of the plan's 25 mm minimum, and Blender finds 216 intersecting triangle pairs on it at full lock. The margin is there for steering and suspension travel. [Nonconformance](nonconformance.md#concession) ships it to a static garage preview under a concession.
 
+## Every orderable car: the fit map
+
+The plan measures the cars someone proposed, straight ahead. The catalog lets anyone order any tire on any hub with any nose, about 5.6 × 10¹⁸ Panel Vans, and the game steers the front wheels up to 0.36 rad. `fit-map` checks all of them at once:
+
+```sh
+botty-shop fit-map --replay
+```
+
+```text
+orderable  5.564e18 cars
+fitting    1.010e18 (18.2%)
+base car   clashes
+
+BASE CAR       PART                AGAINST           CLEARANCE
+WheelFL__Tire  tire.herringbone@1  body.panel-van@1  -20.4 mm
+WheelFR__Tire  tire.herringbone@1  body.panel-van@1  -20.4 mm
+
+NEVER FITS            AT           BEST CLEARANCE
+tire.block-trial@1    FL FR        -21.6 mm
+tire.diamond@1        FL FR        -14.8 mm
+tire.herringbone@1    FL FR        -20.4 mm
+tire.oversize@1       FL FR RL RR  -130.1 mm
+tire.plus-size@1      FL FR RL RR  -45.2 mm
+...
+
+12 orders would put a wheel assembly on another hub
+
+36 exclusion rules would close the offer (fit-map --write-rules)
+
+REPLAY                                            HUB      PREDICTED  INTERSECTING PAIRS  AGREES
+base car                                          WheelFL  -20.4 mm   10                  yes
+base car                                          WheelRL  7.7 mm     0                   yes
+tire.oversize@1                                   WheelFR  -158.4 mm  310                 yes
+front.billet@1, tire.paddle@1, tire.center-rib@1  WheelFL  5.5 mm     0                   yes
+```
+
+The van's own herringbone tire clears the arch by 68 mm above the hub, and at full lock its shoulder reaches 20 mm into the arch's front edge.
+
+**How it counts.** Wheels are the only parts that move, and a spinning wheel can only reach the body and the parts fitted near its hub. `fit-map` measures each rim and tire once, as the largest radius it sweeps in each 2 mm lateral band, and each nearby obstacle once per hub, as its smallest radius in each band through the steering lock and travel in the catalog's `motion`. Steering moves a point on a circle about the vertical axis, so the worst angle in a band has a closed form and no angle is sampled. Once the body and nose are chosen, every hub's rim and tire choices are independent, so the fitting cars are a sum of products rather than a search. The same pass gives each option's best clearance and a witness car.
+
+**Checked independently.** `--replay` rebuilds the base car, the deepest clash and the tightest fit through the composer and counts intersecting triangle pairs with the wheel posed as the game poses it. A prediction the replay contradicts is a `replay-divergence` finding. Across all twelve Coachworks bodies, 68 of 68 replays agree (`evidence/fitmap.json`, from `tools/fit_fleet.py --replay`).
+
+**Closing the offer.** Each clash becomes an option rule, `Body=body.panel-van@1 excludes WheelFL__Tire=tire.herringbone@1`. After `fit-map --write-rules` every orderable van fits, and `check` refuses the base car until its front tires change:
+
+```text
+Error: Preflight found 2 violations
+  [excluded-option] rules.no-tire.herringbone@1-at-WheelFL__Tire-with-body.panel-van@1: Option rule no-tire.herringbone@1-at-WheelFL__Tire-with-body.panel-van@1: Body=body.panel-van@1 excludes WheelFL__Tire=tire.herringbone@1
+  [excluded-option] rules.no-tire.herringbone@1-at-WheelFR__Tire-with-body.panel-van@1: Option rule no-tire.herringbone@1-at-WheelFR__Tire-with-body.panel-van@1: Body=body.panel-van@1 excludes WheelFR__Tire=tire.herringbone@1
+```
+
+The same pass reports trims that no longer resolve and rules that name a position or part the catalog lacks, so a rule with a typo is caught instead of silently never firing.
+
 ## Fit plans
 
 A plan names its requirement, its revision and a list of checks, each with a characteristic, a measure and inclusive limits in meters or degrees. The start of `clearance.json`:

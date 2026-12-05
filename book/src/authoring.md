@@ -89,7 +89,8 @@ Restore it with `truncate -s -1 parts/rally-v2.glb`. [Verification](verification
 | `finishes` | named paint: a material name and RGBA, optionally limited to named occurrences |
 | `pins` | the SHA-256 of every source file and external texture |
 | `policy` | the release policy described in [Release gating](release.md) |
-| `rules` | option rules: `when` a selection is made, `requires` another |
+| `rules` | option rules: `when` a selection is made, `requires` another or `excludes` one |
+| `motion` | how each wheel position moves in the game: `steer_max_rad`, `travel_m`, `min_clearance_m`, `mates` and the `basis` the numbers come from; read by [`fit-map`](inspection.md#every-orderable-car-the-fit-map) |
 | `assemblies` | revisioned sub-assemblies with their own children |
 
 A part's `source` is a `subtree` (one node and its children) or `whole` (the rigid scene). Parts use meters, +Y up, −Z forward, −X left; a supplier part that points +Z forward sets `"forward": "+Z"` and the worker converts it. Bake shear, skins and fused geometry before import.
