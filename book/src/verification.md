@@ -1,6 +1,6 @@
 # Verification
 
-The release gate must never pass a candidate without live evidence for every required inspection. Botty Shop states the gate as a [TLA+](https://lamport.azurewebsites.net/tla/tla.html) **model** and proves the Rust that implements it against that model with **Verus**. The crate `crates/release` holds the withdrawal closure, the release gate and one transition per model action, and the service calls its proved functions for `publish`, `coverage`, `why` and `history`. Weakened copies of the model and of the crate must fail. **Dive** validates every short schedule through the proved transitions, and the trace of each real ledger, as behaviors of the model. **Kani** checks the id resolution between the ledger and the proved functions, and a **replay** drives each counterexample against the CLI. At runtime, typed preflight rejects a bad selection before anything is composed, and SQLite triggers keep the ledger append-only, as the proofs assume.
+The release gate must never pass a candidate without live evidence for every required inspection. Botty Shop states the gate as a [TLA+](https://lamport.azurewebsites.net/tla/tla.html) **model** and proves the Rust that implements it against that model with **Verus**. The crate `crates/release` holds the withdrawal closure and the release gate, which the service calls for `publish`, `coverage`, `why` and `history`, and one proved transition per model action. Weakened copies of the model and of the crate must fail. **Dive** validates every short schedule through the proved transitions, and the trace of each real ledger, as behaviors of the model. **Kani** checks the id resolution between the ledger and the proved functions, and a **replay** drives each counterexample against the CLI. At runtime, typed preflight rejects a bad selection before anything is composed, and SQLite triggers keep the ledger append-only, as the proofs assume.
 
 One script runs every formal check and refreshes `evidence/`:
 
@@ -9,7 +9,7 @@ python3 tools/verify.py
 ```
 
 ```text
-Verus crates/release: 57 verified, 0 errors
+Verus crates/release: 57 verified, 0 errors, 57 SMT checks solved fresh
 Verus crates/release --features weak: 56 verified, 1 error, botty_release::review::Review::publish fails:
   ensures out.0.view().safe()
   ensures out.1 == (self.view().proposed && self.view().frozen.decision == Disposition::Empty && self.view().allowed())
@@ -123,7 +123,7 @@ test every_required_inspection_bites ... ok
 | `model.rs` | `Release.tla` as Verus specs: the seven variables, `Init`, each action, `Allowed` and `Safe`. |
 | `review.rs` | One candidate's review as the ledger keeps it, an append-ordered chain of records, with one transition per model action. `Review::view` maps a review to its model state. |
 
-Each transition starts from a `Safe` state and is proved to happen exactly when its model action is enabled, to be that action and to keep `Safe`. `publish`:
+Each transition starts from a `Safe` state and is proved to happen exactly when its model action is enabled, to be that action and to keep `Safe`. The one exception is `Reopen`, which the model always enables: when no decision stands it is a stutter, and `reopen` refuses because the ledger has no decision to withdraw. `publish`:
 
 ```rust
 pub fn publish(self) -> (out: (Review, bool))
@@ -139,7 +139,7 @@ pub fn publish(self) -> (out: (Review, bool))
         !out.1 ==> out.0 == self,
 ```
 
-Its guard is `support::gate`, the function the service's `publish` calls, and `lemma_gate_is_allowed` proves the gate open exactly when `Allowed` holds. The `weak` feature drops the guard, as `Weak = TRUE` drops it from the model, and Verus rejects the two postconditions that depend on it:
+Its guard is `support::gate`, the function the service's `publish` calls. For one requirement, applicable citations and no concessions, the shape the model has, `lemma_gate_is_allowed` proves the gate open exactly when `Allowed` holds. The `weak` feature drops the guard, as `Weak = TRUE` drops it from the model, and Verus rejects the two postconditions that depend on it:
 
 ```sh
 cd crates/release && sail verify --features weak
@@ -201,7 +201,7 @@ dive validate-trace models/Release.tla --config models/Release.cfg --trace engin
 valid: the 8-state trace validates
 ```
 
-The frozen record keeps the acceptance and its live evidence at release, so `Safe` holds although the current review has no live evidence. `verify.py traces` runs `tools/showcase.py` in a fresh directory and validates both required inspections on each of its four candidates, plus the two traces `trace_exports_each_recorded_action` exports, which add a superseded rejection, a reopened decision and a withdrawal that reaches an interpreted observation. All ten are valid. The model has two observations per requirement, so `trace` refuses a requirement with a third, and it has no concessions, so a release made under one does not validate.
+The frozen record keeps the acceptance and its live evidence at release, so `Safe` holds although the current review has no live evidence. `verify.py traces` runs `tools/showcase.py` in a fresh directory and validates both required inspections on each of its four candidates, plus the two traces `trace_exports_each_recorded_action` exports, which add a superseded rejection, a reopened decision and a withdrawal that reaches an interpreted observation. All ten are valid. The model has two observations per requirement, so `trace` refuses a requirement with a third, and it has no concessions, so a release made under one does not validate. Traces mark every cited observation applicable, so applicability (camera, lighting, independence and derived captures) is checked by `tests/quality.py`, which requires `decide` to refuse each kind of inapplicable acceptance.
 
 ## Kani on id resolution
 
@@ -316,7 +316,7 @@ Each formal run writes JSON to `evidence/` with the verdict, counts, runner and 
 
 | File | Contents |
 | --- | --- |
-| `verus.json` | the 57 verified items in `crates/release`, each function's verdict, the solver, source digests, and the weak build's failure on `Review::publish` |
+| `verus.json` | the 57 verified items in `crates/release`, each function's verdict, the solver, source digests, the SMT checks Z3 solved in that run from an empty cache, and the weak build's failure on `Review::publish` |
 | `release-model.json` | `Release.tla` guarded: holds, 580 distinct states |
 | `weakened-model.json` | `Release.tla` weakened: refuted, with the `Propose -> Publish` trace |
 | `publication-race.json` | `EditionRace.tla` guarded: holds, 64 distinct states |

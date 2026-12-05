@@ -24,8 +24,8 @@
     "encountered_vir_error": false
   },
   "smt_checks": {
-    "solved": 0,
-    "served": 57
+    "solved": 57,
+    "served": 0
   },
   "functions": [
     {

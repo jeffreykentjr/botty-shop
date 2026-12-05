@@ -5,7 +5,8 @@
 
 verus    proves crates/release with `sail verify`, then requires the build
          with the `weak` feature, which drops the publish guard, to fail on
-         the postconditions of `Review::publish`.
+         `Review::publish`'s postcondition that `Safe` holds. Both runs use
+         a private, empty Sail cache, so Z3 solves every check afresh.
 tla      checks both TLA+ models, guarded and weakened, through Sail's Dive
          temporal runtime.
 explore  runs every schedule of six review events through the proved
@@ -29,9 +30,11 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CRATE = ROOT / "crates" / "release"
@@ -76,7 +79,39 @@ def weak_config():
 # Verus
 
 
-def sail_verify(*features):
+def fresh_sail_cache():
+    """Environment for `sail verify` against a new, empty cache, and its cleanup.
+
+    The cache lives outside the workspace, as Sail requires, under a short
+    path because its daemon socket must fit in a Unix socket address.
+    """
+    build = json.loads(version("sail", "engine", "status"))["build"]
+    root = Path(tempfile.mkdtemp(prefix="bsv-", dir="/tmp"))
+    socket = root / "d.sock"
+    env = {
+        "SAIL_VERUS_BUILD": build,
+        "SAIL_CACHE_DIR": str(root),
+        "SAIL_DAEMON_SOCKET": str(socket),
+    }
+
+    def cleanup():
+        # Stop the daemon `sail verify` started for this cache, then remove it.
+        for cmdline in Path("/proc").glob("[0-9]*/cmdline"):
+            try:
+                argv = cmdline.read_bytes().split(b"\0")
+            except OSError:
+                continue
+            if b"serve" in argv and str(socket).encode() in argv:
+                try:
+                    os.kill(int(cmdline.parent.name), signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+        shutil.rmtree(root, ignore_errors=True)
+
+    return env, cleanup
+
+
+def sail_verify(cache, *features):
     """One forced `sail verify` of the release crate, with its JSON report."""
     command = ["sail", "verify", "--output", "json"]
     if features:
@@ -84,7 +119,7 @@ def sail_verify(*features):
     result = subprocess.run(
         command,
         cwd=CRATE,
-        env=dict(os.environ, SAIL_MANAGED_FORCE="1"),
+        env=dict(os.environ, SAIL_MANAGED_FORCE="1", **cache),
         text=True,
         capture_output=True,
     )
@@ -127,23 +162,33 @@ def smt_checks(crate):
 
 
 def verus():
-    doc, report, crate, stderr = sail_verify()
+    cache, cleanup = fresh_sail_cache()
+    try:
+        verus_with(cache)
+    finally:
+        cleanup()
+
+
+def verus_with(cache):
+    doc, report, crate, stderr = sail_verify(cache)
     functions = [
         {k: f[k] for k in ("function", "fn_mode", "verdict", "evidence_tier")}
         for f in crate["functions"]
     ]
     assert doc["exit_code"] == 0 and crate["verus"]["success"], stderr
     assert all(f["verdict"] == "verified" for f in functions), functions
+    checks = smt_checks(crate)
+    assert checks["solved"] > 0 and checks["served"] == 0, checks
     print(
         f"Verus crates/release: {crate['verus']['verified']} verified, "
-        f"{crate['verus']['errors']} errors"
+        f"{crate['verus']['errors']} errors, {checks['solved']} SMT checks solved fresh"
     )
-    weak_doc, _, weak, weak_stderr = sail_verify("weak")
+    weak_doc, _, weak, weak_stderr = sail_verify(cache, "weak")
     failed = [f["function"] for f in weak["functions"] if f["verdict"] != "verified"]
     postconditions = failed_postconditions(weak_stderr)
     assert weak_doc["exit_code"] != 0 and not weak["verus"]["success"], weak_stderr
     assert failed == ["botty_release::review::Review::publish"], failed
-    assert postconditions, weak_stderr
+    assert "out.0.view().safe()" in postconditions, (postconditions, weak_stderr)
     print(
         f"Verus crates/release --features weak: {weak['verus']['verified']} verified, "
         f"{weak['verus']['errors']} error, {failed[0]} fails:"
@@ -159,8 +204,8 @@ def verus():
             "sources": sources(),
             "solver": {k: report["solver"][k] for k in ("name", "version", "sha256")},
             "verus": crate["verus"],
-            # Sail answers repeated SMT queries from its solver cache.
-            "smt_checks": smt_checks(crate),
+            # Solved in this run: the cache starts empty.
+            "smt_checks": checks,
             "functions": functions,
             "weak": {
                 "features": ["weak"],
