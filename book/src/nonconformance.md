@@ -4,34 +4,29 @@ A **nonconformance (NCR)** keeps a measured failure attached to the candidate th
 
 ## Worked example: oversized tires
 
-Continue in `arch` with `oversize-trial` and its report `oversize-fit` from [the tire worked example](inspection.md#worked-example-tires-that-hit-the-arch): each tire overlaps its arch by 70 mm, where the plan asks for at least 25 mm of clearance. Give the van the policy the showcase uses, with the clearance inspection required and `quality` allowed to concede it. In `arch/botty.json`:
+Continue in `arch` with `oversize-trial` from [the tire worked example](inspection.md#worked-example-tires-that-hit-the-arch): each tire overlaps its arch by 70 mm, where the plan asks for at least 25 mm of clearance. Give the van the policy the showcase uses, with the clearance inspection required and `quality` allowed to concede it:
 
-```json
-"policy": {
-  "required": ["car.clearance"],
-  "concessions": {"car.clearance": "quality"},
-  "roles": {"lea": ["quality"]}
-}
+```sh
+botty-shop policy --require car.clearance --concession car.clearance=quality --role lea=quality
+```
+
+```text
+required     car.clearance
+roles        lea: quality
+concessions  car.clearance: quality
 ```
 
 ### Open the NCR
 
 ```sh
-botty-shop open-ncr oversize-tires oversize-fit "Front-left arch clearance (m)" "Fit tires that clear the arches"
+botty-shop open-ncr oversize-tires oversize-trial "Front-left arch clearance (m)" "Fit tires that clear the arches"
 ```
 
-```json
-{
-  "candidate": "196b46ab0e22231a3a2234363203ddd0d3f5c9a888670f79a45fbcbf5a63f595",
-  "characteristic": "Front-left arch clearance (m)",
-  "ncr": "oversize-tires",
-  "plan": "7613e2ca3fa880dcf613ecc2c952dfc2b100830ae06052697413f07e26d68083",
-  "reason": "Fit tires that clear the arches",
-  "report": "52202e9077c3d025ea9338e39bf7ead27bf79e56672e698b0e72e1ba095f0162"
-}
+```text
+opened oversize-tires on oversize-trial: Front-left arch clearance (m) failed in report 52202e9; reinspect against plan 7613e2c
 ```
 
-Reinspection must use the plan named here.
+`open-ncr` takes the candidate and finds its report that fails the named characteristic. Reinspection must use the plan named here.
 
 ### Propose the repair
 
@@ -44,38 +39,38 @@ botty-shop publish repair panel-van-v2
 ```
 
 ```text
-[
-  {
-    "candidate": "196b46ab0e22231a3a2234363203ddd0d3f5c9a888670f79a45fbcbf5a63f595",
-    "characteristic": "Front-left arch clearance (m)",
-    "ncr": "oversize-tires",
-    …
-  }
-]
+stored repair (trim panel-van)
+candidate   785c020
+change      Refit the stock tires
+            baseline oversize-trial
+…
+
+NCR             HELD ON         CHARACTERISTIC                 REASON
+oversize-tires  oversize-trial  Front-left arch clearance (m)  Fit tires that clear the arches
+
 Error: Open nonconformances: oversize-tires
 ```
 
-The repair inherits the hold, so publication is refused before inspection is considered.
+The repair inherits the hold, so publication is refused before inspection is considered. With `--json` the refusal is `{"code": "open-nonconformance", "ncrs": ["oversize-tires"], …}`.
 
 ### Reinspect
 
 Measure the repair against the same plan and close the rework:
 
 ```sh
-botty-shop inspect-fit repair clearance.json --name repair-fit
-botty-shop reinspect oversize-tires repair-fit "Refitted the stock tires and remeasured"
+botty-shop inspect-fit repair clearance.json
+botty-shop reinspect oversize-tires repair "Refitted the stock tires and remeasured"
 ```
 
-The report passes at 68 mm on every corner, and `reinspect` records the closure:
+```text
+repair  plan panel-van-clearance@1 (7613e2c)  sample 092a6e8  pass
+report fe8bb14
+…
 
-```json
-{
-  "candidate": "785c020e39f7feae41bb3bd0bc5014c5000554829c2bea74437b57d1a1838217",
-  "instruction": "Refitted the stock tires and remeasured",
-  "ncr": "oversize-tires",
-  "report": "fe8bb1469eaaca3139ecb5c2492ef6264bdd4b29bfa58cf644106adc6dd900f0"
-}
+closed oversize-tires for repair: fit report fe8bb14 passes
 ```
+
+The report passes at 68 mm on every corner. The trial keeps its NCR, the repair is clear, and it now needs its own evidence and decision at the [release gate](release.md):
 
 ```sh
 botty-shop holds repair
@@ -83,13 +78,17 @@ botty-shop holds oversize-trial
 botty-shop publish repair panel-van-v2
 ```
 
-The repair's holds are `[]`, the trial still lists `oversize-tires`, and:
-
 ```text
-Error: Release blocked. Open inspection decisions []. Required inspections ["car.clearance"]
+no holds
+
+NCR             HELD ON         CHARACTERISTIC                 REASON
+oversize-tires  oversize-trial  Front-left arch clearance (m)  Fit tires that clear the arches
+
+Error: Release blocked
+  required inspections without a live accepted decision: car.clearance
 ```
 
-The repair is clear and the trial keeps its NCR. The repair now needs its own evidence and decision at the [release gate](release.md). `reinspect` accepts only a fresh passing report against the NCR's plan, on a descendant of the failed candidate.
+`reinspect` accepts only a fresh passing report against the NCR's plan, on a descendant of the failed candidate.
 
 ## Concession
 
@@ -101,58 +100,60 @@ The plus-size tires clear each arch by 15 mm at rest, 10 mm short of the plan's 
 botty-shop propose panel-van --name plus-size \
   --set WheelFL__Tire=tire.plus-size@1 --set WheelFR__Tire=tire.plus-size@1 \
   --set WheelRL__Tire=tire.plus-size@1 --set WheelRR__Tire=tire.plus-size@1
-botty-shop inspect-fit plus-size clearance.json --name plus-size-fit
-botty-shop open-ncr tight-arches plus-size-fit "Front-left arch clearance (m)" "Fit tires that keep 25 mm of clearance"
+botty-shop inspect-fit plus-size clearance.json
+botty-shop open-ncr tight-arches plus-size "Front-left arch clearance (m)" "Fit tires that keep 25 mm of clearance"
 botty-shop evidence plus-size car.clearance tester "Clears each arch by 15 mm at rest" \
-  --fit-report plus-size-fit --name plus-size-reading
+  --fit-report plus-size --label reading
 botty-shop decide plus-size car.clearance reviewer reject "15 mm of clearance against a 25 mm minimum" \
-  --support plus-size-reading
-```
-
-`maker` lacks the `quality` role:
-
-```sh
-botty-shop concession tight-arches plus-size maker "Static garage preview" --pack preview --platform desktop --first 4 --last 5
+  --support reading
 ```
 
 ```text
-Error: Reviewer lacks concession authority
+stored plus-size (trim panel-van)
+…
+plus-size  plan panel-van-clearance@1 (7613e2c)  sample 2a0a156  fail
+report 95a9d2b
+STATUS  CHARACTERISTIC                  VALUE  MIN    MAX
+fail    Front-left arch clearance (m)   0.015  0.025  0.12
+fail    Front-right arch clearance (m)  0.015  0.025  0.12
+fail    Rear-left arch clearance (m)    0.015  0.025  0.12
+fail    Rear-right arch clearance (m)   0.015  0.025  0.12
+opened tight-arches on plus-size: Front-left arch clearance (m) failed in report 95a9d2b; reinspect against plan 7613e2c
+recorded plus-size/reading (#2): car.clearance observation by tester, fit report 95a9d2b
+recorded plus-size/3 (#3): reject car.clearance by reviewer, citing plus-size/reading
+```
+
+A concession applies to the NCR's own candidate unless `--candidate` names a descendant. `maker` lacks the `quality` role:
+
+```sh
+botty-shop concession tight-arches maker "Static garage preview" --pack preview --platform desktop --first 4 --last 5
+```
+
+```text
+Error: maker lacks concession authority: car.clearance needs the quality role
 ```
 
 ```sh
-botty-shop concession tight-arches plus-size lea "Static garage preview" --pack preview --platform desktop --first 4 --last 5
+botty-shop concession tight-arches lea "Static garage preview" --pack preview --platform desktop --first 4 --last 5
 botty-shop publish plus-size preview4 --pack preview --platform desktop --build 4
 ```
 
-The release record keeps both the rejection and the concession (abridged):
+```text
+granted a concession on tight-arches for preview desktop builds 4-5 by lea
 
-```json
-{
-  …
-  "concessions": [
-    {
-      "author": "lea",
-      "candidate": "3c45b459431a7bfb62ccf5c0a3e662f0691b86a9e6a3f7f6248f716027fc97d0",
-      "first": 4,
-      "last": 5,
-      "ncr": "tight-arches",
-      "pack": "preview",
-      "platform": "desktop",
-      "policy": "92c18ce…",
-      "reason": "Static garage preview",
-      "ruling": "63ec97b…",
-      "scope": "car.clearance"
-    }
-  ],
-  "dispositions": [
-    { "id": "63ec97b…", "scope": "car.clearance", "status": "reject" }
-  ],
-  "edition": "preview4",
-  …
-}
+edition    preview4
+candidate  3c45b45, trim panel-van
+glb        .botty-shop/exports/preview4.glb
+sha256     8365feb
+receipt    a11316d after ledger tx 15
+target     preview desktop build 4
+DECISION    SCOPE          STATUS
+preview4/3  car.clearance  reject
+CONCESSION    SCOPE          BUILDS               BY   REASON
+tight-arches  car.clearance  preview desktop 4-5  lea  Static garage preview
 ```
 
-`ruling` is the decision the concession answers. Outside the range the hold still applies: preview build 6 and retail build 4 are refused with `Open nonconformances: tight-arches`.
+The release record keeps both the rejection and the concession that answers it. Outside the range the hold still applies: preview build 6 and retail build 4 are refused with `Open nonconformances: tight-arches`.
 
 ## First article inspection
 
@@ -177,44 +178,39 @@ Write `fit.json` for the rear-left rim:
 ```
 
 ```sh
-botty-shop inspect-fit rim-trial fit.json --name rim-fit
+botty-shop inspect-fit rim-trial fit.json
 ```
 
-The report passes: rim outer radius 0.26 m, hub on its rear datum and the axle axis exact. Stage the trial and load it headless in Godot 4.7, which writes a JSON load report:
+```text
+rim-trial  plan rear-mount@1 (7db56bc)  sample 26c13f6  pass
+report b5cd83e
+STATUS  CHARACTERISTIC         VALUE  MIN   MAX
+pass    Rim outer radius (m)   0.26   0.25  0.27
+pass    Hub to rear datum (m)  0      0     0.001
+pass    Axle axis (deg)        0      0     0.1
+```
+
+Stage the trial and load it headless in Godot 4.7, which writes a JSON load report:
 
 ```sh
-botty-shop stage rim-trial --output trial.glb
+botty-shop stage rim-trial --to trial.glb
 godot --headless --fixed-fps 60 --path ../demos/godot/track -- "$PWD/trial.glb" "$PWD/drive.json"
 ```
 
-Record the run, accept the engine review and qualify the first article (`tests/supplier.py` runs this example):
+Record the run, accept the engine review and qualify the first article (`tests/supplier.py` runs this example). `first-article` takes the trial's passing report for the position and its standing engine decision; `--report` and `--review` name others:
 
 ```sh
 botty-shop evidence rim-trial car.engine inspector "Imported staged car and exercised four wheels" \
-  --engine "Godot 4.7" --attachment drive.json --name drive
-botty-shop decide rim-trial car.engine inspector accept "Rear binding works" --support drive --name engine-review
-botty-shop first-article rear-turbine WheelRL__Rim rim-fit engine-review maker
+  --engine "Godot 4.7" --attachment drive.json --label drive
+botty-shop decide rim-trial car.engine inspector accept "Rear binding works" --support drive
+botty-shop first-article rear-turbine rim-trial WheelRL__Rim maker
 ```
 
-```json
-{
-  "author": "maker",
-  "baseline_mount": "169b545…",
-  "candidate": "7ca2aa5…",
-  "interfaces": {
-    "Body": { "mount": "0f36cca…", "part": "body.panel-van@1" }
-  },
-  "name": "rear-turbine",
-  "plan": "7db56bc…",
-  "replaces": "rim.basket@1",
-  "report": "b5cd83e…",
-  "review": "6141543…",
-  "role": "WheelRL__Rim",
-  "selection": { "id": "rim.turbine@1", … },
-  "substitute": "rim.turbine@1",
-  "trial_mount": "169b545…",
-  "trim": "panel-van"
-}
+```text
+recorded rim-trial/drive (#2): car.engine observation by inspector
+recorded rim-trial/3 (#3): accept car.engine by inspector, citing rim-trial/drive
+qualified rear-turbine: rim.turbine@1 replaces rim.basket@1 at WheelRL__Rim on trim panel-van
+trial rim-trial, fit report b5cd83e, engine review rim-trial/3
 ```
 
 The record pins the trial, plan, mount and mating body. It approves the rear-left position only:
@@ -224,19 +220,25 @@ botty-shop substitutes base WheelRL__Rim
 botty-shop substitutes base WheelFL__Rim
 ```
 
-The first lists `rear-turbine`, offering `rim.turbine@1` in place of `rim.basket@1`. The second returns `"approved": []`. Withdrawing the engine observation removes the offer:
+```text
+NAME          SUBSTITUTE     REPLACES
+rear-turbine  rim.turbine@1  rim.basket@1
+
+none
+```
+
+Withdrawing the engine observation removes the offer:
 
 ```sh
-botty-shop withdraw rim-trial drive inspector "Import was from a stale export"
+botty-shop withdraw rim-trial/drive inspector "Import was from a stale export"
 botty-shop substitutes base WheelRL__Rim
 ```
 
-```json
-{
-  "approved": [],
-  "candidate": "5294a535e6720c47567c0d350acafc82a425599fb5abf25d91618c71b5da8082",
-  "role": "WheelRL__Rim"
-}
+```text
+recorded rim-trial/4 (#4): withdraws rim-trial/drive
+rim-trial:car.engine  accept → needs-review
+
+none
 ```
 
 So does a lowered stance that moves the rear hub, or a change to a checked mating part.
@@ -254,20 +256,12 @@ botty-shop successor rim.basket@1
 botty-shop supersede rim.basket@2 rim.basket@1 "Reverse"
 ```
 
-`supersede` and `successor` both print the link:
-
-```json
-{
-  "previous": "rim.basket@1",
-  "reason": "Supplier reissued the basket rim",
-  "successor": "rim.basket@2"
-}
-```
-
-The reverse link is refused:
+`supersede` and `successor` both print the link, and the reverse link is refused:
 
 ```text
-Error: Cyclic supersession
+rim.basket@1 → rim.basket@2: Supplier reissued the basket rim
+rim.basket@1 → rim.basket@2: Supplier reissued the basket rim
+Error: Cyclic supersession: rim.basket@1 already leads back to rim.basket@2
 ```
 
 Finishes use a `finish:` prefix, as in `supersede finish:mint@1 finish:blue@2 "Summer palette"`. Editions released with the old finish keep the original swatch.

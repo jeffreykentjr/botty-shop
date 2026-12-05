@@ -210,7 +210,7 @@ def prepare(name, project):
         ],
     }
     (project / "clearance.json").write_text(json.dumps(clearance, indent=2) + "\n")
-    (project / "botty.json").write_text(json.dumps(cat, indent=2) + "\n")
+    (project / "botty.json").write_text(json.dumps(cat, indent=2, sort_keys=True) + "\n")
 
 
 def main():

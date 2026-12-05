@@ -22,6 +22,12 @@ python3 tools/package_car.py rally-v2 trace/old --fixture old
 python3 tools/package_car.py rally-v2 trace/missing --fixture missing
 ```
 
+```text
+rally-v2: loaded requested.car (947189850d44)
+rally-v2: loaded requested.car (54695b3588b4)
+rally-v2: loaded fallback.car (54695b3588b4)
+```
+
 `old` puts Rally v1's bytes under the requested filename; `missing` omits the requested car, so the loader falls back to Rally v1. Each directory holds `recipe.json`, `manifest.json`, `load.json` and `track.pck`. `load.json` hashes the bytes the loader passed to the glTF importer.
 
 ### Register the loads
@@ -36,15 +42,19 @@ botty-shop register-load tour-missing missing
 botty-shop loads rally-v2
 ```
 
-```json
-[
-  { …, "event": "tour-clean", "fallback_reason": "", …, "selected_resource": "requested.car", "selected_sha256": "9471898…", … },
-  { …, "event": "tour-missing", "fallback_reason": "requested resource missing", …, "selected_resource": "fallback.car", "selected_sha256": "54695b3…", … },
-  { …, "event": "tour-old", "fallback_reason": "", …, "selected_resource": "requested.car", "selected_sha256": "54695b3…", … }
-]
+```text
+registered tour-clean: requested.car 9471898 for rally-v2
+registered tour-old: requested.car 54695b3 for rally-v2
+registered tour-missing: fallback.car 54695b3 for rally-v2
+
+rally-v2 release sha256 9471898
+LOAD          RESOURCE       LOADED   BYTES OF  FALLBACK
+tour-clean    requested.car  9471898  rally-v2
+tour-missing  fallback.car   54695b3  rally-v1  requested resource missing
+tour-old      requested.car  54695b3  rally-v1
 ```
 
-Rally v2's release digest is `9471898…`; Rally v1's is `54695b3…`:
+`BYTES OF` names the release whose GLB has the loaded bytes:
 
 | Load | What the game ran |
 | --- | --- |
@@ -64,7 +74,7 @@ botty-shop register-load tour-clean old
 Error: Immutable loads record tour-clean has different contents
 ```
 
-A requirement can demand load evidence before first release: package the staged candidate with `package_car.py --project PROJECT --candidate CANDIDATE`, register the load and cite it with `evidence --load-event`. A load that fell back to other bytes cannot support it.
+A requirement can demand load evidence before first release: package the staged candidate with `package_car.py --project PROJECT --candidate NAME`, which takes any candidate handle, register the load and cite it with `evidence --load-event`. A load that fell back to other bytes cannot support it.
 
 ### Record installations on a saved car
 
@@ -76,6 +86,7 @@ botty-shop service tour second tour-old "Changed pack"
 ```
 
 ```text
+recorded tour/first: load tour-clean installed 9471898
 Error: Save changed; supply current event as --previous
 ```
 
@@ -84,11 +95,12 @@ botty-shop service tour second tour-old "Changed pack" --previous first
 botty-shop garage-history tour
 ```
 
-```json
-[
-  { "edition": "rally-v2", "event": "first", "installed_sha256": "9471898…", "instance": "tour", "load": "tour-clean", "package": "…", "previous": null, "reason": "New save" },
-  { "edition": "rally-v2", "event": "second", "installed_sha256": "54695b3…", "instance": "tour", "load": "tour-old", "package": "…", "previous": "first", "reason": "Changed pack" }
-]
+```text
+recorded tour/second: load tour-old installed 54695b3
+
+EVENT   PREVIOUS  LOAD        INSTALLED  BYTES OF
+first   -         tour-clean  9471898    rally-v2
+second  first     tour-old    54695b3    rally-v1
 ```
 
 The save asked for Rally v2 both times but now runs Rally v1's bytes.
@@ -101,67 +113,50 @@ The save asked for Rally v2 both times but now runs Rally v1's bytes.
 botty-shop impact nose.stock@1
 ```
 
-```json
-{
-  "candidates": [ … ],
-  "editions": [
-    { "candidate": "b7f3eae…", "design_paths": ["Front"], "edition": "rally-v1", "installation": "unknown", "loads": [] },
-    { "candidate": "569217f…", "design_paths": [], "edition": "rally-v2", "installation": "observed", "loads": ["tour-clean", "tour-missing", "tour-old"] },
-    { "candidate": "9e82c51…", "design_paths": ["Front"], "edition": "street-v1", "installation": "unknown", "loads": [] }
-  ],
-  "loads": [
-    { "load": "tour-clean", "package": "…", "possible_editions_and_paths": [["rally-v2", []]], "selected_sha256": "9471898…", "status": "unaffected" },
-    { "load": "tour-missing", "package": "…", "possible_editions_and_paths": [["rally-v1", ["Front"]]], "selected_sha256": "54695b3…", "status": "affected" },
-    { "load": "tour-old", "package": "…", "possible_editions_and_paths": [["rally-v1", ["Front"]]], "selected_sha256": "54695b3…", "status": "affected" }
-  ],
-  "orders": [],
-  "part": "nose.stock@1",
-  "saves": [
-    { "current": { "event": "second", …, "status": "affected" }, "history": [ … ], "instance": "tour" }
-  ]
-}
+```text
+nose.stock@1
+CANDIDATE  NAMES   STATUS    PATHS
+9e82c51    street  released  Front
+b7f3eae    stock   released  Front
+EDITION    AS DESIGNED  INSTALLATION  LOADS
+rally-v1   Front        unknown       -
+rally-v2   -            observed      tour-clean, tour-missing, tour-old
+street-v1  Front        unknown       -
+LOAD          LOADED   STATUS      POSSIBLE EDITIONS
+tour-clean    9471898  unaffected  rally-v2
+tour-missing  54695b3  affected    rally-v1
+tour-old      54695b3  affected    rally-v1
+SAVE  CURRENT EVENT  STATUS
+tour  second         affected
+no orders
 ```
 
-Rally v2 does not carry the stock nose by design, yet two of its packages shipped it and the saved car `tour` runs it now. The editions that carry it by design have no registered loads, so their status is `unknown`. `orders` lists effectivity records that change the part.
+Rally v2 does not carry the stock nose by design, yet two of its packages shipped it and the saved car `tour` runs it now. The editions that carry it by design have no registered loads, so their status is `unknown`. The candidates section includes unreleased and rejected candidates, and the last lists effectivity records that change the part. `--fields loads` prints one section; `--status affected` keeps the affected loads.
 
 ## Trace an observation forward
 
-Suppose Rally v2's fit observation came from the wrong capture. The showcase labeled it `rally-v2-front`. Withdraw it and trace forward:
+Suppose Rally v2's fit observation came from the wrong capture. The showcase labeled it `fit`. Withdraw it and trace forward:
 
 ```sh
-botty-shop withdraw rally-v2 rally-v2-front "fit inspector" "Capture came from another car"
-botty-shop trace-forward rally-v2-front
+botty-shop withdraw rally-v2/fit "fit inspector" "Capture came from another car"
+botty-shop trace-forward rally-v2/fit
 ```
 
-```json
-{
-  "dependent_observations": [ … ],
-  "editions": [
-    { "decisions": [], "edition": "rally-v1", "ground_cited": false, "installation": "unknown" },
-    {
-      "decisions": [{
-        "at_release": { "scope": "WheelFL.fit", "status": "accept", … },
-        "cited": [ … ],
-        "current": { "scope": "WheelFL.fit", "status": "needs-review", … },
-        "live": []
-      }],
-      "edition": "rally-v2",
-      "ground_cited": true,
-      "installation": "observed"
-    },
-    { "decisions": [], "edition": "street-v1", "ground_cited": false, "installation": "unknown" }
-  ],
-  "installations": [
-    { "load": "tour-clean", …, "service_events": [{ "event": "first", "instance": "tour", … }], "status": "affected" },
-    { "load": "tour-missing", …, "service_events": [], "status": "unaffected" },
-    { "load": "tour-old", …, "service_events": [{ "event": "second", "instance": "tour", … }], "status": "unaffected" }
-  ],
-  "observation": "…",
-  "withdrawn": true
-}
+```text
+recorded rally-v2/6 (#6): withdraws rally-v2/fit
+rally-v2:WheelFL.fit  accept → needs-review
+flags rally-v2
+
+rally-v2/fit (withdrawn)
+EDITION   DECISION              AT RELEASE → NOW       LIVE SUPPORT
+rally-v2  rally-v2:WheelFL.fit  accept → needs-review  none
+LOAD          STATUS      SAVES
+tour-clean    affected    tour/first
+tour-missing  unaffected
+tour-old      unaffected  tour/second
 ```
 
-`ground_cited` marks editions whose decisions cited the observation. Rally v2's fit decision lost its only support and needs review; its release record still shows the accept. Only the clean load ran Rally v2's bytes, so only the save's first installation relied on the observation. When loaded bytes match several releases that disagree on the observation, the status is `unknown`.
+The table lists the editions whose decisions cited the observation; `--json` also lists the editions that did not, with `ground_cited: false`. Rally v2's fit decision lost its only support and needs review; its release record still shows the accept. Only the clean load ran Rally v2's bytes, so only the save's first installation relied on the observation. When loaded bytes match several releases that disagree on the observation, the status is `unknown`.
 
 ## Trace a saved car back
 
@@ -171,39 +166,19 @@ For each installation on a save, `trace-back` returns the releases whose bytes m
 botty-shop trace-back tour
 ```
 
-```json
-{
-  "history": [
-    {
-      "event": "first", "load": "tour-clean", …,
-      "possible_releases": [{
-        "at_release": [{ "scope": "car.engine", "status": "accept", … }, { "scope": "WheelFL.fit", "status": "accept", … }],
-        …
-        "current": [{ "scope": "car.engine", "status": "accept", … }, { "scope": "WheelFL.fit", "status": "needs-review", … }],
-        "edition": "rally-v2",
-        "grounds": { … },
-        …
-      }],
-      …
-    },
-    {
-      "event": "second", "load": "tour-old", …,
-      "possible_releases": [{
-        "at_release": [{ "scope": "car.engine", "status": "accept", … }, { "scope": "WheelFL.fit", "status": "accept", … }],
-        …
-        "current": [{ "scope": "car.engine", "status": "accept", … }, { "scope": "WheelFL.fit", "status": "accept", … }],
-        "edition": "rally-v1",
-        …
-      }],
-      …
-    }
-  ],
-  "instance": "tour"
-}
+```text
+tour/first: load tour-clean installed 9471898
+  rally-v2 (receipt 680166c)
+  REQUIREMENT  AT RELEASE  NOW           EVIDENCE
+  car.engine   accept      accept        inspections/rally-v2-engines.json
+  WheelFL.fit  accept      needs-review  inspections/godot-rally-v2.png
+tour/second: load tour-old installed 54695b3
+  rally-v1 (receipt d533b3d)
+  REQUIREMENT  AT RELEASE  NOW     EVIDENCE
+  car.engine   accept      accept  inspections/rally-v1-engines.json
+  WheelFL.fit  accept      accept  inspections/godot-rally-v1.png
 ```
 
-`grounds` holds each release's review records. The first installation's observations attach `inspections/rally-v2-engines.json` and `inspections/godot-rally-v2.png`; the second's attach Rally v1's two files.
-
-The second installation traces to Rally v1 even though its package was built for Rally v2, and Rally v1's evidence is intact. Each attachment in the full response carries its SHA-256 for checking against what reviewers saw.
+The second installation traces to Rally v1 even though its package was built for Rally v2, and Rally v1's evidence is intact. `--json` carries each attachment's SHA-256 for checking against what reviewers saw.
 
 `impact` and `trace-back` also take `--as-of`, like the review queries, and answer as they did at an earlier edition, transaction or time ([Core model](model.md#the-transaction-log)).

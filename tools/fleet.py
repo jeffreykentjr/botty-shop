@@ -184,7 +184,7 @@ def prepare(name, project, wheel_sets=False):
     )
     if wheel_sets:
         fit_wheel_sets(name, project, catalog)
-    (project / "botty.json").write_text(json.dumps(catalog, indent=2) + "\n")
+    (project / "botty.json").write_text(json.dumps(catalog, indent=2, sort_keys=True) + "\n")
 
 
 def release(name, project, dest):
@@ -192,11 +192,11 @@ def release(name, project, dest):
 
     def cli(*args):
         return json.loads(
-            subprocess.check_output([binary, "--project", project, *args])
+            subprocess.check_output([binary, "--project", project, "--json", *args])
         )
 
-    candidate = cli("propose", name)["candidate"]
-    receipt = cli("publish", candidate, name)
+    cli("propose", name, "--name", name)
+    receipt = cli("publish", name)
     path = project / receipt["glb"]
     data = path.read_bytes()
     if digest(data) != receipt["sha256"]:

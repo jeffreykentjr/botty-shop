@@ -68,22 +68,50 @@ impl Session {
             "Supply author and scope"
         );
         if let Some(id) = &candidate {
+            let order = &self.candidate(id)?["work_order"];
             ensure!(
-                self.candidate(id)?["work_order"]["request"] == name,
+                order["request"] == name,
                 "Candidate belongs to another request"
+            );
+            ensure!(
+                order["alternative"].is_null() || order["alternative"] == alternative,
+                "Candidate implements alternative {}",
+                order["alternative"].as_str().unwrap_or("")
             );
         }
         ensure!(
             !matches!(verdict, Verdict::Accept) || candidate.is_some(),
-            "Accepted alternative needs its candidate"
+            "No candidate proposed for {name}:{alternative}; propose one with --request {name} --alternative {alternative}"
         );
         let key = digest(&encoded(&(name, alternative))?);
         self.save("request-decisions",&key,json!({"request":name,"alternative":alternative,"author":author,"verdict":verdict,"scope":scope,"candidate":candidate}))
     }
 
+    /// The request, its decisions, and the newest candidate proposed for each
+    /// alternative with its GLB digest and disposition.
     pub(super) fn show_request(&self, name: &str) -> Result<Value> {
         let mut request = self.record("requests", name)?;
-        request["decisions"] = json!(self.related("request-decisions", "request", name)?);
+        let decisions = self.related("request-decisions", "request", name)?;
+        let mut proposals = Vec::new();
+        for alternative in request["alternatives"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+        {
+            let alternative = alternative.as_str().unwrap_or("");
+            let candidate = self.proposal(name, alternative)?;
+            let sha = match &candidate {
+                Some(id) => self.candidate(id)?["file"]["sha256"].clone(),
+                None => Value::Null,
+            };
+            let verdict = decisions
+                .iter()
+                .find(|d| d["alternative"] == alternative)
+                .map_or(Value::Null, |d| d["verdict"].clone());
+            proposals.push(json!({"alternative":alternative,"candidate":candidate,"sha256":sha,"verdict":verdict}));
+        }
+        request["decisions"] = json!(decisions);
+        request["proposals"] = json!(proposals);
         Ok(request)
     }
 

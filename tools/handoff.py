@@ -49,10 +49,10 @@ def export(project, edition, rights_file, dest):
 
     def cli(*args):
         return json.loads(
-            subprocess.check_output([binary, "--project", project, *args])
+            subprocess.check_output([binary, "--project", project, "--json", *args])
         )
 
-    history = cli("history", edition)
+    history = cli("history", edition, "--at-release")
     receipt = history["at_release"]
     bom = receipt["bom"]
     file = bom["file"]
@@ -104,7 +104,7 @@ def export(project, edition, rights_file, dest):
     for sha, notice in notices.items():
         payload["notices/" + sha + ".txt"] = notice
     if not restricted:
-        cli("publish", receipt["candidate"], edition)
+        cli("stage", edition)
         data = (project / receipt["glb"]).read_bytes()
         if digest(data) != receipt["sha256"]:
             raise ValueError("Edition digest differs")
@@ -211,7 +211,7 @@ def starter_rights(project, edition, dest):
             known[rev, signature] = license_file
     binary = shop_binary()
     history = json.loads(
-        subprocess.check_output([binary, "--project", project, "history", edition])
+        subprocess.check_output([binary, "--project", project, "--json", "history", edition])
     )
     for rev, sig in history["at_release"]["bom"]["file"]["part_bindings"].items():
         licence = known.get((rev, sig))

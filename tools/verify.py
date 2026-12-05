@@ -31,7 +31,6 @@ from pathlib import Path
 import re
 import shutil
 import signal
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -408,7 +407,7 @@ def unguarded(weak_cfg):
 
 def shop(project, *args):
     result = subprocess.run(
-        [ROOT / "target" / "debug" / "botty-shop", "--project", project, *args],
+        [ROOT / "target" / "debug" / "botty-shop", "--project", project, "--json", *args],
         text=True,
         capture_output=True,
     )
@@ -433,18 +432,10 @@ def showcase_traces(directory):
     )
     rows = []
     for root in (project, project / "van"):
-        policy = json.loads((root / "botty.json").read_text())["policy"]
-        gated = set(policy.get("required", [])) | set(policy.get("requirements", {}))
-        ledger = sqlite3.connect(
-            f"file:{root / '.botty-shop' / 'ledger.sqlite'}?mode=ro", uri=True
-        )
-        query = "SELECT key, value FROM records WHERE collection = ? ORDER BY key"
-        candidates = [(k, json.loads(v)["trim"]) for k, v in ledger.execute(query, ("candidates",))]
-        editions = {}
-        for name, _ in ledger.execute(query, ("editions",)):
-            editions.setdefault(shop(root, "history", name)["candidate"], []).append(name)
-        ledger.close()
-        for candidate, trim in candidates:
+        policy = shop(root, "policy")
+        gated = set(policy["required"]) | set(policy.get("requirements", {}))
+        for row in shop(root, "list", "candidates"):
+            candidate = row["candidate"]
             records = shop(root, "history", candidate)["records"].values()
             scopes = {r["scope"] for r in records if r.get("scope")}
             for scope in sorted(scopes | gated):
@@ -454,8 +445,8 @@ def showcase_traces(directory):
                     {
                         "source": "tools/showcase.py",
                         "candidate": candidate,
-                        "trim": trim,
-                        "editions": editions.get(candidate, []),
+                        "trim": row["trim"],
+                        "editions": row["editions"],
                         "requirement": scope,
                         "path": path,
                     }

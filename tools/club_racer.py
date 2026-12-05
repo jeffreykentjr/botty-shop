@@ -34,31 +34,34 @@ def run(record=False):
                     shop_binary(),
                     "--project",
                     project,
+                    "--json",
                     *args,
                 ],
                 capture_output=True,
                 text=True,
             )
             if not ok:
-                assert result.returncode and "colormap.png" in result.stderr, (
-                    result.stderr
-                )
-                return
+                assert result.returncode, result.stdout
+                return json.loads(result.stdout)
             assert result.returncode == 0, result.stderr
             return json.loads(result.stdout)
 
         texture = project / "Textures/colormap.png"
         palette = texture.read_bytes()
         texture.unlink()
-        cli("propose", "race", ok=False)
+        refused = cli("propose", "race", ok=False)
+        assert refused["code"] == "preflight", refused
+        assert refused["violations"][0]["path"] == "pins.Textures/colormap.png", refused
         texture.write_bytes(palette)
-        proposal = cli(
+        cli(
             "propose",
             "race",
             "--intent",
             "Normalize supplier frame and deliver the club racer with its palette",
+            "--name",
+            "club-racer",
         )
-        receipt = cli("publish", proposal["candidate"], "club-racer")
+        receipt = cli("publish", "club-racer")
         path = project / receipt["glb"]
         data = path.read_bytes()
         length = struct.unpack_from("<I", data, 12)[0]

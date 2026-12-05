@@ -11,10 +11,11 @@ Requires stable Rust, Node.js 22.12+ or 24, and Python 3.11+.
 ```sh
 cargo install --locked --path .
 python3 tools/showcase.py my-garage
+botty-shop --project my-garage show rally-v2
 python3 tools/drive.py --project my-garage --edition rally-v2
 ```
 
-The showcase releases Street v1, Rally v1 and Rally v2 with the supplier's revised nose, then rejects the supplier's oversized tires on the Panel Van, which overlap every wheel arch by 70 mm, and releases the van on its stock tires. Open <http://127.0.0.1:8040/> to drive it. Run `python3 tools/drive.py` with no arguments to browse every released car in the repository.
+The showcase releases Street v1, Rally v1 and Rally v2 with the supplier's revised nose, then rejects the supplier's oversized tires on the Panel Van, which overlap every wheel arch by 70 mm, and releases the van on its stock tires. `show rally-v2` prints what shipped: its change order, GLB digest, and the decisions at release beside the decisions now. Open <http://127.0.0.1:8040/> to drive it. Run `python3 tools/drive.py` with no arguments to browse every released car in the repository.
 
 Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute demo](book/src/demo.md). Build it with `mdbook build book`.
 

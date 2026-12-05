@@ -23,34 +23,40 @@ def exercise(project):
 
     def cli(*args, fail=None):
         result = subprocess.run(
-            [BIN, "--project", project, *args], capture_output=True, text=True
+            [BIN, "--project", project, "--json", *args], capture_output=True, text=True
         )
         if fail:
-            assert result.returncode and fail in result.stderr, (args, result.stderr)
-            return
+            assert result.returncode, (args, result.stdout)
+            error = json.loads(result.stdout)
+            assert error["code"] == fail, (args, error)
+            return error
         assert result.returncode == 0, (args, result.stderr)
         return json.loads(result.stdout)
+
+    def violations(error):
+        return {(v["code"], v["path"]) for v in error["violations"]}
 
     stock = cli("history", cases["rally-v1"])["candidate"]
     fixed = cli("history", cases["rally-v2"])["candidate"]
     receipt = releases["rally-v2"]
 
-    # Labels resolve to digests before a command runs and bind once, to one record of one kind.
+    # Names resolve to digests before a command runs and bind once, to one candidate.
     assert cli("history", "sport-nose")["candidate"] == fixed
     again = cli("propose", "rally", "--name", "stock", "--intent", "Establish the stock rally edition")
-    assert again["candidate"] == stock
-    cli("propose", "rally", "--name", "stock", fail="Label stock already names another record")
-    cli("propose", "street", "--name", "rally-v1", fail="Label rally-v1 is an edition of another candidate")
-    cli("publish", "street", "stock", fail="Edition name is a label of another record")
+    assert again["candidate"] == stock and again["names"] == ["stock"]
+    assert cli("propose", "rally", "--name", "stock", fail="name-taken")["name"] == "stock"
+    cli("propose", "street", "--name", "rally-v1", fail="name-taken")
+    cli("publish", "street", "stock", fail="name-taken")
     cli(
-        "decide", "sport-nose", "WheelFL.fit", "reviewer", "accept", "Fit report as ground",
-        "--support", "rally-v2-fit", fail="Label rally-v2-fit names a fit report, not an observation",
+        "decide", "sport-nose", "WheelFL.fit", "reviewer", "accept", "Engine evidence as ground",
+        "--support", "engine", fail="error",
     )
-    cli("stage", "no-such-label", fail="No digest or label no-such-label")
-    cli("check", "rally", "--name", "draft", fail="Only propose stores a candidate to label")
-    staged = cli("stage", "rally-v2", "--output", "exports/rally-v2.glb")
+    assert cli("stage", "sport-nose-v9", fail="unknown-handle")["suggestions"] == ["sport-nose"]
+    cli("check", "rally", "--name", "draft", fail="error")
+    staged = cli("stage", "rally-v2", "--to", "exports/rally-v2.glb")
+    assert staged["edition"] == "rally-v2" and staged["candidate"] == fixed
     assert (project / staged["output"]).read_bytes() == (project / staged["glb"]).read_bytes()
-    cli("stage", "rally-v2", "--output", "../outside.glb", fail="Path outside project")
+    cli("stage", "rally-v2", "--to", "../outside.glb", fail="path-outside-project")
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         assert all(
             r == receipt
@@ -81,32 +87,35 @@ def exercise(project):
     export.unlink()
     assert cli("publish", fixed, "rally-v2") == receipt
     assert hashlib.sha256(export.read_bytes()).hexdigest() == receipt["sha256"]
-    cli("publish", stock, "rally-v2", fail="immutable")
+    assert cli("publish", stock, "rally-v2", fail="edition-immutable")["candidate"] == fixed
 
     # A later ruling needs one live ground. Compare at the scope used by the measurement.
-    def observe(note):
+    def observe(note, label):
         return cli(
             "evidence",
-            stock,
+            "stock",
             "WheelFL.pivot",
             "mechanic",
             note,
             "--depends-on",
             "part:WheelFL",
+            "--label",
+            label,
         )["id"]
 
-    first, second = observe("Bench inspection"), observe("Second hub measurement")
+    first, second = observe("Bench inspection", "bench"), observe("Second hub measurement", "hub")
+    cli("evidence", "stock", "WheelFL.pivot", "mechanic", "Again", "--label", "hub", fail="name-taken")
     cli(
         "decide",
-        stock,
+        "stock",
         "WheelFL.pivot",
         "inspector",
         "accept",
         "Independent measurements",
         "--support",
-        first,
+        "bench",
         "--support",
-        second,
+        "hub",
     )
     compare = cli("compare", stock, fixed)
     assert compare["selections"] == [
@@ -117,15 +126,14 @@ def exercise(project):
         for r in compare["observations"]
         if r["id"] in (first, second)
     )
-    for key in (first, second):
-        cli("withdraw", stock, key, "mechanic", "Measurement setup withdrawn")
-        state = next(
-            r["status"]
-            for r in cli("history", stock)["current"]
-            if r["scope"] == "WheelFL.pivot"
-        )
-        assert state == ("accept" if key == first else "needs-review")
-    cli("publish", stock, "late", fail="Release blocked")
+    for label in ("bench", "hub"):
+        effects = cli("withdraw", "stock/" + label, "mechanic", "Measurement setup withdrawn")["effects"]
+        moved = [(d["scope"], d["from"], d["to"]) for d in effects["decisions"]]
+        assert moved == ([] if label == "bench" else [("WheelFL.pivot", "accept", "needs-review")])
+        assert effects["editions"] == []
+    cli("withdraw", "stock/hub", "mechanic", "Twice", fail="error")
+    blocked = cli("publish", stock, "late", fail="release-blocked")
+    assert [b["scope"] for b in blocked["blocking"]] == ["WheelFL.pivot"]
     historical = cli("history", "rally-v1")
     assert historical["at_release"] == releases["rally-v1"]
     assert historical["at_release"]["review_order"] != historical["order"]
@@ -133,29 +141,21 @@ def exercise(project):
     # A new policy applies to new editions, while the earlier edition remains recoverable.
     catalog = project / "botty.json"
     original = catalog.read_bytes()
-    updated = json.loads(original)
-    updated["policy"]["required"].append("car.lighting")
-    catalog.write_text(json.dumps(updated))
-    cli("publish", fixed, "after-policy", fail="car.lighting")
+    assert "car.lighting" in cli("policy", "--require", "car.lighting")["required"]
+    assert cli("publish", fixed, "after-policy", fail="release-blocked")["missing"] == ["car.lighting"]
     assert cli("publish", fixed, "rally-v2") == receipt
-    catalog.write_bytes(original)
-    cli(
-        "check",
-        "rally",
-        "--baseline",
-        fixed,
-        "--preserve",
-        "Front",
-        fail="[preserved-changed] Front",
-    )
+    cli("policy", "--unrequire", "car.lighting")
+    assert catalog.read_bytes() == original
+    refused = cli("check", "rally", "--baseline", "rally-v2", "--preserve", "Front", fail="preflight")
+    assert violations(refused) == {("preserved-changed", "Front")}
     updated = json.loads(original)
     updated["parts"]["nose.stock@1"] = updated["parts"]["nose.sport@2"]
     catalog.write_text(json.dumps(updated))
-    cli("propose", "rally", fail="[source-rebind] parts.nose.stock@1")
+    assert ("source-rebind", "parts.nose.stock@1") in violations(cli("propose", "rally", fail="preflight"))
     updated = json.loads(original)
     updated["pins"]["parts/rally-v1.glb"] = "0" * 64
     catalog.write_text(json.dumps(updated))
-    cli("propose", "rally", fail="[stale-pin] pins.parts/rally-v1.glb")
+    assert ("stale-pin", "pins.parts/rally-v1.glb") in violations(cli("propose", "rally", fail="preflight"))
     catalog.write_bytes(original)
     assert cli("schema")["catalog"] == json.loads(
         (ROOT / "docs/catalog.schema.json").read_text()
@@ -170,7 +170,7 @@ def exercise(project):
     blob = project / ".botty-shop/attachments" / attached
     old = blob.read_bytes()
     blob.write_bytes(b"incomplete")
-    cli("history", fixed, fail="attachment digest mismatch")
+    assert cli("history", fixed, fail="digest-mismatch")["collection"] == "attachments"
     blob.write_bytes(old)
     # The ledger refuses in-place edits at write time, even through raw SQL,
     # and a review head cannot be rewound past later events.
@@ -196,8 +196,8 @@ def exercise(project):
     with sqlite3.connect(db) as conn:
         conn.execute("DROP TRIGGER records_append_only_update")
         conn.execute(rewrite, (json.dumps(tampered).encode(),))
-    cli("where-used", "wheel.fl@1", fail="Release record digest mismatch")
-    cli("publish", fixed, "rally-v2", fail="Release record digest mismatch")
+    cli("where-used", "wheel.fl@1", fail="digest-mismatch")
+    cli("publish", fixed, "rally-v2", fail="digest-mismatch")
 
 
 if __name__ == "__main__":

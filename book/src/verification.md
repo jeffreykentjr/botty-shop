@@ -88,21 +88,28 @@ With `Weak = FALSE`, `Safe` holds on all 580 distinct states (4,160 generated, d
 | `Propose` | `propose street` |
 | `Inspect` | `evidence CANDIDATE car.engine …` for each new observation |
 | `Decide` | `decide … --support OBS …`, superseding the previous decision |
-| `Withdraw` | `withdraw CANDIDATE OBS …` |
+| `Withdraw` | `withdraw OBS …` |
 | `Reopen` | `withdraw` the current decision |
-| `Policy` | set `policy.required` to `["car.engine"]` or `[]` in `botty.json` |
+| `Policy` | `policy --require car.engine` or `policy --unrequire car.engine` |
 | `Publish` | `publish`, which must succeed exactly when `Allowed` holds in the state before it |
 
-Here that is two commands on a fresh project with `policy.required` set to `["car.engine"]`:
+Here that is three commands on a fresh project:
 
 ```sh
+botty-shop policy --require car.engine --unrequire WheelFL.fit
 botty-shop propose street --name street
 botty-shop publish street street-v1
 ```
 
 ```text
-Error: Release blocked. Open inspection decisions []. Required inspections ["car.engine"]
+required  car.engine
+stored street (trim street)
+…
+Error: Release blocked
+  required inspections without a live accepted decision: car.engine
 ```
+
+With `--json` the refusal is `{"code": "release-blocked", "blocking": [], "missing": ["car.engine"], …}`, which is what the test asserts.
 
 ```sh
 cargo test --locked --test release_guard
@@ -215,7 +222,25 @@ All 25,012 traces from the weak build are valid against the weakened model, and 
 From the checkout, with the [release example](release.md#withdrawal-after-release) in `garage` after both engine observations are withdrawn:
 
 ```sh
-botty-shop --project garage trace rally-v1 car.engine > engine.json
+botty-shop --project garage trace rally-v1 car.engine
+```
+
+```text
+STEP  ACTION    PROPOSED  OBSERVED  WITHDRAWN  RULING  CITED  REQUIRED  FROZEN
+0     -         no        -         -          open    -      yes       empty
+1     Propose   yes       -         -          open    -      yes       empty
+2     Inspect   yes       a         -          open    -      yes       empty
+3     Inspect   yes       a, b      -          open    -      yes       empty
+4     Decide    yes       a, b      -          accept  a, b   yes       empty
+5     Publish   yes       a, b      -          accept  a, b   yes       accept, claimed, evidence, policy
+6     Withdraw  yes       a, b      a          accept  a, b   yes       accept, claimed, evidence, policy
+7     Withdraw  yes       a, b      a, b       accept  a, b   yes       accept, claimed, evidence, policy
+```
+
+`--json` prints the same steps as a Dive trace, which `dive validate-trace` checks against the model:
+
+```sh
+botty-shop --project garage --json trace rally-v1 car.engine > engine.json
 dive validate-trace models/Release.tla --config models/Release.cfg --trace engine.json --claim behavior
 ```
 
@@ -296,14 +321,6 @@ botty-shop check rally --set Front=wheel.fl@1 --set WheelRR=missing@1 \
 ```
 
 ```text
-{
-  "violations": [
-    { "code": "unknown-part",   "path": "WheelRR",         "detail": "Unknown part missing@1" },
-    { "code": "kind-mismatch",  "path": "Front",           "detail": "Front requires front, received wheel (wheel.fl@1)" },
-    { "code": "non-finite",     "path": "WheelFL",         "detail": "Expected three finite chassis coordinates" },
-    { "code": "unknown-finish", "path": "finishes.chrome", "detail": "Unknown finish chrome" }
-  ]
-}
 Error: Preflight found 4 violations
   [unknown-part] WheelRR: Unknown part missing@1
   [kind-mismatch] Front: Front requires front, received wheel (wheel.fl@1)
@@ -311,15 +328,15 @@ Error: Preflight found 4 violations
   [unknown-finish] finishes.chrome: Unknown finish chrome
 ```
 
-The CLI prints the report as JSON on stdout and as lines on stderr and exits 1; MCP returns the same report as `structuredContent` with `isError: true`. Tests assert on codes.
+The CLI prints the violations as lines on stderr and exits 1. With `--json` it also prints the report on stdout as `{"code": "preflight", "violations": [{"code": …, "path": …, "detail": …}]}`, and MCP returns the same report as `structuredContent` with `isError: true`. Tests assert on codes.
 
 | Area | Codes |
 | --- | --- |
 | Catalog | `invalid-catalog`, `unsupported-schema`, `schema-feature`, `no-mounts`, `invalid-identifier`, `empty-rule` |
 | Selection | `malformed-argument`, `unknown-trim`, `unknown-finish`, `unknown-mount`, `unknown-part`, `unknown-request`, `missing-selection`, `undeclared-occurrence`, `kind-mismatch`, `missing-required` |
 | Assemblies and geometry | `invalid-assembly`, `cycle`, `reserved-separator`, `invalid-rotation`, `non-finite` |
-| Sources and revisions | `stale-pin`, `revision-rebind`, `source-rebind` |
-| Change orders | `preserve-without-baseline`, `preserved-changed`, `request-baseline` |
+| Sources and revisions | `stale-pin`, `missing-source`, `revision-rebind`, `source-rebind` |
+| Change orders | `preserve-without-baseline`, `preserved-changed`, `request-baseline`, `unknown-alternative` |
 
 ## Append-only ledger
 
@@ -365,9 +382,9 @@ Error: Verification found 1 problem
   Record editions rally-v1 differs from its logged digest
 ```
 
-`verify` also prints its report on stdout, with the record under `ledger.altered`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. The shop recreates any dropped trigger the next time it opens the ledger.
+`verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. The shop recreates any dropped trigger the next time it opens the ledger.
 
-`ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; `tests/workflow.py` repeats the refusals and the digest check on a full project, and `tests/ledger.py` tampers with a showcase ledger: an edited part binding, a deleted label, a forged release inserted outside the log and a rewritten transaction.
+`ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; `tests/workflow.py` repeats the refusals and the digest check on a full project, and `tests/ledger.py` tampers with a showcase ledger: an edited part binding, a deleted name, a forged release inserted outside the log and a rewritten transaction.
 
 ## Result files
 

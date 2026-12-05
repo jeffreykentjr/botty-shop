@@ -17,49 +17,42 @@ botty-shop propose panel-van --name stock-tires
 botty-shop propose panel-van --name oversize-trial \
   --set WheelFL__Tire=tire.oversize@1 --set WheelFR__Tire=tire.oversize@1 \
   --set WheelRL__Tire=tire.oversize@1 --set WheelRR__Tire=tire.oversize@1
-botty-shop inspect-fit stock-tires clearance.json --name stock-fit
-botty-shop inspect-fit oversize-trial clearance.json --name oversize-fit
+botty-shop inspect-fit stock-tires clearance.json
+botty-shop inspect-fit oversize-trial clearance.json
 ```
 
-`--name` labels the candidate or report, so later commands name it instead of its digest. The stock report passes at 0.068 m on all four corners. The oversized report:
+`--name` names each candidate, so later commands use the name instead of its digest. The two reports:
 
-```json
-{
-  "id": "52202e9077c3d025ea9338e39bf7ead27bf79e56672e698b0e72e1ba095f0162",
-  "report": {
-    "candidate": "196b46ab0e22231a3a2234363203ddd0d3f5c9a888670f79a45fbcbf5a63f595",
-    "findings": [
-      {
-        "characteristic": "Front-left arch clearance (m)",
-        "max": 0.12,
-        "min": 0.025,
-        "roles": ["WheelFL__Tire", "Body"],
-        "status": "fail",
-        "value": -0.07000003827385542
-      },
-      …
-    ],
-    "plan": "7613e2ca3fa880dcf613ecc2c952dfc2b100830ae06052697413f07e26d68083",
-    "revision": "panel-van-clearance@1",
-    "sample": "6bf944e4f42049ef2a23fe7c085f92f0f538727e26f31ae31dc20aad1c580523",
-    "scope": "car.clearance",
-    "status": "fail"
-  }
-}
+```text
+stock-tires  plan panel-van-clearance@1 (7613e2c)  sample 5efef64  pass
+report a5fdfa8
+STATUS  CHARACTERISTIC                  VALUE  MIN    MAX
+pass    Front-left arch clearance (m)   0.068  0.025  0.12
+pass    Front-right arch clearance (m)  0.068  0.025  0.12
+pass    Rear-left arch clearance (m)    0.068  0.025  0.12
+pass    Rear-right arch clearance (m)   0.068  0.025  0.12
+
+oversize-trial  plan panel-van-clearance@1 (7613e2c)  sample 6bf944e  fail
+report 52202e9
+STATUS  CHARACTERISTIC                  VALUE  MIN    MAX
+fail    Front-left arch clearance (m)   -0.07  0.025  0.12
+fail    Front-right arch clearance (m)  -0.07  0.025  0.12
+fail    Rear-left arch clearance (m)    -0.07  0.025  0.12
+fail    Rear-right arch clearance (m)   -0.07  0.025  0.12
 ```
 
-The arch underside sits 474 mm above each hub. The stock tire's top is 406 mm above it, 68 mm clear; the oversized tire's top is at 544 mm, a 70 mm overlap. The other three corners report the same.
+The arch underside sits 474 mm above each hub. The stock tire's top is 406 mm above it, 68 mm clear; the oversized tire's top is at 544 mm, a 70 mm overlap. Every corner reports the same. Both reports are stored; `--status fail` keeps only the failing rows, and `--json` prints the full report with the raw sample digest and the unrounded values.
 
 To see the contact in 3D, stage both cars and check them at 18° of lock in Blender:
 
 ```sh
-botty-shop stage stock-tires --output stock.glb
-botty-shop stage oversize-trial --output oversize.glb
+botty-shop stage stock-tires --to stock.glb
+botty-shop stage oversize-trial --to oversize.glb
 blender -b --factory-startup -P ../tools/coachworks/arch_probe.py -- stock.glb
 blender -b --factory-startup -P ../tools/coachworks/arch_probe.py -- oversize.glb
 ```
 
-After Blender's import log, each run prints one line:
+`stage --to` writes an immutable copy of the candidate's GLB inside the project and prints its path. After Blender's import log, each probe prints one line:
 
 ```text
 stock.glb: 0 intersecting triangle pairs at 18° lock; arch 474 mm, tire 406 mm above the hub: 68 mm clearance
@@ -108,66 +101,57 @@ A plan names its requirement, its revision and a list of checks, each with a cha
 
 `arch-clearance` sections the tire in its own center plane and takes the largest radius its surface reaches there, so the reading does not depend on where the tread blocks sit as the wheel turns. Interface measures read supplier declarations such as bead diameter; a part without them gives an `unmeasured` finding.
 
-The showcase measured each Rally edition against `kit/inspection/rally-fit.json`, which checks rolling radius, ground clearance, axle alignment and the swept envelope of the front-left wheel, and labeled each report after its edition. Run the plan again in `my-garage` against Rally v2:
+The showcase measured each Rally edition against `kit/inspection/rally-fit.json`, which checks rolling radius, ground clearance, axle alignment and the swept envelope of the front-left wheel, and cited each report from its fit observation. Run the plan again in `my-garage` against Rally v2:
 
 ```sh
 cd ../my-garage
 botty-shop inspect-fit rally-v2 rally-fit.json
 ```
 
-```json
-{
-  "id": "cce88af17741b52f963d856bd66a674dd732c8dd6910c807b4f3f2b13e4c36f5",
-  "report": {
-    "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
-    "findings": [
-      { "characteristic": "Front rolling radius (m)", "max": 0.44, "min": 0.4, "roles": ["WheelFL"], "status": "pass", "value": 0.4200000762939453 },
-      …
-    ],
-    "plan": "f89aa397a236673a6c556d7cc0791b3d913f01142b8d2e01d889660f2c3b6097",
-    "revision": "rally-front-v2",
-    "sample": "55b74e0169a05ddf4ce8fa5cfee6edfecec39baa893d6eac1767b61bcd86a553",
-    "scope": "WheelFL.fit",
-    "status": "pass"
-  }
-}
+```text
+rally-v2  plan rally-front-v2 (f89aa39)  sample 55b74e0  pass
+report cce88af
+STATUS  CHARACTERISTIC                                     VALUE  MIN   MAX
+pass    Front rolling radius (m)                           0.42   0.4   0.44
+pass    Body ground clearance on front tire (m)            0.315  0.28  0.36
+pass    Angular deviation from chassis axle (deg)          0      0     1
+pass    Lateral half-envelope at 21 degrees lock (m)       0.268  0     0.285
+pass    Vertical envelope including 50 mm bump travel (m)  0.47   0     0.49
 ```
 
-The report keeps the plan digest, method, raw coordinate sample and limits, so any finding can be recomputed.
+Measurement is deterministic, so this is the report the showcase stored. It keeps the plan digest, method, raw coordinate sample and limits, so any finding can be recomputed. `list reports --candidate rally-v2` lists a candidate's stored reports.
 
 ## Recording evidence
 
-`evidence CANDIDATE REQUIREMENT OBSERVER NOTE` appends an observation to the review chain. Options record method, engine, camera, lighting, attachment, requirement revision, fit report or package load, and input dependencies. Cite the showcase's Rally v1 report and narrow the observation to the front-left wheel:
+`evidence CANDIDATE REQUIREMENT OBSERVER NOTE` appends an observation to the review chain. Options record method, engine, camera, lighting, attachment, requirement revision, fit report or package load, and input dependencies. Cite Rally v1's fit report and narrow the observation to the front-left wheel:
 
 ```sh
 botty-shop evidence rally-v1 WheelFL.fit inspector "Front wheel measured in place" \
-  --method "inspect-fit rally-front-v2" --fit-report rally-v1-fit \
-  --depends-on part:WheelFL --depends-on mount:WheelFL
+  --method "inspect-fit rally-front-v2" --fit-report rally-v1 \
+  --depends-on part:WheelFL --depends-on mount:WheelFL --label hub
+botty-shop show rally-v1/hub
 ```
 
-```json
-{
-  "id": "53e92eaa4b0e0f04cb8cd2853aa83502a3995394d6643c3ed25b0ffd77b81d0a",
-  "record": {
-    "attachment": null,
-    "camera": null,
-    "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
-    "depends_on": ["part:WheelFL", "mount:WheelFL"],
-    "engine": null,
-    "fit_report": "6c7d3e29f8b99647c42fba35eed177489b3e428a347ac04fc5866c5f446a4e0e",
-    "lighting": null,
-    "method": "inspect-fit rally-front-v2",
-    "note": "Front wheel measured in place",
-    "observer": "inspector",
-    "parent": "447402d3d587ada984fb8134bc0f2b7a6f76eeac164b382ca572d2917ac695a8",
-    "recorded_unix_ms": 1796476250461,
-    "scope": "WheelFL.fit",
-    "type": "observation"
-  }
-}
+```text
+recorded rally-v1/hub (#6): WheelFL.fit observation by inspector, fit report 6c7d3e2
+
+rally-v1/hub  observation #6 on rally-v1, live
+scope         WheelFL.fit
+by            inspector
+note          Front wheel measured in place
+method        inspect-fit rally-front-v2
+parent        rally-v1/5
+fit report    6c7d3e2
+id            eb44a7c
 ```
 
-Labels are resolved before the command runs, so the record stores the report's digest. `parent` is the previous record in the chain. A fit report must belong to the same candidate; citing `rally-v2-fit` on Rally v1 fails with `Fit report has a different subject`. Attachments are stored under their SHA-256 and rechecked whenever the chain is read.
+`--fit-report rally-v1` names the candidate's one report on the observation's scope; a report prefix works too. Handles are resolved before the command runs, so the record stores the report's digest. `parent` is the previous record in the chain. A fit report must belong to the same candidate:
+
+```text
+Error: Fit report cce88af measures WheelFL.fit on rally-v2, not WheelFL.fit on rally-v1
+```
+
+Attachments are stored under their SHA-256 and rechecked whenever the chain is read.
 
 ## Reusing evidence
 
@@ -177,101 +161,118 @@ By default an observation depends on the whole export, so any GLB change makes i
 botty-shop compare rally-v1 rally-v2
 ```
 
-```json
-{
-  …
-  "observations": [
-    { "asset_inputs_match": false, "depends_on": ["export"], "scope": "car.engine", … },
-    { "asset_inputs_match": false, "depends_on": ["export"], "scope": "WheelFL.fit", … },
-    { "asset_inputs_match": true, "depends_on": ["part:WheelFL", "mount:WheelFL"], "scope": "WheelFL.fit", … }
-  ],
-  …
-}
+```text
+changed inputs  export, part:Front
+POSITION  BEFORE        AFTER
+Front     nose.stock@1  nose.sport@2
+OBSERVATION      SCOPE        DEPENDS ON                   INPUTS MATCH
+rally-v1/engine  car.engine   export                       no
+rally-v1/fit     WheelFL.fit  export                       no
+rally-v1/hub     WheelFL.fit  part:WheelFL, mount:WheelFL  yes
 ```
 
 Rally v2 changed only the nose, so the local front-left measurement still matches. A match makes the observation eligible for reuse; a reviewer still records evidence and a decision on the new candidate.
 
-A fit sample can be reused under a revised plan when the meshes and mounts it measured are unchanged. Copy `rally-fit.json` to `fit2.json`, set its `revision` to `rally-front-v3` and tighten the 21° lateral half-envelope `max` from 0.285 to 0.27. `--reuse` takes a sample digest or a fit report, here by its label:
+A fit sample can be reused under a revised plan when the meshes and mounts it measured are unchanged. Copy `rally-fit.json` to `fit2.json`, set its `revision` to `rally-front-v3` and tighten the 21° lateral half-envelope `max` from 0.285 to 0.27. `--reuse` takes a sample digest, a fit report or a candidate whose report holds the sample:
 
 ```sh
-botty-shop inspect-fit rally-v2 fit2.json --reuse rally-v2-fit
+botty-shop inspect-fit rally-v2 fit2.json --reuse rally-v2
 ```
 
-The new report passes under `rally-front-v3` with the earlier sample, `55b74e0…`. Street v1 has the same front wheel on a different body, and the plan measures ground clearance against the body, so reuse is refused there:
+```text
+rally-v2  plan rally-front-v3 (3afb667)  sample 55b74e0 (reused)  pass
+report 4a6679a
+STATUS  CHARACTERISTIC                                     VALUE  MIN   MAX
+pass    Front rolling radius (m)                           0.42   0.4   0.44
+pass    Body ground clearance on front tire (m)            0.315  0.28  0.36
+pass    Angular deviation from chassis axle (deg)          0      0     1
+pass    Lateral half-envelope at 21 degrees lock (m)       0.268  0     0.27
+pass    Vertical envelope including 50 mm bump travel (m)  0.47   0     0.49
+```
+
+Street v1 has the same front wheel on a different body, and the plan measures ground clearance against the body, so reuse is refused there:
 
 ```sh
-botty-shop inspect-fit street-v1 fit2.json --reuse rally-v2-fit
+botty-shop inspect-fit street-v1 fit2.json --reuse rally-v2
 ```
 
 ```text
 Error: New measurement required for part:Body
 ```
 
+With `--json` the refusal is `{"code": "new-measurement-required", "input": "part:Body", …}`.
+
 ## Requirement conditions
 
-A policy can attach conditions to a requirement. This one requires a chase-camera view at dusk under revision `night-1`, approved by an independent `quality` reviewer:
+A policy can attach conditions to a requirement. This one requires a chase-camera view at dusk under revision `night-1`, approved by an independent `quality` reviewer. A requirement can also pin a fit-plan digest (`fit_plan`) or require a registered package load (`loaded`). These requirements are gated like `required`. An interpretation cites its capture with `--source-observation`, and view and lighting must agree along the source chain, so a caption on a garage photo cannot satisfy a dusk requirement.
 
-```json
-{
-  "required": [],
-  "roles": {"lea": ["quality"]},
-  "requirements": {
-    "car.dusk": {"revision": "night-1", "camera": "chase", "lighting": "dusk",
-                 "approver_role": "quality", "independent": true}
-  }
-}
+From the checkout:
+
+```sh
+botty-shop --project dusk init
+cd dusk
+botty-shop policy --unrequire WheelFL.fit --unrequire car.engine --role lea=quality \
+  --condition car.dusk.revision=night-1 --condition car.dusk.camera=chase \
+  --condition car.dusk.lighting=dusk --condition car.dusk.approver_role=quality \
+  --condition car.dusk.independent=true
 ```
 
-A requirement can also pin a fit-plan digest (`fit_plan`) or require a registered package load (`loaded: true`). These requirements are gated like `required`. An interpretation cites its capture with `--source-observation`, and view and lighting must agree along the source chain, so a caption on a garage photo cannot satisfy a dusk requirement.
+```text
+required      -
+roles         lea: quality
+requirements  car.dusk: approver_role quality, camera chase, independent yes, lighting dusk, revision night-1
+```
 
-From the checkout, run `botty-shop --project dusk init`, put the policy above in `dusk/botty.json` and work in `dusk`:
+A garage photo does not meet it:
 
 ```sh
 botty-shop propose rally --intent "Stock rally for the night track" --name night
 botty-shop evidence night car.dusk artist "Car reads clearly at dusk" \
-  --camera garage --lighting dusk --requirement night-1 --name garage-shot
+  --camera garage --lighting dusk --requirement night-1 --label garage-shot
 botty-shop decide night car.dusk lea accept "Dusk review" --support garage-shot
 ```
 
 ```text
-Error: Acceptance lacks applicable evidence or authority
+Error: Acceptance lacks applicable evidence or authority for car.dusk
+  night/garage-shot: camera garage, needs chase
 ```
 
-The same error comes back when `artist` (no role) approves a chase capture, or `lea` approves her own. Two interpretations of one chase capture give `lea` something to accept:
+Nor does a chase capture approved by `artist`, who has no role and took it, or one `lea` approves of her own. Two interpretations of one chase capture give `lea` something to accept:
 
 ```sh
 botty-shop evidence night car.dusk artist "Car reads clearly at dusk" \
-  --camera chase --lighting dusk --requirement night-1 --name chase-shot
+  --camera chase --lighting dusk --requirement night-1 --label chase-shot
 botty-shop evidence night car.dusk one "Car reads clearly at dusk" \
-  --camera chase --lighting dusk --requirement night-1 --source-observation chase-shot --name first-read
+  --camera chase --lighting dusk --requirement night-1 --source-observation chase-shot --label first-read
 botty-shop evidence night car.dusk two "Car reads clearly at dusk" \
-  --camera chase --lighting dusk --requirement night-1 --source-observation chase-shot --name second-read
+  --camera chase --lighting dusk --requirement night-1 --source-observation chase-shot --label second-read
 botty-shop decide night car.dusk lea accept "Dusk review" --support first-read --support second-read
 botty-shop coverage night
 ```
 
-```json
-{
-  "candidate": "39cfad19cb0af91fc46a6c1c19b4cdf22acb52b56ebd2502236423c5ce6e4189",
-  "scopes": [
-    {
-      "grounds": [
-        { "camera": "chase", "lighting": "dusk", "observation": "5b82074…", "source": "5d15f61…", "status": "applicable", … },
-        { "camera": "chase", "lighting": "dusk", "observation": "5f4aa4a…", "source": "5d15f61…", "status": "applicable", … }
-      ],
-      "requirement": { "approver_role": "quality", "camera": "chase", "independent": true, … },
-      "scope": "car.dusk",
-      "status": "covered"
-    }
-  ]
-}
+```text
+recorded night/chase-shot (#3): car.dusk observation by artist
+recorded night/first-read (#4): car.dusk observation by one, from night/chase-shot
+recorded night/second-read (#5): car.dusk observation by two, from night/chase-shot
+recorded night/6 (#6): accept car.dusk by lea, citing night/first-read, night/second-read
+
+REQUIREMENT  STATUS   GROUNDS
+car.dusk     covered  night/first-read ← night/chase-shot, night/second-read ← night/chase-shot (applicable)
 ```
 
 Both grounds rest on one capture. Withdrawing it retires both:
 
 ```sh
-botty-shop withdraw night chase-shot artist "Capture came from another run"
+botty-shop withdraw night/chase-shot artist "Capture came from another run"
 botty-shop coverage night
 ```
 
-The scope is now `"uncovered"` and both grounds are `"withdrawn"`. Publication is refused until an independent dusk capture supports a fresh decision. [Release gating](release.md) shows how `why` explains this state.
+```text
+recorded night/7 (#7): withdraws night/chase-shot
+night:car.dusk  accept → needs-review
+
+REQUIREMENT  STATUS     GROUNDS
+car.dusk     uncovered  night/first-read ← night/chase-shot, night/second-read ← night/chase-shot (withdrawn)
+```
+
+Publication is refused until an independent dusk capture supports a fresh decision. [Release gating](release.md) shows how `why` explains this state.

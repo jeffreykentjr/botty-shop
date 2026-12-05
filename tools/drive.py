@@ -16,14 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def deliveries(project=None, edition=None):
     if project:
         binary = os.environ.get("BOTTY_SHOP_BIN", "botty-shop")
-        base = [binary, "--project", str(project)]
-        trail = json.loads(subprocess.check_output(base + ["history", edition]))
-        receipt = trail["at_release"]
-        subprocess.run(
-            base + ["publish", receipt["candidate"], edition],
-            check=True,
-            stdout=subprocess.DEVNULL,
-        )
+        base = [binary, "--project", str(project), "--json"]
+        subprocess.run(base + ["stage", edition], check=True, stdout=subprocess.DEVNULL)
+        receipt = json.loads(subprocess.check_output(base + ["show", edition]))["release"]
         rows = {edition: (project / receipt["glb"], receipt, "Project")}
     else:
         editions = json.loads((ROOT / "evidence/releases.json").read_text())["editions"]

@@ -4,20 +4,35 @@ use super::*;
 #[derive(Debug, Serialize, Deserialize, JsonSchema, clap::Args)]
 pub struct ArticleSpec {
     name: String,
-    role: String,
-    pub(super) report: String,
-    pub(super) review: String,
+    /// The trial candidate.
+    pub(super) candidate: String,
+    pub(super) role: String,
     author: String,
+    /// The fit report; defaults to the trial's one passing report for the position.
+    #[arg(long)]
+    pub(super) report: Option<String>,
+    /// The engine acceptance; defaults to the decision standing on car.engine.
+    #[arg(long)]
+    pub(super) review: Option<String>,
 }
 
 impl Session {
     pub(super) fn first_article(&self, a: ArticleSpec) -> Result<Value> {
         slug(&a.name)?;
         ensure!(!a.author.trim().is_empty(), "Name the approving maker");
-        let report = self.record("fit-reports", &a.report)?;
+        let report_id = a.report.clone().context("Missing fit report")?;
+        let review = a.review.clone().context("Missing engine review")?;
+        let report = self.record("fit-reports", &report_id)?;
         let candidate = report["candidate"]
             .as_str()
             .context("Missing inspected car")?;
+        ensure!(
+            candidate == a.candidate,
+            "Fit report {} measured {}, not {}",
+            &report_id[..7],
+            self.display(candidate),
+            self.display(&a.candidate)
+        );
         let trial = self.candidate(candidate)?;
         let baseline = trial["work_order"]["baseline"]
             .as_str()
@@ -52,15 +67,15 @@ impl Session {
             "Plan did not measure this occurrence"
         );
         let h = self.history(candidate)?;
-        let decision = &h["records"][&a.review];
+        let decision = &h["records"][&review];
         ensure!(
-            decision["scope"] == "car.engine" && self.article_review_live(&h, &a.review)?,
+            decision["scope"] == "car.engine" && self.article_review_live(&h, &review)?,
             "Expected a live grounded engine acceptance"
         );
         roles.insert("Body");
         let interfaces:Map<_>=roles.iter().filter(|role| **role!=a.role).map(|role|(role.to_string(),
             json!({"part":trial["slots"][role]["id"],"mount":trial["file"]["signatures"][format!("mount:{role}")]}))).collect();
-        self.save("first-articles",&a.name,json!({"name":a.name,"role":a.role,"candidate":candidate,"report":a.report,"plan":report["plan"],"review":a.review,"author":a.author,
+        self.save("first-articles",&a.name,json!({"name":a.name,"role":a.role,"candidate":candidate,"report":report_id,"plan":report["plan"],"review":review,"author":a.author,
             "trim":trial["trim"],"replaces":old["id"],"substitute":new["id"],"interfaces":interfaces,
             "baseline_mount":original["file"]["signatures"][format!("mount:{}",a.role)],
             "selection":new,"trial_mount":trial["file"]["signatures"][format!("mount:{}",a.role)]}))
@@ -162,7 +177,12 @@ impl Session {
         let mut seen = BTreeSet::from([old.to_owned()]);
         let mut current = new.to_owned();
         loop {
-            ensure!(seen.insert(current.clone()), "Cyclic supersession");
+            crate::refusal::refuse_unless!(
+                seen.insert(current.clone()),
+                "cyclic-supersession",
+                json!({"previous": old, "successor": new}),
+                "Cyclic supersession: {new} already leads back to {old}"
+            );
             let Some(bytes) = self.db.get("successors", &current)? else {
                 break;
             };

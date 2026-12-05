@@ -120,6 +120,15 @@ pub enum PreflightError {
     RequestBaseline {
         request: String,
     },
+    /// A source file the selection reads is missing from the project.
+    MissingSource {
+        file: String,
+    },
+    /// The order names an alternative its request does not offer.
+    UnknownAlternative {
+        request: String,
+        alternative: String,
+    },
 }
 
 impl PreflightError {
@@ -153,6 +162,8 @@ impl PreflightError {
             PreserveWithoutBaseline => "preserve-without-baseline",
             PreservedChanged { .. } => "preserved-changed",
             RequestBaseline { .. } => "request-baseline",
+            UnknownAlternative { .. } => "unknown-alternative",
+            MissingSource { .. } => "missing-source",
         }
     }
 
@@ -179,6 +190,8 @@ impl PreflightError {
             UnknownRequest { request } | RequestBaseline { request } => {
                 format!("requests.{request}")
             }
+            UnknownAlternative { request, .. } => format!("requests.{request}.alternatives"),
+            MissingSource { file } => format!("pins.{file}"),
             EmptyRule { rule } | MissingRequired { rule, .. } => format!("rules.{rule}"),
             StalePin { file } => format!("pins.{file}"),
             RevisionRebind { group, name } => format!("{group}.{name}"),
@@ -240,6 +253,11 @@ impl PreflightError {
                 format!("Preserved occurrence {role} changed {aspect}")
             }
             RequestBaseline { request } => format!("Request {request} baseline differs"),
+            UnknownAlternative {
+                request,
+                alternative,
+            } => format!("Request {request} has no alternative {alternative}"),
+            MissingSource { file } => format!("Missing source file {file}"),
         }
     }
 }

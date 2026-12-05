@@ -153,14 +153,10 @@ def main():
 
         def cli(*command):
             return json.loads(
-                subprocess.check_output([binary, "--project", args.project, *command])
+                subprocess.check_output([binary, "--project", args.project, "--json", *command])
             )
 
-        if args.candidate:
-            receipt = cli("stage", args.candidate)
-        else:
-            receipt = cli("history", args.edition)["at_release"]
-            cli("publish", receipt["candidate"], args.edition)
+        receipt = cli("stage", args.candidate or args.edition)
         if args.edition == args.fallback:
             parser.error("Choose distinct requested and fallback names")
         rows[args.edition] = (args.project / receipt["glb"], receipt, "Project")

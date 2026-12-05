@@ -36,11 +36,11 @@ with tempfile.TemporaryDirectory() as tmp:
                 for v in ("--set", f"{role}={name}.{design}-{role.lower()}@1")
             ]
             cand = json.loads(
-                subprocess.check_output([BIN, "--project", p, "propose", name, *args])
+                subprocess.check_output([BIN, "--project", p, "--json", "propose", name, *args])
             )
             staged = json.loads(
                 subprocess.check_output(
-                    [BIN, "--project", p, "stage", cand["candidate"]]
+                    [BIN, "--project", p, "--json", "stage", cand["candidate"]]
                 )
             )
             digests.add(staged["sha256"])

@@ -3,38 +3,6 @@
   "traces": [
     {
       "source": "tools/showcase.py",
-      "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
-      "trim": "rally",
-      "editions": [
-        "rally-v2"
-      ],
-      "requirement": "WheelFL.fit",
-      "actions": [
-        "Propose",
-        "Inspect",
-        "Decide",
-        "Publish"
-      ],
-      "result": "valid"
-    },
-    {
-      "source": "tools/showcase.py",
-      "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
-      "trim": "rally",
-      "editions": [
-        "rally-v2"
-      ],
-      "requirement": "car.engine",
-      "actions": [
-        "Propose",
-        "Inspect",
-        "Decide",
-        "Publish"
-      ],
-      "result": "valid"
-    },
-    {
-      "source": "tools/showcase.py",
       "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
       "trim": "street",
       "editions": [
@@ -99,12 +67,28 @@
     },
     {
       "source": "tools/showcase.py",
-      "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
-      "trim": "panel-van",
+      "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
+      "trim": "rally",
       "editions": [
-        "panel-van"
+        "rally-v2"
       ],
-      "requirement": "car.clearance",
+      "requirement": "WheelFL.fit",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide",
+        "Publish"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
+      "trim": "rally",
+      "editions": [
+        "rally-v2"
+      ],
+      "requirement": "car.engine",
       "actions": [
         "Propose",
         "Inspect",
@@ -123,6 +107,22 @@
         "Propose",
         "Inspect",
         "Decide"
+      ],
+      "result": "valid"
+    },
+    {
+      "source": "tools/showcase.py",
+      "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
+      "trim": "panel-van",
+      "editions": [
+        "panel-van"
+      ],
+      "requirement": "car.clearance",
+      "actions": [
+        "Propose",
+        "Inspect",
+        "Decide",
+        "Publish"
       ],
       "result": "valid"
     },

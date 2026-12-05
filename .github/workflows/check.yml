@@ -27,7 +27,7 @@ jobs:
       - run: cargo build --locked && python3 tools/club_racer.py && python3 tools/inspect_deliveries.py
       - name: Lifecycle tests
         run: |
-          for test in workflow assemblies fit quality ledger publication_race handoff coachworks fleet_wheels; do
+          for test in workflow handles assemblies fit quality ledger publication_race handoff coachworks fleet_wheels; do
             echo "::group::$test"
             python3 "tests/$test.py"
             echo "::endgroup::"

@@ -11,10 +11,16 @@ BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
 
 
 def run(p):
-    def cli(*args, fail=False):
-        q = subprocess.run([BIN, "--project", p, *args], capture_output=True, text=True)
-        assert bool(q.returncode) == fail, (q.stderr, args)
-        return q.stderr if fail else json.loads(q.stdout)
+    def cli(*args, fail=None):
+        q = subprocess.run([BIN, "--project", p, "--json", *args], capture_output=True, text=True)
+        assert bool(q.returncode) == bool(fail), (q.stderr, args)
+        result = json.loads(q.stdout)
+        if fail:
+            assert result["code"] == fail, (args, result)
+        return result
+
+    def violations(*args):
+        return {(v["code"], v["path"]) for v in cli(*args, fail="preflight")["violations"]}
 
     cli("init")
     f = p / "botty.json"
@@ -51,12 +57,12 @@ def run(p):
         }
     }
     f.write_text(json.dumps(c))
-    a = cli("propose", "street")
-    cli("publish", a["candidate"], "stock")
+    a = cli("propose", "street", "--name", "stock")
+    cli("publish", "stock")
     assert cli("where-used", "axle@1")["uses"][0]["path"] == ["FrontAxle"]
     assert cli("where-used", "wheel.fl@1")["uses"][0]["path"] == ["FrontAxle", "Left"]
-    assert "[missing-required] rules.sport-arch@1" in cli(
-        "propose", "rally", "--set", "FrontAxle__Left=wide@1", fail=True
+    assert ("missing-required", "rules.sport-arch@1") in violations(
+        "propose", "rally", "--set", "FrontAxle__Left=wide@1"
     )
     b = cli(
         "propose",
@@ -93,12 +99,11 @@ def run(p):
         "children": {"Loop": {"kind": "axle", "part": "loop@1"}},
     }
     f.write_text(json.dumps(c))
-    assert "[cycle] FrontAxle" in cli("propose", "rally", "--set", "FrontAxle=loop@1", fail=True)
+    found = violations("propose", "rally", "--set", "FrontAxle=loop@1")
+    assert any(code == "cycle" and path.startswith("FrontAxle") for code, path in found), found
     c["assemblies"]["axle@1"]["children"]["Left"]["frame"]["translation_m"][1] = 0.5
     f.write_text(json.dumps(c))
-    assert "[revision-rebind] assembly-revisions.axle@1" in cli(
-        "propose", "rally", fail=True
-    )
+    assert ("revision-rebind", "assembly-revisions.axle@1") in violations("propose", "rally")
     print(
         "Nested fit, option conflict, where-used, cycle and revision binding verified."
     )

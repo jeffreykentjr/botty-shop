@@ -36,16 +36,26 @@ POSITIONAL = {
     "stage": ["candidate"],
     "evidence": ["candidate", "scope", "observer", "note"],
     "decide": ["candidate", "scope", "author", "verdict", "note"],
+    "withdraw": ["record", "author", "reason"],
     "inspect-fit": ["candidate", "plan"],
     "where-used": ["part"],
     "compare": ["before", "after"],
+    "coverage": ["candidate"],
+    "why": ["candidate", "requirement"],
+    "list": ["kind"],
+    "show": ["handle"],
+    "policy": [],
     "init": [],
 }
 CORNERS = ("FL", "FR", "RL", "RR")
 
 
 def shop(project, mcp):
-    """Call the shop for one project through the CLI or the stdio MCP server."""
+    """Call the shop for one project through the CLI or the stdio MCP server.
+
+    A call returns the operation's JSON. With fail=CODE it expects that
+    error code and returns the error object instead.
+    """
     binary = shop_binary()
 
     def call(op, *args, fail=None, **opts):
@@ -67,18 +77,24 @@ def shop(project, mcp):
             )
             body = json.loads(result.stdout)["result"]
             if fail:
-                assert body["isError"] and fail in body["content"][0]["text"], body
-                return
+                assert body["isError"] and body["structuredContent"]["code"] == fail, body
+                return body["structuredContent"]
             assert not body["isError"], body
             return body["structuredContent"]
-        command += [op, *args]
+        command += ["--json", op, *args]
         for key, value in opts.items():
+            flag = "--" + key.replace("_", "-")
+            if value is True:
+                command.append(flag)
+                continue
             for item in value if isinstance(value, list) else [value]:
-                command.extend(["--" + key.replace("_", "-"), item])
+                command.extend([flag, item])
         result = subprocess.run(command, text=True, capture_output=True)
         if fail:
-            assert result.returncode and fail in result.stderr, (command, result.stderr)
-            return
+            assert result.returncode, (command, result.stdout)
+            error = json.loads(result.stdout)
+            assert error["code"] == fail, (command, error)
+            return error
         assert result.returncode == 0, result.stderr
         return json.loads(result.stdout)
 
@@ -88,7 +104,8 @@ def shop(project, mcp):
 def rally(project, call, capture):
     """Release Street v1, Rally v1 and Rally v2 with engine and fit evidence."""
     call("init")
-    call("check", "rally", set=["Front=wheel.fl@1"], fail="[kind-mismatch] Front")
+    refused = call("check", "rally", set=["Front=wheel.fl@1"], fail="preflight")
+    assert {(v["code"], v["path"]) for v in refused["violations"]} == {("kind-mismatch", "Front")}
     street = call("propose", "street", name="street", intent="Retain the original street trim")
     stock = call("propose", "rally", name="stock", intent="Establish the stock rally edition")
     sport = call(
@@ -105,7 +122,8 @@ def rally(project, call, capture):
         "rally-v1": ("stock", stock),
         "rally-v2": ("sport-nose", sport),
     }
-    call("publish", "street", "early", fail="Required inspections")
+    blocked = call("publish", "street", "early", fail="release-blocked")
+    assert blocked["missing"] == ["WheelFL.fit", "car.engine"], blocked
     for name, (label, proposal) in cases.items():
         sha = proposal["bom"]["file"]["sha256"]
         staged = call("stage", label)
@@ -150,7 +168,7 @@ def rally(project, call, capture):
             "car.engine",
             "engine rehearsal",
             "Both engines loaded the delivery and exercised four wheel bindings.",
-            name=name + "-engines",
+            label="engine",
             attachment=attestation,
             method="import and wheel motion",
             engine="Godot "
@@ -167,9 +185,9 @@ def rally(project, call, capture):
             "showcase maker",
             "accept",
             "Four bound wheels.",
-            support=[name + "-engines"],
+            support=["engine"],
         )
-        report = call("inspect-fit", label, "rally-fit.json", name=name + "-fit")["report"]
+        report = call("inspect-fit", label, "rally-fit.json")["report"]
         assert report["status"] == "pass", report
         call(
             "evidence",
@@ -177,8 +195,8 @@ def rally(project, call, capture):
             "WheelFL.fit",
             "fit inspector",
             "Front plan passes on the delivered GLB.",
-            name=name + "-front",
-            fit_report=name + "-fit",
+            label="fit",
+            fit_report=label,
             attachment="inspections/" + png,
             method="inspect-fit rally-front-v2",
             engine="Godot " + godot["godot"],
@@ -192,7 +210,7 @@ def rally(project, call, capture):
             "showcase maker",
             "accept",
             "Front wheel fits.",
-            support=[name + "-front"],
+            support=["fit"],
         )
         receipt = call("publish", label, name)
         assert digest(project / receipt["glb"]) == sha
@@ -209,10 +227,7 @@ def rally(project, call, capture):
 def van(project, call):
     """Reject the supplier's oversized tires on the Panel Van and release it on its stock tires."""
     prepare("panel-van", project)
-    config = project / "botty.json"
-    catalog = json.loads(config.read_text())
-    catalog["policy"] = {"required": ["car.clearance"]}
-    config.write_text(json.dumps(catalog, indent=2) + "\n")
+    assert call("policy", require=["car.clearance"])["required"] == ["car.clearance"]
     trial = call(
         "propose",
         "panel-van",
@@ -220,7 +235,7 @@ def van(project, call):
         set=[f"Wheel{c}__Tire=tire.oversize@1" for c in CORNERS],
         intent="Trial the supplier's oversized tires",
     )
-    failed = call("inspect-fit", "oversize-trial", "clearance.json", name="oversize-fit")
+    failed = call("inspect-fit", "oversize-trial", "clearance.json")
     gaps = [f["value"] for f in failed["report"]["findings"]]
     assert failed["report"]["status"] == "fail" and all(abs(g + 0.070) < 5e-4 for g in gaps), gaps
     call(
@@ -229,8 +244,8 @@ def van(project, call):
         "car.clearance",
         "fit inspector",
         "Each tire overlaps its arch by 70 mm.",
-        name="oversize-overlap",
-        fit_report="oversize-fit",
+        label="clearance",
+        fit_report="oversize-trial",
         method="inspect-fit panel-van-clearance@1",
     )
     call(
@@ -240,9 +255,11 @@ def van(project, call):
         "showcase maker",
         "reject",
         "The oversized tires overlap the wheel arches.",
-        support=["oversize-overlap"],
+        support=["clearance"],
     )
-    call("publish", "oversize-trial", "panel-van", fail="Release blocked")
+    blocked = call("publish", "oversize-trial", "panel-van", fail="release-blocked")
+    assert [b["status"] for b in blocked["blocking"]] == ["reject"], blocked
+    assert call("list", "candidates", status="rejected")[0]["names"] == ["oversize-trial"]
     fixed = call(
         "propose",
         "panel-van",
@@ -250,7 +267,7 @@ def van(project, call):
         baseline="oversize-trial",
         intent="Return to the stock herringbone tires",
     )
-    passed = call("inspect-fit", "stock-tires", "clearance.json", name="stock-fit")
+    passed = call("inspect-fit", "stock-tires", "clearance.json")
     gaps = [f["value"] for f in passed["report"]["findings"]]
     assert passed["report"]["status"] == "pass" and all(abs(g - 0.068) < 5e-4 for g in gaps), gaps
     call(
@@ -259,8 +276,8 @@ def van(project, call):
         "car.clearance",
         "fit inspector",
         "Each tire clears its arch by 68 mm.",
-        name="stock-clearance",
-        fit_report="stock-fit",
+        label="clearance",
+        fit_report="stock-tires",
         method="inspect-fit panel-van-clearance@1",
     )
     call(
@@ -270,7 +287,7 @@ def van(project, call):
         "showcase maker",
         "accept",
         "The stock tires clear the wheel arches.",
-        support=["stock-clearance"],
+        support=["clearance"],
     )
     receipt = call("publish", "stock-tires", "panel-van")
     assert digest(project / receipt["glb"]) == fixed["bom"]["file"]["sha256"]

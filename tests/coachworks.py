@@ -25,7 +25,7 @@ paths = {
 
 
 def command(p, *args):
-    return json.loads(subprocess.check_output([BIN, "--project", p, *args]))
+    return json.loads(subprocess.check_output([BIN, "--project", p, "--json", *args]))
 
 
 def geometry_signature(file):

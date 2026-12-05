@@ -13,15 +13,17 @@ BIN = os.environ.get("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
 
 
 def main(project):
-    def cli(*args, fail=False):
+    def cli(*args, fail=None):
         result = subprocess.run(
-            [BIN, "--project", project, *args], capture_output=True, text=True
+            [BIN, "--project", project, "--json", *args], capture_output=True, text=True
         )
-        assert bool(result.returncode) == fail, (args, result.stderr)
-        return result.stderr if fail else json.loads(result.stdout)
+        assert bool(result.returncode) == bool(fail), (args, result.stderr)
+        value = json.loads(result.stdout)
+        if fail:
+            assert value["code"] == fail, (args, value)
+        return value
 
     cli("init")
-    catalog = json.loads((project / "botty.json").read_text())
     data = (project / "parts/rally-v1.glb").read_bytes()
     n = struct.unpack_from("<I", data, 12)[0]
     for label, factor in (("large", 1.30), ("small", 0.75)):
@@ -40,19 +42,24 @@ def main(project):
         )
         name = "parts/" + label + ".glb"
         (project / name).write_bytes(out)
-        catalog["pins"][name] = hashlib.sha256(out).hexdigest()
-        catalog["parts"][label + "@1"] = {
-            "kind": "wheel",
-            "source": {"type": "subtree", "file": name, "node": "WheelFL"},
-        }
-    (project / "botty.json").write_text(json.dumps(catalog))
+        added = cli("add-part", label + "@1", "--like", "wheel.fl@1", "--file", name, "--node", "WheelFL")
+        assert added["added"] and added["pinned"] == [name]
+        assert added["files"][name] == hashlib.sha256(out).hexdigest()
+        assert not cli("add-part", label + "@1", "--like", "wheel.fl@1", "--file", name, "--node", "WheelFL")["added"]
+    redefined = cli("add-part", "large@1", "--kind", "front", "--file", "parts/large.glb", "--node", "WheelFL", fail="part-redefined")
+    assert redefined["part"] == "large@1"
+    catalog = json.loads((project / "botty.json").read_text())
+    assert catalog["parts"]["large@1"] == {
+        "kind": "wheel",
+        "source": {"type": "subtree", "file": "parts/large.glb", "node": "WheelFL"},
+    }
     plan = json.loads((ROOT / "kit/inspection/rally-fit.json").read_text())
 
     def inspect(c, p, *args):
         (project / "plan.json").write_text(json.dumps(p))
         return cli("inspect-fit", c, "plan.json", *args)["report"]
 
-    c = cli("propose", "rally")["candidate"]
+    c = cli("propose", "rally", "--name", "stock")["candidate"]
     base = inspect(c, plan)
     assert base["status"] == "pass"
     for label in ("large", "small"):
@@ -60,13 +67,14 @@ def main(project):
         report = inspect(v, plan)
         assert report["status"] == "fail"
         assert report["findings"][0]["status"] == "fail"
-        assert "New measurement required" in cli(
-            "inspect-fit", v, "plan.json", "--reuse", base["sample"], fail=True
-        )
+        refused = cli("inspect-fit", label, "plan.json", "--reuse", "stock", fail="new-measurement-required")
+        assert refused["input"] == "mount:WheelFL", refused
     limit = base["findings"][0]["value"]
     check = plan["checks"][0]
     check["min"] = check["max"] = limit
-    assert inspect(c, plan, "--reuse", base["sample"])["status"] == "pass"
+    reused = cli("inspect-fit", "stock", "plan.json", "--reuse", "stock")
+    assert reused["reused"] and reused["report"]["sample"] == base["sample"]
+    assert reused["report"]["status"] == "pass"
     check["min"] = 0
     check["max"] = limit - 0.00001
     assert inspect(c, plan, "--reuse", base["sample"])["status"] == "fail"

@@ -274,12 +274,17 @@ impl Ledger {
             .borrow()
             .get(&(collection.to_owned(), key.to_owned()))
             .cloned();
-        if let Some(expected) = pending.or(logged) {
-            ensure!(
-                digest(&value) == expected,
-                "{} record digest mismatch: {collection} {key} differs from its logged digest",
-                noun(collection)
-            );
+        if let Some(expected) = pending.or(logged)
+            && digest(&value) != expected
+        {
+            return Err(crate::refusal::refusal(
+                "digest-mismatch",
+                format!(
+                    "{} record digest mismatch: {collection} {key} differs from its logged digest",
+                    noun(collection)
+                ),
+                serde_json::json!({"collection": collection, "key": key}),
+            ));
         }
         Ok(Some(value))
     }
@@ -370,6 +375,42 @@ impl Ledger {
         Ok(
             q.query_map(params![collection, self.horizon.get()], |row| row.get(0))?
                 .collect::<rusqlite::Result<_>>()?,
+        )
+    }
+
+    /// Keys in a collection in the order transactions first wrote them, then
+    /// by key. Records from before the log come first and records the open
+    /// transaction wrote, which it has not logged yet, come last.
+    pub fn chronological(&self, collection: &str) -> Result<Vec<String>> {
+        let mut q = self.db.prepare(
+            "SELECT key FROM (SELECT key, (SELECT MIN(tx) FROM writes w WHERE
+            w.collection=r.collection AND w.key=r.key) AS t FROM records r WHERE collection=?1)
+            WHERE ?2 IS NULL OR t <= ?2 ORDER BY t, key",
+        )?;
+        let keys: Vec<String> = q
+            .query_map(params![collection, self.horizon.get()], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        let pending = self.pending.borrow();
+        let (open, logged): (Vec<String>, Vec<String>) = keys
+            .into_iter()
+            .partition(|key| pending.contains_key(&(collection.to_owned(), key.clone())));
+        Ok(logged.into_iter().chain(open).collect())
+    }
+
+    /// Keys in a collection that start with a lowercase hex `prefix`. Keys
+    /// there are lowercase hex, so they sort between the prefix and the
+    /// prefix followed by `g`.
+    pub fn keys_with_prefix(&self, collection: &str, prefix: &str) -> Result<Vec<String>> {
+        let mut q = self.db.prepare(
+            "SELECT key FROM records r WHERE collection=?1 AND key >= ?2 AND key < ?2 || 'g'
+            AND (?3 IS NULL OR (SELECT MIN(tx) FROM writes w WHERE w.collection=r.collection
+            AND w.key=r.key) <= ?3) ORDER BY key",
+        )?;
+        Ok(
+            q.query_map(params![collection, prefix, self.horizon.get()], |row| {
+                row.get(0)
+            })?
+            .collect::<rusqlite::Result<_>>()?,
         )
     }
 

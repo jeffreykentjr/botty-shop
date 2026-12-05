@@ -25,16 +25,17 @@ cargo test --locked -p botty-release --features weak
 cargo build --locked
 python3 tools/club_racer.py
 python3 tools/inspect_deliveries.py
-for t in workflow assemblies fit quality ledger publication_race handoff coachworks fleet_wheels; do
+for t in workflow handles assemblies fit quality ledger publication_race handoff coachworks fleet_wheels; do
   python3 tests/$t.py
 done
 ```
 
-`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, the `botty-release` event schedules in both builds and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects:
+`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, field selection and table layout, the `botty-release` event schedules in both builds and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects and asserts on JSON fields and error codes, never on message text:
 
 | Suite | What it exercises |
 | --- | --- |
-| `workflow.py` | Concurrent writers, interrupted writes, stale pins, changed policy, label binding and staged exports, corrupted release records and attachments, raw-SQL tampering, evidence withdrawal and export recovery, then the showcase over MCP |
+| `workflow.py` | Concurrent writers, interrupted writes, stale pins, changed policy, names, labels and staged exports, corrupted release records and attachments, raw-SQL tampering, evidence withdrawal and export recovery, then the showcase over MCP |
+| `handles.py` | Every candidate, record and report handle form, ambiguous and unknown handles, name and label rules, IDs that do not depend on spelling, and `--fields` and `--status` matching MCP on every read command |
 | `assemblies.py` | Nested mounts, revision binding, a local override and incompatible options |
 | `fit.py` | Fit measurement on rescaled wheel meshes, arch clearance at both sizes and a chassis datum |
 | `quality.py` | An NCR on the Panel Van's oversized tires and its repair, a scoped concession for the plus-size tires, and evidence withdrawal |

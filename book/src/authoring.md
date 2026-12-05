@@ -34,18 +34,18 @@ The trim resolves, composes and validates:
 botty-shop check sport
 ```
 
-```json
-{
-  "bom": {
-    "file": { …, "validation": { "errors": 0, "tool": "Khronos glTF Validator", "version": "2.0.0-dev.3.10", "warnings": 0 } },
-    …
-    "slots": { "Front": { "id": "nose.sport@2", … }, … },
-    "trim": "sport",
-    …
-  },
-  "candidate": "866b7ec24616cf410691480e595473456cb3de8d2bf813c52ed7aba9201d85c1",
-  "stored": false
-}
+```text
+checked trim sport; not stored
+candidate   866b7ec
+sha256      9471898 (202444 bytes)
+validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
+POSITION  PART
+Body      body.rally@1
+Front     nose.sport@2
+WheelFL   wheel.fl@1
+WheelFR   wheel.fr@1
+WheelRL   wheel.rl@1
+WheelRR   wheel.rr@1
 ```
 
 `check` composes and validates without storing a candidate.
@@ -57,15 +57,6 @@ botty-shop check street --set Front=nose.sport@2
 ```
 
 ```text
-{
-  "violations": [
-    {
-      "code": "missing-required",
-      "path": "rules.sport-nose-body",
-      "detail": "Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1"
-    }
-  ]
-}
 Error: Preflight found 1 violation
   [missing-required] rules.sport-nose-body: Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1
 ```
@@ -74,7 +65,7 @@ Sources are pinned by digest. Append one byte and every trim using the file fail
 
 ```sh
 printf 'x' >> parts/rally-v2.glb
-botty-shop check sport > /dev/null
+botty-shop check sport
 ```
 
 ```text
@@ -103,10 +94,10 @@ Restore it with `truncate -s -1 parts/rally-v2.glb`. [Verification](verification
 
 A part's `source` is a `subtree` (one node and its children) or `whole` (the rigid scene). Parts use meters, +Y up, −Z forward, −X left; a supplier part that points +Z forward sets `"forward": "+Z"` and the worker converts it. Bake shear, skins and fused geometry before import.
 
-Revise a part when its bytes, node or frame change. Once a candidate uses a revision, the ledger freezes it; repointing `nose.sport@2` after proposing fails:
+Revise a part when its bytes, node or frame change. Once a candidate uses a revision, the ledger freezes it; after `propose sport --name sport`, pointing `nose.sport@2` at another node fails:
 
 ```sh
-botty-shop check sport > /dev/null
+botty-shop check sport
 ```
 
 ```text
@@ -133,52 +124,75 @@ In schema version 2, an axle can be a revisioned assembly with wheels at stable 
 }
 ```
 
-The BOM names the children `FrontAxle__Left` and `FrontAxle__Right`, which `--set` can override. With `policy.required` empty, publish and trace a wheel through the assembly:
+The BOM names the children `FrontAxle__Left` and `FrontAxle__Right`, which `--set` can override. Drop the starter requirements, then publish and trace a wheel through the assembly:
 
 ```sh
+botty-shop policy --unrequire WheelFL.fit --unrequire car.engine
 botty-shop propose rally --name axle-rally
 botty-shop publish axle-rally rally-axle
 botty-shop where-used wheel.fl@1
 ```
 
-```json
-{
-  "part": "wheel.fl@1",
-  "uses": [
-    {
-      "candidate": "46e571afb069a57333386cb1e98b1fcfb0d13a3b8cc3d99af518f16b5046630b",
-      "edition": "rally-axle",
-      "path": ["FrontAxle", "Left"],
-      "role": "FrontAxle__Left",
-      "source": { "file": "parts/rally-v1.glb", "node": "WheelFL", "type": "subtree" }
-    }
-  ]
-}
+The last prints the full occurrence path:
+
+```text
+EDITION     PATH            SOURCE
+rally-axle  FrontAxle/Left  parts/rally-v1.glb
 ```
 
 `python3 tests/assemblies.py` builds a two-trim example with a raised wheel and an incompatible order.
 
 ## Bring a model from an art tool
 
-Start with a rigid glTF 2.0 car: a body and four wheels with origins on the hubs. `inspect` lists nodes, materials and input-file digests:
+Start with a rigid glTF 2.0 car: a body and four wheels with origins on the hubs. `fleet.py prepare` writes a ready project for one fleet car, and `coachworks.py prepare NAME PROJECT` does the same for the twelve Coachworks bodies. To bring in another model, copy it into the project and `inspect` it, which lists nodes, materials and input-file digests:
 
 ```sh
-python3 tools/fleet.py prepare van fleet-van --wheel-sets
-botty-shop --project fleet-van inspect van.glb
+python3 tools/fleet.py prepare van fleet-van
+cd fleet-van
+cp ../kits/fleet/source/delivery.glb .
+botty-shop inspect delivery.glb
 ```
 
-```json
-{
-  "files": {
-    "Textures/colormap.png": "f3622a03a20c6696065cae9cbe391351be873508af190c2ebd1d420c055787a5",
-    "van.glb": "ed4ed56e8e5ed98db050af09ed2062b3b6bb7b93eab1e563cb6774b387b233a1"
-  },
-  "materials": ["colormap"],
-  "nodes": ["wheel-front-right", "wheel-front-left", "wheel-back-right", "wheel-back-left", "body"]
-}
+```text
+nodes      door, wheel-front-right, wheel-front-left, wheel-back-right, wheel-back-left, body
+materials  colormap
+FILE                   SHA256
+Textures/colormap.png  f3622a0
+delivery.glb           426a3e3
 ```
 
-Copy the digests into `pins`, bind each node as a `subtree` part, and `check` before `propose`. `fleet.py prepare` writes a ready project per fleet car (`--wheel-sets` adds two supplier wheel sets); `coachworks.py prepare NAME PROJECT` does the same for the twelve Coachworks bodies.
+Bind each node as a part. `--like` copies the kind and supplier frame of an existing revision; `--kind` and `--forward` set them directly:
+
+```sh
+botty-shop add-part delivery.body@1 --like van.body@1 --file delivery.glb --node body
+botty-shop add-part delivery.wheel-fl@1 --like van.wheel-front-left@1 --file delivery.glb --node wheel-front-left
+botty-shop add-part delivery.wheel-fr@1 --like van.wheel-front-right@1 --file delivery.glb --node wheel-front-right
+botty-shop add-part delivery.wheel-rl@1 --like van.wheel-back-left@1 --file delivery.glb --node wheel-back-left
+botty-shop add-part delivery.wheel-rr@1 --like van.wheel-back-right@1 --file delivery.glb --node wheel-back-right
+```
+
+```text
+added delivery.body@1: body, subtree body of delivery.glb; pinned delivery.glb
+added delivery.wheel-fl@1: wheel, subtree wheel-front-left of delivery.glb
+…
+```
+
+`add-part` pins every file the model reads; the texture was already pinned at the same digest. It refuses to change an existing part (`part-redefined`) or pin (`pin-mismatch`), so a changed file needs a new path and a new revision. `check` before `propose`:
+
+```sh
+botty-shop check van --set Body=delivery.body@1 --set WheelFL=delivery.wheel-fl@1 \
+  --set WheelFR=delivery.wheel-fr@1 --set WheelRL=delivery.wheel-rl@1 --set WheelRR=delivery.wheel-rr@1
+```
+
+```text
+checked trim van; not stored
+candidate   fe89d66
+sha256      250928a (167120 bytes)
+validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
+…
+```
+
+`fleet.py prepare --wheel-sets` adds two supplier wheel sets to a fleet project.
 
 ## The Blender adapter
 
@@ -191,49 +205,63 @@ botty-shop --project van-shop publish van panel-van
 blender -b --python-exit-code 1 -P tools/blender_order.py -- checkout van-shop panel-van van.blend
 ```
 
-Change the roof cargo's `shop_select` from `cargo.twin-roll@1` to `cargo.extension-ladder@1`, save and submit. Renaming is safe; moving records a new mount position; mesh, rotation or scale edits need a supplier revision. `submit` proposes both alternatives under the request, labels them `REQUEST-retain` and `REQUEST-scene`, and stages each to a file of that name in the project. Labels bind once, so submit a revised scene under a new request name:
+Change the roof cargo's `shop_select` from `cargo.twin-roll@1` to `cargo.extension-ladder@1`, save and submit. Renaming is safe; moving records a new mount position; mesh, rotation or scale edits need a supplier revision. `submit` raises a request with `retain` and `scene` alternatives, proposes both under the names `REQUEST-retain` and `REQUEST-scene`, and stages each to a file of that name in the project. Names bind once, so submit a revised scene under a new request name:
 
 ```sh
 blender -b van.blend --python-exit-code 1 -P tools/blender_order.py -- \
   submit van-shop touring "Try the longer ladder for the touring stage"
 ```
 
-After Blender's log, it prints an `ORDER` line with both stage receipts for scripts, then:
+After Blender's log:
 
 ```text
 Proposed touring-retain and touring-scene for request touring; staged touring-retain.glb and touring-scene.glb in van-shop
 ```
 
-`retain` rebuilds the baseline, matching the published digest `e2345567…`. `scene` applies the edit and preserves untouched occurrences:
+The request lists both proposals:
+
+```sh
+botty-shop --project van-shop show-request touring
+```
+
+```text
+touring  baseline panel-van  "Try the longer ladder for the touring stage"
+ALTERNATIVE  CANDIDATE       GLB SHA256  DISPOSITION
+retain       touring-retain  e234556     -
+scene        touring-scene   7a15c80     -
+```
+
+`retain` rebuilds the baseline, matching the published digest `e234556`. `scene` applies the edit and preserves untouched occurrences:
 
 ```sh
 botty-shop --project van-shop compare touring-retain touring-scene
 ```
 
-```json
-{
-  …
-  "changed": ["export", "part:Equipment__Cargo"],
-  …
-  "selections": [
-    { "after": "cargo.extension-ladder@1", "before": "cargo.twin-roll@1", "role": "Equipment__Cargo" }
-  ]
-}
+```text
+changed inputs  export, part:Equipment__Cargo
+POSITION          BEFORE             AFTER
+Equipment__Cargo  cargo.twin-roll@1  cargo.extension-ladder@1
+no observations
 ```
 
-Render both with the same camera and lights, then record the disposition:
+Render both with the same camera and lights, then record the disposition, which applies to the scene alternative's candidate:
 
 ```sh
-blender -b --python-exit-code 1 -P tools/blender_order.py -- compare touring-views \
-  van-shop/touring-retain.glb van-shop/touring-scene.glb
-botty-shop --project van-shop resolve-request touring scene maker accept touring-stage --candidate touring-scene
+blender -b --python-exit-code 1 -P tools/blender_order.py -- compare touring-views van-shop touring
+botty-shop --project van-shop resolve-request touring scene maker accept touring-stage
 ```
 
-`compare` writes `retain.png` and `scene.png` (`--lighting dusk` for warm key, cool fill). `show-request touring` returns brief, baseline and dispositions. A `shop_finish` scene property (`white-rims@1`) submits a finish change. `python3 tests/blender_order.py` runs the round trip.
+```text
+touring: scene accepted for touring-stage by maker (candidate touring-scene)
+```
+
+`compare` stages the request's two proposals and writes `retain.png` and `scene.png` (`--lighting dusk` for warm key, cool fill). A `shop_finish` scene property (`white-rims@1`) submits a finish change. `python3 tests/blender_order.py` runs the round trip.
 
 ## CLI and MCP
 
-Operations return JSON on stdout; errors go to stderr with a nonzero exit. `botty-shop ACTION --help` lists arguments. `botty-shop mcp` serves the same operations as MCP tools over stdio for the current directory or `--project`, with matching names and schemas. From the `shop` project:
+Operations print a short summary or table on stdout; `--json` prints the same result as JSON, `--fields a,b.c` keeps named fields or table columns, and `--status S` keeps table rows with that status. Errors go to stderr with exit status 1; with `--json` the error is also printed on stdout as `{"code": …, "message": …}` with the details. `botty-shop ACTION --help` lists arguments.
+
+`botty-shop mcp` serves the same operations as MCP tools over stdio for the current directory or `--project`, with matching names and schemas, and `fields` and `status` on every tool. From the `shop` project:
 
 ```sh
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check","arguments":{"trim":"street","set":["Front=nose.sport@2"]}}}' \
@@ -241,10 +269,10 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check","ar
 ```
 
 ```json
-{"id":1,"jsonrpc":"2.0","result":{"content":[{"text":"Preflight found 1 violation\n  [missing-required] rules.sport-nose-body: …","type":"text"}],"isError":true,"structuredContent":{"violations":[{"code":"missing-required","detail":"Option rule sport-nose-body: …","path":"rules.sport-nose-body"}]}}}
+{"id":1,"jsonrpc":"2.0","result":{"content":[{"text":"Preflight found 1 violation\n  [missing-required] rules.sport-nose-body: Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","type":"text"}],"isError":true,"structuredContent":{"code":"preflight","message":"Preflight found 1 violation\n  [missing-required] rules.sport-nose-body: Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","violations":[{"code":"missing-required","detail":"Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","path":"rules.sport-nose-body"}]}}}
 ```
 
-Labels work the same way over MCP: pass `name` to create one and the label wherever an argument takes a digest.
+A failure carries the same `code` and details as `--json`. Names, labels and handles work the same way over MCP: pass `name` to `propose`, `label` to `evidence` or `decide`, and a handle wherever an argument takes a digest.
 
 `skills/botty-shop/SKILL.md` is a short agent skill for driving the shop through either interface.
 

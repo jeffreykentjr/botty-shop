@@ -242,7 +242,11 @@ impl Session {
             let r = self.record("fit-reports", id)?;
             ensure!(
                 r["candidate"] == candidate && r["scope"] == scope,
-                "Fit report has a different subject"
+                "Fit report {} measures {} on {}, not {scope} on {}",
+                self.display(id),
+                r["scope"].as_str().unwrap_or("?"),
+                self.display(r["candidate"].as_str().unwrap_or("?")),
+                self.display(candidate)
             );
         }
         if let Some(id) = &ctx.load_event {
@@ -271,47 +275,82 @@ impl Session {
         support: &[String],
         h: &Value,
     ) -> Result<bool> {
+        Ok(self
+            .acceptance_gaps(policy, scope, author, support, h)?
+            .is_empty())
+    }
+
+    /// Why an accept by `author` citing `support` would not meet the policy's
+    /// requirement on `scope`: empty when it would.
+    pub(super) fn acceptance_gaps(
+        &self,
+        policy: &ReleasePolicy,
+        scope: &str,
+        author: &str,
+        support: &[String],
+        h: &Value,
+    ) -> Result<Vec<String>> {
         let Some(rule) = policy.requirements.get(scope) else {
-            return Ok(true);
+            return Ok(Vec::new());
         };
         ensure!(
             !rule.revision.trim().is_empty(),
             "Requirement needs a revision"
         );
+        let mut gaps = Vec::new();
         if let Some(role) = &rule.approver_role
             && !policy.roles.get(author).is_some_and(|r| r.contains(role))
         {
-            return Ok(false);
+            gaps.push(format!("{author} lacks the {role} role"));
         }
         let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
         let order: Vec<String> = serde_json::from_value(h["order"].clone())?;
         let dead = withdrawn(&events, &order);
+        let text = |v: &Value| v.as_str().unwrap_or("none").to_owned();
+        let mut cited = Vec::new();
         for id in support {
             let Some(e) = events.get(id) else { continue };
-            if dead.contains(id)
-                || e["requirement"] != rule.revision
-                || e["scope"] != scope
-                || rule.camera.as_ref().is_some_and(|s| e["camera"] != *s)
-                || rule.lighting.as_ref().is_some_and(|s| e["lighting"] != *s)
-                || (rule.loaded && e["load_event"].is_null())
-            {
-                continue;
+            let mut why = Vec::new();
+            if dead.contains(id) {
+                why.push("withdrawn".to_owned());
+            }
+            if e["scope"] != scope {
+                why.push(format!("observes {}", text(&e["scope"])));
+            }
+            if e["requirement"] != rule.revision {
+                why.push(format!(
+                    "requirement {}, needs {}",
+                    text(&e["requirement"]),
+                    rule.revision
+                ));
+            }
+            if rule.loaded && e["load_event"].is_null() {
+                why.push("not an observation of a packaged load".to_owned());
             }
             let mut source = e;
-            let mut applicable = true;
             loop {
-                if (rule.independent && source["observer"] == author)
-                    || rule
-                        .camera
-                        .as_ref()
-                        .is_some_and(|camera| source["camera"] != *camera)
-                    || rule
-                        .lighting
-                        .as_ref()
-                        .is_some_and(|light| source["lighting"] != *light)
+                let derived = !std::ptr::eq(source, e);
+                let from = if derived { " in its source" } else { "" };
+                if rule.independent && source["observer"] == author {
+                    why.push(format!(
+                        "observed{from} by {author}, who may not approve it"
+                    ));
+                }
+                if let Some(camera) = &rule.camera
+                    && source["camera"] != *camera
                 {
-                    applicable = false;
-                    break;
+                    why.push(format!(
+                        "camera {}{from}, needs {camera}",
+                        text(&source["camera"])
+                    ));
+                }
+                if let Some(light) = &rule.lighting
+                    && source["lighting"] != *light
+                {
+                    why.push(format!(
+                        "lighting {}{from}, needs {light}",
+                        text(&source["lighting"])
+                    ));
                 }
                 match source["source_observation"]
                     .as_str()
@@ -321,21 +360,28 @@ impl Session {
                     None => break,
                 }
             }
-            if !applicable {
-                continue;
-            }
             if let Some(plan) = &rule.fit_plan {
-                let Some(report_id) = e["fit_report"].as_str() else {
-                    continue;
-                };
-                let report = self.record("fit-reports", report_id)?;
-                if report["plan"] != *plan || report["status"] != "pass" {
-                    continue;
+                match e["fit_report"].as_str() {
+                    None => why.push(format!("no fit report against {plan}")),
+                    Some(report_id) => {
+                        let report = self.record("fit-reports", report_id)?;
+                        if report["plan"] != *plan || report["status"] != "pass" {
+                            why.push(format!("its fit report is not a pass against {plan}"));
+                        }
+                    }
                 }
             }
-            return Ok(true);
+            if why.is_empty() {
+                cited.clear();
+                break;
+            }
+            cited.push(format!("{}: {}", self.display(id), why.join("; ")));
         }
-        Ok(false)
+        if support.is_empty() {
+            cited.push("no observation cited".to_owned());
+        }
+        gaps.extend(cited);
+        Ok(gaps)
     }
 
     /// The release gate for one candidate, computed by the verified
@@ -476,7 +522,8 @@ impl Session {
                 } else {
                     "outside requirement"
                 };
-                grounds.push(json!({"observation":id,"ruling":ruling_id,"status":state,"requirement":e["requirement"],"lighting":e["lighting"],"camera":e["camera"],"fit_report":e["fit_report"],"load_event":e["load_event"],"source":e["source_observation"]}));
+                let source_handle = e["source_observation"].as_str().map(|s| self.display(s));
+                grounds.push(json!({"observation":id,"handle":self.display(&id),"ruling":ruling_id,"status":state,"requirement":e["requirement"],"lighting":e["lighting"],"camera":e["camera"],"fit_report":e["fit_report"],"load_event":e["load_event"],"source":e["source_observation"],"source_handle":source_handle}));
             }
         }
         let covered = gate.covered.get(scope).copied().unwrap_or(false);
@@ -544,7 +591,7 @@ impl Session {
                         .iter()
                         .zip(&after.statuses)
                         .filter(|(a, b)| a.1 != b.1)
-                        .map(|((id, a), (_, b))| json!({"decision":id,"scope":events[id]["scope"],
+                        .map(|((id, a), (_, b))| json!({"decision":id,"handle":self.display(id),"scope":events[id]["scope"],
                             "from":a.map(status_name),"to":b.map(status_name).unwrap_or("withdrawn")}))
                         .collect();
                     let editions: Vec<_> = released
@@ -560,11 +607,11 @@ impl Session {
                     flips = json!({"decisions":changed,"requirement_covered":covered(&after),
                         "evidence_gate_open":after.open,"editions":editions});
                 }
-                support.push(json!({"observation":c,"live":live,
+                support.push(json!({"observation":c,"handle":self.display(c),"live":live,
                     "applicable":now.applicable.contains(&(d.id.to_owned(), c.to_string())),
                     "source":events[*c]["source_observation"],"dependents":dependents,"if_withdrawn":flips}));
             }
-            rows.push(json!({"decision":d.id,"status":status_name(*status),"author":events[d.id]["author"],
+            rows.push(json!({"decision":d.id,"handle":self.display(d.id),"status":status_name(*status),"verdict":events[d.id]["verdict"],"author":events[d.id]["author"],
                 "live_support":d.cited.iter().filter(|c| review.live(&dead, c)).collect::<Vec<_>>(),
                 "cited":support}));
         }
@@ -661,10 +708,12 @@ impl Session {
 #[derive(Debug, Clone, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Concession {
-    ncr: String,
-    pub(super) candidate: String,
+    pub(super) ncr: String,
     author: String,
     reason: String,
+    /// The held candidate: defaults to the nonconformance's own; name a descendant to cover it.
+    #[arg(long)]
+    pub(super) candidate: Option<String>,
     #[arg(long)]
     pack: String,
     #[arg(long)]
@@ -684,9 +733,12 @@ impl Session {
             "Invalid concession range or reason"
         );
         let ncr = self.record("nonconformances", &grant.ncr)?;
+        let candidate = grant.candidate.clone().context("Missing candidate")?;
         ensure!(
-            self.holds(&grant.candidate)?.contains(&ncr),
-            "Nonconformance is not open on candidate"
+            self.holds(&candidate)?.contains(&ncr),
+            "Nonconformance {} is not open on {}",
+            grant.ncr,
+            self.display(&candidate)
         );
         let report = self.record(
             "fit-reports",
@@ -698,18 +750,26 @@ impl Session {
             .as_str()
             .context("Missing nonconformance scope")?;
         let policy = self.catalog()?.policy;
-        let role = policy
-            .concessions
-            .get(scope)
-            .context("No concession authority for scope")?;
-        ensure!(
+        let Some(role) = policy.concessions.get(scope) else {
+            return Err(crate::refusal::refusal(
+                "lacks-authority",
+                format!(
+                    "No concession authority for {scope}: the policy names no role that may grant one"
+                ),
+                json!({"scope": scope}),
+            ));
+        };
+        crate::refusal::refuse_unless!(
             policy
                 .roles
                 .get(&grant.author)
                 .is_some_and(|roles| roles.contains(role)),
-            "Reviewer lacks concession authority"
+            "lacks-authority",
+            json!({"scope": scope, "author": grant.author, "role": role}),
+            "{} lacks concession authority: {scope} needs the {role} role",
+            grant.author
         );
-        let h = self.history(&grant.candidate)?;
+        let h = self.history(&candidate)?;
         let ruling = h["current"]
             .as_array()
             .unwrap()

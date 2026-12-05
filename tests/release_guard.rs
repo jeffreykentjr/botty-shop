@@ -10,9 +10,34 @@ fn run(project: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_botty-shop"))
         .arg("--project")
         .arg(project)
+        .arg("--json")
         .args(args)
         .output()
         .unwrap()
+}
+
+/// A refused operation's error object, after checking its code.
+fn fail(project: &Path, args: &[&str], code: &str) -> Value {
+    let out = run(project, args);
+    assert!(!out.status.success(), "{args:?} succeeded");
+    let error: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(error["code"], code, "{args:?}: {error}");
+    error
+}
+
+/// The requirements a release-blocked error names: open decisions' scopes and
+/// missing requirements.
+fn blocked_scopes(error: &Value) -> BTreeSet<String> {
+    let mut scopes: BTreeSet<String> = error["missing"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s.as_str().unwrap().to_owned())
+        .collect();
+    for b in error["blocking"].as_array().unwrap() {
+        scopes.insert(b["scope"].as_str().unwrap().to_owned());
+    }
+    scopes
 }
 
 fn ok(project: &Path, args: &[&str]) -> Value {
@@ -79,9 +104,12 @@ fn required_scopes(project: &Path) -> BTreeSet<String> {
 fn missing_required_inspection_refutes_publication() {
     let project = tempfile::tempdir().unwrap();
     let candidate = propose(project.path());
-    let early = run(project.path(), &["publish", &candidate, "street-v1"]);
-    assert!(!early.status.success());
-    assert!(String::from_utf8_lossy(&early.stderr).contains("WheelFL.fit"));
+    let early = fail(
+        project.path(),
+        &["publish", &candidate, "street-v1"],
+        "release-blocked",
+    );
+    assert!(blocked_scopes(&early).contains("WheelFL.fit"), "{early}");
     assert!(
         !project
             .path()
@@ -111,24 +139,17 @@ fn every_required_inspection_bites() {
                     let observation = accept(p, &candidate, scope);
                     ok(
                         p,
-                        &[
-                            "withdraw",
-                            &candidate,
-                            &observation,
-                            "inspector",
-                            "Setup was wrong",
-                        ],
+                        &["withdraw", &observation, "inspector", "Setup was wrong"],
                     );
                 }
             }
-            let refused = run(p, &["publish", &candidate, "street-v1"]);
-            let message = String::from_utf8_lossy(&refused.stderr);
-            assert!(!refused.status.success(), "{withheld} withdraw={withdraw}");
-            let named: Vec<_> = scopes
-                .iter()
-                .filter(|s| message.contains(&format!("{s:?}")))
-                .collect();
-            assert_eq!(named, [withheld], "{message}");
+            let refused = fail(p, &["publish", &candidate, "street-v1"], "release-blocked");
+            let named = blocked_scopes(&refused);
+            assert_eq!(
+                named,
+                BTreeSet::from([withheld.to_owned()]),
+                "withdraw={withdraw}: {refused}"
+            );
             assert!(!p.join(".botty-shop/exports/street-v1.glb").exists());
         }
     }
@@ -265,12 +286,15 @@ fn allowed(state: &Value) -> bool {
         && (state["required"] == false || (ruling == "accept" && live))
 }
 
+/// The model's `Policy` action: require car.engine, or nothing.
 fn set_policy(project: &Path, required: bool) {
-    let path = project.join("botty.json");
-    let mut catalog: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    let scopes: &[&str] = if required { &["car.engine"] } else { &[] };
-    catalog["policy"] = json!({ "required": scopes });
-    std::fs::write(path, catalog.to_string()).unwrap();
+    let engine = if required { "--require" } else { "--unrequire" };
+    let policy = ok(
+        project,
+        &["policy", engine, "car.engine", "--unrequire", "WheelFL.fit"],
+    );
+    let expected: &[&str] = if required { &["car.engine"] } else { &[] };
+    assert_eq!(policy["required"], json!(expected));
 }
 
 /// Replay the weakened model's counterexample against the real service. Each
@@ -336,30 +360,28 @@ fn weakened_model_counterexample_is_refused() {
             }
             "Withdraw" => {
                 for g in set(&after["withdrawn"]).difference(&set(&before["withdrawn"])) {
-                    ok(
-                        p,
-                        &["withdraw", &candidate, &grounds[g], "inspector", "Replayed"],
-                    );
+                    ok(p, &["withdraw", &grounds[g], "inspector", "Replayed"]);
                 }
             }
             "Reopen" => {
                 if let Some(old) = ruling.take() {
-                    ok(p, &["withdraw", &candidate, &old, "reviewer", "Reopened"]);
+                    ok(p, &["withdraw", &old, "reviewer", "Reopened"]);
                 }
             }
             "Policy" => set_policy(p, after["required"] == true),
             "Publish" => {
                 let edition = format!("replay-{step}");
                 let out = run(p, &["publish", &candidate, &edition]);
+                let result: Value = serde_json::from_slice(&out.stdout).unwrap();
                 assert_eq!(
                     out.status.success(),
                     allowed(before),
-                    "step {step}: {}",
-                    String::from_utf8_lossy(&out.stderr)
+                    "step {step}: {result}"
                 );
                 if !out.status.success() {
                     refusals += 1;
-                    assert!(String::from_utf8_lossy(&out.stderr).contains("car.engine"));
+                    assert_eq!(result["code"], "release-blocked");
+                    assert!(blocked_scopes(&result).contains("car.engine"), "{result}");
                     let glb = format!(".botty-shop/exports/{edition}.glb");
                     assert!(!p.join(glb).exists());
                 }
@@ -417,10 +439,7 @@ fn why_reports_live_support_and_what_a_withdrawal_flips() {
         assert_eq!(cited["if_withdrawn"]["evidence_gate_open"], true);
     }
 
-    ok(
-        p,
-        &["withdraw", &candidate, &seen[0], "inspector", "Wrong build"],
-    );
+    ok(p, &["withdraw", &seen[0], "inspector", "Wrong build"]);
     let why = ok(p, &["why", &candidate, "car.engine"]);
     let decision = &why["decisions"][0];
     assert_eq!(decision["status"], "accept");
@@ -477,14 +496,8 @@ fn trace_exports_each_recorded_action() {
         &early,
     ]);
     ok(p, &["publish", &candidate, "street-v1"]);
-    ok(
-        p,
-        &["withdraw", &candidate, &accepted, "reviewer", "Reopened"],
-    );
-    ok(
-        p,
-        &["withdraw", &candidate, &capture, "inspector", "Wrong build"],
-    );
+    ok(p, &["withdraw", &accepted, "reviewer", "Reopened"]);
+    ok(p, &["withdraw", &capture, "inspector", "Wrong build"]);
 
     let trace = ok(p, &["trace", &candidate, "car.engine"]);
     let states = trace["states"].as_array().unwrap();

@@ -139,19 +139,19 @@
       "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
       "dispositions": [
         {
-          "id": "91f5555d932f90cb382e6c8cafd35b0ed26c24968edd65d2ba4f6dd4483b60cb",
+          "id": "443becd8981987faa3925a5663e7f189153e0e1f0bc6a26261f3c7debf0f5cb2",
           "scope": "car.engine",
           "status": "accept"
         },
         {
-          "id": "607410394ca34cdfea0d04f9a4caa8b63208bc49ad12e98f5f65a5fa71340ca2",
+          "id": "fc22d91f73434b8d1e01cebd1e94793d248ac49b134ef0adfc98df396baa0848",
           "scope": "WheelFL.fit",
           "status": "accept"
         }
       ],
       "edition": "street-v1",
       "glb": ".botty-shop/exports/street-v1.glb",
-      "ledger_root": "45e6d58fed6a35d3dbca48e8ed2bcc6b85d2bd1a3312cdf064a0de5e8028d197",
+      "ledger_root": "629f3fff388b23306c1f00f04a843a1193a84c7c667dd5613bdb03cb84c8b8fa",
       "ledger_seq": 9,
       "policy": {
         "required": [
@@ -159,14 +159,14 @@
           "car.engine"
         ]
       },
-      "published_unix_ms": 1796479974772,
-      "receipt_id": "3cc5ac94919f68ff0b0f916ebf471463faca05520467a9604b56fa1572c1d0b5",
+      "published_unix_ms": 1796484051926,
+      "receipt_id": "649aedd2d3891e6bacfa2da43b596bc23b650d7b56711655b22f437c771c6e5e",
       "review_order": [
-        "02f3087407d8f2a0759fda65730400e0867e3a129b5b50059cdec401a6544c8a",
-        "4ec6f3625f8e5da1a097b50ba0d58925c8e52b0b45356204c89f03b4586aeb9f",
-        "91f5555d932f90cb382e6c8cafd35b0ed26c24968edd65d2ba4f6dd4483b60cb",
-        "bb22ec54ac10677081245916f5bf33adfc7dc7b1a494a2480a458c3c73f6f3be",
-        "607410394ca34cdfea0d04f9a4caa8b63208bc49ad12e98f5f65a5fa71340ca2"
+        "5ff8cf69179f6a080d99e5ffbef05ef3048606676560f124dc41c91cb15110d2",
+        "642d278efbef050f056cda79e885c3fc35c24ea8ca16c51249374f2b242c9f7c",
+        "443becd8981987faa3925a5663e7f189153e0e1f0bc6a26261f3c7debf0f5cb2",
+        "8614bb06ccaef7f9618cff2e6c2f3ef9ffaf0ca941a1b1438118a71e791a7fbf",
+        "fc22d91f73434b8d1e01cebd1e94793d248ac49b134ef0adfc98df396baa0848"
       ],
       "sha256": "a63978036ff4ed85642010a823964f6f6198cb7ee41fb1e2be4cad9ed0217d94"
     },
@@ -308,19 +308,19 @@
       "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
       "dispositions": [
         {
-          "id": "2af1a9ac5a8135b03e4fb851e1870e6b8704dd8b023630feffc6ad44b1467f28",
+          "id": "6fb3e7fe02dfaa509087177ac316f19f6bf2e1be4d601817a969f90052ad463e",
           "scope": "car.engine",
           "status": "accept"
         },
         {
-          "id": "66bd343592196ef8755630a06ce098aade9788cb27a33995d91b967959881957",
+          "id": "0bb7f59eef81768e0ed2cb1608bd8c5ba6d0a179a2da56f36ba0e0f6eb263e55",
           "scope": "WheelFL.fit",
           "status": "accept"
         }
       ],
       "edition": "rally-v1",
       "glb": ".botty-shop/exports/rally-v1.glb",
-      "ledger_root": "5d80b2af7ea2494206d082e3b6d7151d92879cad858ea87bded9fadf55e53251",
+      "ledger_root": "0ee9e479bb65051d6c7e249cceda7d159b965c178d5f872acbe4a249f28547f5",
       "ledger_seq": 15,
       "policy": {
         "required": [
@@ -328,14 +328,14 @@
           "car.engine"
         ]
       },
-      "published_unix_ms": 1796479975089,
-      "receipt_id": "9dcde8695839729d88c338d6e9d5ef6c7c8d940be0c8013539442f380eb69678",
+      "published_unix_ms": 1796484052259,
+      "receipt_id": "661af5a60f8fc3cd2c4cb64da88dd251962f6f658cada0fd4a4426b695bc67cd",
       "review_order": [
-        "d2cd100ac8371222ea504bc2a70dbc226f21f2d1feeb9d694ce750ba1adaaae0",
-        "fdc4283c2754fe6de7c7d213d28d9dfd309c5b02228c4a4286dfdc8b77bdcbe9",
-        "2af1a9ac5a8135b03e4fb851e1870e6b8704dd8b023630feffc6ad44b1467f28",
-        "989ddbca9dde93486f9a4038bddebf026de218cb0ef2cc51a7df288fe01690ad",
-        "66bd343592196ef8755630a06ce098aade9788cb27a33995d91b967959881957"
+        "e9f1205a6ee6414d0179da779404bc0c77c900f32b6a38771f56d79368b1bf93",
+        "97272b28df0b3837f4f65cc3d009bdacaa5abaedf159262c10f298aed69a9448",
+        "6fb3e7fe02dfaa509087177ac316f19f6bf2e1be4d601817a969f90052ad463e",
+        "ed502254a4fa6d4e61a16d9e2f47eb29055b452932214ccb6f80ac0110e1bbdd",
+        "0bb7f59eef81768e0ed2cb1608bd8c5ba6d0a179a2da56f36ba0e0f6eb263e55"
       ],
       "sha256": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544"
     },
@@ -481,19 +481,19 @@
       "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
       "dispositions": [
         {
-          "id": "c47b49ef722adcb501adfefb3da43e1c957f967da40946df4ffadcd0154c0d44",
+          "id": "8bba47287135068ef33bd5204fbbeecc054afdb4d3386095e964b32238bc9f9b",
           "scope": "car.engine",
           "status": "accept"
         },
         {
-          "id": "686b36113c28b31cfa2fc582e0a30393fd3e406e2a00cb33db0a6585073b7ab6",
+          "id": "5094444ed58ec8a6cf7cc56de163e90b582286ee153765c582a78ad5fff4bc02",
           "scope": "WheelFL.fit",
           "status": "accept"
         }
       ],
       "edition": "rally-v2",
       "glb": ".botty-shop/exports/rally-v2.glb",
-      "ledger_root": "66c88bfd8b1f64f7e460f2b456b75cede4cdf7fb4763678a2408eeb53373a2d7",
+      "ledger_root": "7ed0a119a66e5298d7521c91c29a61d5c23f2178e2af1a9e4fabe6d8a4fc4d06",
       "ledger_seq": 21,
       "policy": {
         "required": [
@@ -501,14 +501,14 @@
           "car.engine"
         ]
       },
-      "published_unix_ms": 1796479975397,
-      "receipt_id": "bbf7c98baa43f8c8a3bb6d8d21b7e6c508da0ee707bd9cf752cc5d0b49dd6394",
+      "published_unix_ms": 1796484052581,
+      "receipt_id": "ad6302e707e59a157c35d729dae7d93df6218279f56fc8d49c321c790c2ecdf2",
       "review_order": [
-        "9f57f22731e8177404df214a363e7ba611a023f4b9fc51c6afe61c620c5ef7f3",
-        "f04be6bd93ba35b038f62c0fa6e8f807d5ebadab231692d19782b150f326fa9b",
-        "c47b49ef722adcb501adfefb3da43e1c957f967da40946df4ffadcd0154c0d44",
-        "f61d5cbc9e58bdc44bd2cd9a6df10ade029d560e0e233a9c91cb2658c12e3405",
-        "686b36113c28b31cfa2fc582e0a30393fd3e406e2a00cb33db0a6585073b7ab6"
+        "0a7ff1163402d46708602d056ef0fa8889343f1521c9735628ce943ba3cf90e4",
+        "139b906fe5558041c65dbc1c755efe3fc3109b206182c5dd6cda7b33dbe4039c",
+        "8bba47287135068ef33bd5204fbbeecc054afdb4d3386095e964b32238bc9f9b",
+        "e656468a482b68137165b05434ca876956213ee8ec57956db49ca4a22da66320",
+        "5094444ed58ec8a6cf7cc56de163e90b582286ee153765c582a78ad5fff4bc02"
       ],
       "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723"
     }
@@ -652,33 +652,114 @@
         }
       },
       "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+      "chain": [
+        {
+          "by": null,
+          "handle": "street-v1/1",
+          "id": "5ff8cf69179f6a080d99e5ffbef05ef3048606676560f124dc41c91cb15110d2",
+          "label": null,
+          "n": 1,
+          "parent": null,
+          "refers": null,
+          "scope": null,
+          "state": null,
+          "type": "proposal",
+          "verdict": null
+        },
+        {
+          "by": "engine rehearsal",
+          "handle": "street-v1/engine",
+          "id": "642d278efbef050f056cda79e885c3fc35c24ea8ca16c51249374f2b242c9f7c",
+          "label": "engine",
+          "n": 2,
+          "parent": "street-v1/1",
+          "refers": null,
+          "scope": "car.engine",
+          "state": "live",
+          "type": "observation",
+          "verdict": null
+        },
+        {
+          "by": "showcase maker",
+          "handle": "street-v1/3",
+          "id": "443becd8981987faa3925a5663e7f189153e0e1f0bc6a26261f3c7debf0f5cb2",
+          "label": null,
+          "n": 3,
+          "parent": "street-v1/engine",
+          "refers": null,
+          "scope": "car.engine",
+          "state": "accept",
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        {
+          "by": "fit inspector",
+          "handle": "street-v1/fit",
+          "id": "8614bb06ccaef7f9618cff2e6c2f3ef9ffaf0ca941a1b1438118a71e791a7fbf",
+          "label": "fit",
+          "n": 4,
+          "parent": "street-v1/3",
+          "refers": null,
+          "scope": "WheelFL.fit",
+          "state": "live",
+          "type": "observation",
+          "verdict": null
+        },
+        {
+          "by": "showcase maker",
+          "handle": "street-v1/5",
+          "id": "fc22d91f73434b8d1e01cebd1e94793d248ac49b134ef0adfc98df396baa0848",
+          "label": null,
+          "n": 5,
+          "parent": "street-v1/fit",
+          "refers": null,
+          "scope": "WheelFL.fit",
+          "state": "accept",
+          "type": "ruling",
+          "verdict": "accept"
+        }
+      ],
       "current": [
         {
-          "id": "91f5555d932f90cb382e6c8cafd35b0ed26c24968edd65d2ba4f6dd4483b60cb",
+          "id": "443becd8981987faa3925a5663e7f189153e0e1f0bc6a26261f3c7debf0f5cb2",
           "scope": "car.engine",
           "status": "accept"
         },
         {
-          "id": "607410394ca34cdfea0d04f9a4caa8b63208bc49ad12e98f5f65a5fa71340ca2",
+          "id": "fc22d91f73434b8d1e01cebd1e94793d248ac49b134ef0adfc98df396baa0848",
           "scope": "WheelFL.fit",
           "status": "accept"
         }
       ],
       "order": [
-        "02f3087407d8f2a0759fda65730400e0867e3a129b5b50059cdec401a6544c8a",
-        "4ec6f3625f8e5da1a097b50ba0d58925c8e52b0b45356204c89f03b4586aeb9f",
-        "91f5555d932f90cb382e6c8cafd35b0ed26c24968edd65d2ba4f6dd4483b60cb",
-        "bb22ec54ac10677081245916f5bf33adfc7dc7b1a494a2480a458c3c73f6f3be",
-        "607410394ca34cdfea0d04f9a4caa8b63208bc49ad12e98f5f65a5fa71340ca2"
+        "5ff8cf69179f6a080d99e5ffbef05ef3048606676560f124dc41c91cb15110d2",
+        "642d278efbef050f056cda79e885c3fc35c24ea8ca16c51249374f2b242c9f7c",
+        "443becd8981987faa3925a5663e7f189153e0e1f0bc6a26261f3c7debf0f5cb2",
+        "8614bb06ccaef7f9618cff2e6c2f3ef9ffaf0ca941a1b1438118a71e791a7fbf",
+        "fc22d91f73434b8d1e01cebd1e94793d248ac49b134ef0adfc98df396baa0848"
       ],
       "records": {
-        "02f3087407d8f2a0759fda65730400e0867e3a129b5b50059cdec401a6544c8a": {
+        "443becd8981987faa3925a5663e7f189153e0e1f0bc6a26261f3c7debf0f5cb2": {
+          "author": "showcase maker",
+          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+          "note": "Four bound wheels.",
+          "parent": "642d278efbef050f056cda79e885c3fc35c24ea8ca16c51249374f2b242c9f7c",
+          "recorded_unix_ms": 1796484051596,
+          "scope": "car.engine",
+          "supersedes": null,
+          "support": [
+            "642d278efbef050f056cda79e885c3fc35c24ea8ca16c51249374f2b242c9f7c"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "5ff8cf69179f6a080d99e5ffbef05ef3048606676560f124dc41c91cb15110d2": {
           "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
           "parent": "",
-          "recorded_unix_ms": 1796479974042,
+          "recorded_unix_ms": 1796484051176,
           "type": "proposal"
         },
-        "4ec6f3625f8e5da1a097b50ba0d58925c8e52b0b45356204c89f03b4586aeb9f": {
+        "642d278efbef050f056cda79e885c3fc35c24ea8ca16c51249374f2b242c9f7c": {
           "attachment": {
             "file": "inspections/street-v1-engines.json",
             "sha256": "8cbb98013014bdfa68dc0051eeb42a6cfafb1fc919937a8ab7c3ff7eeba139cd"
@@ -689,44 +770,17 @@
             "export"
           ],
           "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+          "label": "engine",
           "lighting": "inspection studio",
           "method": "import and wheel motion",
           "note": "Both engines loaded the delivery and exercised four wheel bindings.",
           "observer": "engine rehearsal",
-          "parent": "02f3087407d8f2a0759fda65730400e0867e3a129b5b50059cdec401a6544c8a",
-          "recorded_unix_ms": 1796479974448,
+          "parent": "5ff8cf69179f6a080d99e5ffbef05ef3048606676560f124dc41c91cb15110d2",
+          "recorded_unix_ms": 1796484051589,
           "scope": "car.engine",
           "type": "observation"
         },
-        "607410394ca34cdfea0d04f9a4caa8b63208bc49ad12e98f5f65a5fa71340ca2": {
-          "author": "showcase maker",
-          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
-          "note": "Front wheel fits.",
-          "parent": "bb22ec54ac10677081245916f5bf33adfc7dc7b1a494a2480a458c3c73f6f3be",
-          "recorded_unix_ms": 1796479974754,
-          "scope": "WheelFL.fit",
-          "supersedes": null,
-          "support": [
-            "bb22ec54ac10677081245916f5bf33adfc7dc7b1a494a2480a458c3c73f6f3be"
-          ],
-          "type": "ruling",
-          "verdict": "accept"
-        },
-        "91f5555d932f90cb382e6c8cafd35b0ed26c24968edd65d2ba4f6dd4483b60cb": {
-          "author": "showcase maker",
-          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
-          "note": "Four bound wheels.",
-          "parent": "4ec6f3625f8e5da1a097b50ba0d58925c8e52b0b45356204c89f03b4586aeb9f",
-          "recorded_unix_ms": 1796479974455,
-          "scope": "car.engine",
-          "supersedes": null,
-          "support": [
-            "4ec6f3625f8e5da1a097b50ba0d58925c8e52b0b45356204c89f03b4586aeb9f"
-          ],
-          "type": "ruling",
-          "verdict": "accept"
-        },
-        "bb22ec54ac10677081245916f5bf33adfc7dc7b1a494a2480a458c3c73f6f3be": {
+        "8614bb06ccaef7f9618cff2e6c2f3ef9ffaf0ca941a1b1438118a71e791a7fbf": {
           "attachment": {
             "file": "inspections/godot-street-v1.png",
             "sha256": "3f6e3dab28e07a5b6dba327f141dd9d1a0ac17fcb84038f53e19641c4469d65a"
@@ -738,14 +792,29 @@
           ],
           "engine": "Godot 4.7.2-stable (official)",
           "fit_report": "755043bbc16338c4576ec3b9b2c508f38b8793432bb1b77e44091800582b19ea",
+          "label": "fit",
           "lighting": "inspection studio",
           "method": "inspect-fit rally-front-v2",
           "note": "Front plan passes on the delivered GLB.",
           "observer": "fit inspector",
-          "parent": "91f5555d932f90cb382e6c8cafd35b0ed26c24968edd65d2ba4f6dd4483b60cb",
-          "recorded_unix_ms": 1796479974740,
+          "parent": "443becd8981987faa3925a5663e7f189153e0e1f0bc6a26261f3c7debf0f5cb2",
+          "recorded_unix_ms": 1796484051885,
           "scope": "WheelFL.fit",
           "type": "observation"
+        },
+        "fc22d91f73434b8d1e01cebd1e94793d248ac49b134ef0adfc98df396baa0848": {
+          "author": "showcase maker",
+          "candidate": "9e82c51d396a4bd456262c66ae79ea702c7d6440266ff9f92e1804c8d73e5efc",
+          "note": "Front wheel fits.",
+          "parent": "8614bb06ccaef7f9618cff2e6c2f3ef9ffaf0ca941a1b1438118a71e791a7fbf",
+          "recorded_unix_ms": 1796484051904,
+          "scope": "WheelFL.fit",
+          "supersedes": null,
+          "support": [
+            "8614bb06ccaef7f9618cff2e6c2f3ef9ffaf0ca941a1b1438118a71e791a7fbf"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
         }
       }
     },
@@ -886,55 +955,149 @@
         }
       },
       "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+      "chain": [
+        {
+          "by": null,
+          "handle": "rally-v1/1",
+          "id": "e9f1205a6ee6414d0179da779404bc0c77c900f32b6a38771f56d79368b1bf93",
+          "label": null,
+          "n": 1,
+          "parent": null,
+          "refers": null,
+          "scope": null,
+          "state": null,
+          "type": "proposal",
+          "verdict": null
+        },
+        {
+          "by": "engine rehearsal",
+          "handle": "rally-v1/engine",
+          "id": "97272b28df0b3837f4f65cc3d009bdacaa5abaedf159262c10f298aed69a9448",
+          "label": "engine",
+          "n": 2,
+          "parent": "rally-v1/1",
+          "refers": null,
+          "scope": "car.engine",
+          "state": "live",
+          "type": "observation",
+          "verdict": null
+        },
+        {
+          "by": "showcase maker",
+          "handle": "rally-v1/3",
+          "id": "6fb3e7fe02dfaa509087177ac316f19f6bf2e1be4d601817a969f90052ad463e",
+          "label": null,
+          "n": 3,
+          "parent": "rally-v1/engine",
+          "refers": null,
+          "scope": "car.engine",
+          "state": "accept",
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        {
+          "by": "fit inspector",
+          "handle": "rally-v1/fit",
+          "id": "ed502254a4fa6d4e61a16d9e2f47eb29055b452932214ccb6f80ac0110e1bbdd",
+          "label": "fit",
+          "n": 4,
+          "parent": "rally-v1/3",
+          "refers": null,
+          "scope": "WheelFL.fit",
+          "state": "live",
+          "type": "observation",
+          "verdict": null
+        },
+        {
+          "by": "showcase maker",
+          "handle": "rally-v1/5",
+          "id": "0bb7f59eef81768e0ed2cb1608bd8c5ba6d0a179a2da56f36ba0e0f6eb263e55",
+          "label": null,
+          "n": 5,
+          "parent": "rally-v1/fit",
+          "refers": null,
+          "scope": "WheelFL.fit",
+          "state": "accept",
+          "type": "ruling",
+          "verdict": "accept"
+        }
+      ],
       "current": [
         {
-          "id": "2af1a9ac5a8135b03e4fb851e1870e6b8704dd8b023630feffc6ad44b1467f28",
+          "id": "6fb3e7fe02dfaa509087177ac316f19f6bf2e1be4d601817a969f90052ad463e",
           "scope": "car.engine",
           "status": "accept"
         },
         {
-          "id": "66bd343592196ef8755630a06ce098aade9788cb27a33995d91b967959881957",
+          "id": "0bb7f59eef81768e0ed2cb1608bd8c5ba6d0a179a2da56f36ba0e0f6eb263e55",
           "scope": "WheelFL.fit",
           "status": "accept"
         }
       ],
       "order": [
-        "d2cd100ac8371222ea504bc2a70dbc226f21f2d1feeb9d694ce750ba1adaaae0",
-        "fdc4283c2754fe6de7c7d213d28d9dfd309c5b02228c4a4286dfdc8b77bdcbe9",
-        "2af1a9ac5a8135b03e4fb851e1870e6b8704dd8b023630feffc6ad44b1467f28",
-        "989ddbca9dde93486f9a4038bddebf026de218cb0ef2cc51a7df288fe01690ad",
-        "66bd343592196ef8755630a06ce098aade9788cb27a33995d91b967959881957"
+        "e9f1205a6ee6414d0179da779404bc0c77c900f32b6a38771f56d79368b1bf93",
+        "97272b28df0b3837f4f65cc3d009bdacaa5abaedf159262c10f298aed69a9448",
+        "6fb3e7fe02dfaa509087177ac316f19f6bf2e1be4d601817a969f90052ad463e",
+        "ed502254a4fa6d4e61a16d9e2f47eb29055b452932214ccb6f80ac0110e1bbdd",
+        "0bb7f59eef81768e0ed2cb1608bd8c5ba6d0a179a2da56f36ba0e0f6eb263e55"
       ],
       "records": {
-        "2af1a9ac5a8135b03e4fb851e1870e6b8704dd8b023630feffc6ad44b1467f28": {
-          "author": "showcase maker",
-          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
-          "note": "Four bound wheels.",
-          "parent": "fdc4283c2754fe6de7c7d213d28d9dfd309c5b02228c4a4286dfdc8b77bdcbe9",
-          "recorded_unix_ms": 1796479974799,
-          "scope": "car.engine",
-          "supersedes": null,
-          "support": [
-            "fdc4283c2754fe6de7c7d213d28d9dfd309c5b02228c4a4286dfdc8b77bdcbe9"
-          ],
-          "type": "ruling",
-          "verdict": "accept"
-        },
-        "66bd343592196ef8755630a06ce098aade9788cb27a33995d91b967959881957": {
+        "0bb7f59eef81768e0ed2cb1608bd8c5ba6d0a179a2da56f36ba0e0f6eb263e55": {
           "author": "showcase maker",
           "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
           "note": "Front wheel fits.",
-          "parent": "989ddbca9dde93486f9a4038bddebf026de218cb0ef2cc51a7df288fe01690ad",
-          "recorded_unix_ms": 1796479975078,
+          "parent": "ed502254a4fa6d4e61a16d9e2f47eb29055b452932214ccb6f80ac0110e1bbdd",
+          "recorded_unix_ms": 1796484052242,
           "scope": "WheelFL.fit",
           "supersedes": null,
           "support": [
-            "989ddbca9dde93486f9a4038bddebf026de218cb0ef2cc51a7df288fe01690ad"
+            "ed502254a4fa6d4e61a16d9e2f47eb29055b452932214ccb6f80ac0110e1bbdd"
           ],
           "type": "ruling",
           "verdict": "accept"
         },
-        "989ddbca9dde93486f9a4038bddebf026de218cb0ef2cc51a7df288fe01690ad": {
+        "6fb3e7fe02dfaa509087177ac316f19f6bf2e1be4d601817a969f90052ad463e": {
+          "author": "showcase maker",
+          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "note": "Four bound wheels.",
+          "parent": "97272b28df0b3837f4f65cc3d009bdacaa5abaedf159262c10f298aed69a9448",
+          "recorded_unix_ms": 1796484051956,
+          "scope": "car.engine",
+          "supersedes": null,
+          "support": [
+            "97272b28df0b3837f4f65cc3d009bdacaa5abaedf159262c10f298aed69a9448"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "97272b28df0b3837f4f65cc3d009bdacaa5abaedf159262c10f298aed69a9448": {
+          "attachment": {
+            "file": "inspections/rally-v1-engines.json",
+            "sha256": "2bc67a3d5b8b412247a46ae318cb77b32f5a1be3fb8e847624ba3f9f2fbc6cb4"
+          },
+          "camera": "front-left",
+          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "depends_on": [
+            "export"
+          ],
+          "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+          "label": "engine",
+          "lighting": "inspection studio",
+          "method": "import and wheel motion",
+          "note": "Both engines loaded the delivery and exercised four wheel bindings.",
+          "observer": "engine rehearsal",
+          "parent": "e9f1205a6ee6414d0179da779404bc0c77c900f32b6a38771f56d79368b1bf93",
+          "recorded_unix_ms": 1796484051947,
+          "scope": "car.engine",
+          "type": "observation"
+        },
+        "e9f1205a6ee6414d0179da779404bc0c77c900f32b6a38771f56d79368b1bf93": {
+          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
+          "parent": "",
+          "recorded_unix_ms": 1796484051360,
+          "type": "proposal"
+        },
+        "ed502254a4fa6d4e61a16d9e2f47eb29055b452932214ccb6f80ac0110e1bbdd": {
           "attachment": {
             "file": "inspections/godot-rally-v1.png",
             "sha256": "be73683b3f08f72d38085209f76c366b71b0b592fd9ea366395db0e61e0a3177"
@@ -946,39 +1109,14 @@
           ],
           "engine": "Godot 4.7.2-stable (official)",
           "fit_report": "6c7d3e29f8b99647c42fba35eed177489b3e428a347ac04fc5866c5f446a4e0e",
+          "label": "fit",
           "lighting": "inspection studio",
           "method": "inspect-fit rally-front-v2",
           "note": "Front plan passes on the delivered GLB.",
           "observer": "fit inspector",
-          "parent": "2af1a9ac5a8135b03e4fb851e1870e6b8704dd8b023630feffc6ad44b1467f28",
-          "recorded_unix_ms": 1796479975065,
+          "parent": "6fb3e7fe02dfaa509087177ac316f19f6bf2e1be4d601817a969f90052ad463e",
+          "recorded_unix_ms": 1796484052223,
           "scope": "WheelFL.fit",
-          "type": "observation"
-        },
-        "d2cd100ac8371222ea504bc2a70dbc226f21f2d1feeb9d694ce750ba1adaaae0": {
-          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
-          "parent": "",
-          "recorded_unix_ms": 1796479974227,
-          "type": "proposal"
-        },
-        "fdc4283c2754fe6de7c7d213d28d9dfd309c5b02228c4a4286dfdc8b77bdcbe9": {
-          "attachment": {
-            "file": "inspections/rally-v1-engines.json",
-            "sha256": "2bc67a3d5b8b412247a46ae318cb77b32f5a1be3fb8e847624ba3f9f2fbc6cb4"
-          },
-          "camera": "front-left",
-          "candidate": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
-          "depends_on": [
-            "export"
-          ],
-          "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
-          "lighting": "inspection studio",
-          "method": "import and wheel motion",
-          "note": "Both engines loaded the delivery and exercised four wheel bindings.",
-          "observer": "engine rehearsal",
-          "parent": "d2cd100ac8371222ea504bc2a70dbc226f21f2d1feeb9d694ce750ba1adaaae0",
-          "recorded_unix_ms": 1796479974792,
-          "scope": "car.engine",
           "type": "observation"
         }
       }
@@ -1124,61 +1262,100 @@
         }
       },
       "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
+      "chain": [
+        {
+          "by": null,
+          "handle": "rally-v2/1",
+          "id": "0a7ff1163402d46708602d056ef0fa8889343f1521c9735628ce943ba3cf90e4",
+          "label": null,
+          "n": 1,
+          "parent": null,
+          "refers": null,
+          "scope": null,
+          "state": null,
+          "type": "proposal",
+          "verdict": null
+        },
+        {
+          "by": "engine rehearsal",
+          "handle": "rally-v2/engine",
+          "id": "139b906fe5558041c65dbc1c755efe3fc3109b206182c5dd6cda7b33dbe4039c",
+          "label": "engine",
+          "n": 2,
+          "parent": "rally-v2/1",
+          "refers": null,
+          "scope": "car.engine",
+          "state": "live",
+          "type": "observation",
+          "verdict": null
+        },
+        {
+          "by": "showcase maker",
+          "handle": "rally-v2/3",
+          "id": "8bba47287135068ef33bd5204fbbeecc054afdb4d3386095e964b32238bc9f9b",
+          "label": null,
+          "n": 3,
+          "parent": "rally-v2/engine",
+          "refers": null,
+          "scope": "car.engine",
+          "state": "accept",
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        {
+          "by": "fit inspector",
+          "handle": "rally-v2/fit",
+          "id": "e656468a482b68137165b05434ca876956213ee8ec57956db49ca4a22da66320",
+          "label": "fit",
+          "n": 4,
+          "parent": "rally-v2/3",
+          "refers": null,
+          "scope": "WheelFL.fit",
+          "state": "live",
+          "type": "observation",
+          "verdict": null
+        },
+        {
+          "by": "showcase maker",
+          "handle": "rally-v2/5",
+          "id": "5094444ed58ec8a6cf7cc56de163e90b582286ee153765c582a78ad5fff4bc02",
+          "label": null,
+          "n": 5,
+          "parent": "rally-v2/fit",
+          "refers": null,
+          "scope": "WheelFL.fit",
+          "state": "accept",
+          "type": "ruling",
+          "verdict": "accept"
+        }
+      ],
       "current": [
         {
-          "id": "c47b49ef722adcb501adfefb3da43e1c957f967da40946df4ffadcd0154c0d44",
+          "id": "8bba47287135068ef33bd5204fbbeecc054afdb4d3386095e964b32238bc9f9b",
           "scope": "car.engine",
           "status": "accept"
         },
         {
-          "id": "686b36113c28b31cfa2fc582e0a30393fd3e406e2a00cb33db0a6585073b7ab6",
+          "id": "5094444ed58ec8a6cf7cc56de163e90b582286ee153765c582a78ad5fff4bc02",
           "scope": "WheelFL.fit",
           "status": "accept"
         }
       ],
       "order": [
-        "9f57f22731e8177404df214a363e7ba611a023f4b9fc51c6afe61c620c5ef7f3",
-        "f04be6bd93ba35b038f62c0fa6e8f807d5ebadab231692d19782b150f326fa9b",
-        "c47b49ef722adcb501adfefb3da43e1c957f967da40946df4ffadcd0154c0d44",
-        "f61d5cbc9e58bdc44bd2cd9a6df10ade029d560e0e233a9c91cb2658c12e3405",
-        "686b36113c28b31cfa2fc582e0a30393fd3e406e2a00cb33db0a6585073b7ab6"
+        "0a7ff1163402d46708602d056ef0fa8889343f1521c9735628ce943ba3cf90e4",
+        "139b906fe5558041c65dbc1c755efe3fc3109b206182c5dd6cda7b33dbe4039c",
+        "8bba47287135068ef33bd5204fbbeecc054afdb4d3386095e964b32238bc9f9b",
+        "e656468a482b68137165b05434ca876956213ee8ec57956db49ca4a22da66320",
+        "5094444ed58ec8a6cf7cc56de163e90b582286ee153765c582a78ad5fff4bc02"
       ],
       "records": {
-        "686b36113c28b31cfa2fc582e0a30393fd3e406e2a00cb33db0a6585073b7ab6": {
-          "author": "showcase maker",
-          "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
-          "note": "Front wheel fits.",
-          "parent": "f61d5cbc9e58bdc44bd2cd9a6df10ade029d560e0e233a9c91cb2658c12e3405",
-          "recorded_unix_ms": 1796479975385,
-          "scope": "WheelFL.fit",
-          "supersedes": null,
-          "support": [
-            "f61d5cbc9e58bdc44bd2cd9a6df10ade029d560e0e233a9c91cb2658c12e3405"
-          ],
-          "type": "ruling",
-          "verdict": "accept"
-        },
-        "9f57f22731e8177404df214a363e7ba611a023f4b9fc51c6afe61c620c5ef7f3": {
+        "0a7ff1163402d46708602d056ef0fa8889343f1521c9735628ce943ba3cf90e4": {
           "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
           "parent": "",
-          "recorded_unix_ms": 1796479974405,
+          "recorded_unix_ms": 1796484051543,
           "type": "proposal"
         },
-        "c47b49ef722adcb501adfefb3da43e1c957f967da40946df4ffadcd0154c0d44": {
-          "author": "showcase maker",
-          "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
-          "note": "Four bound wheels.",
-          "parent": "f04be6bd93ba35b038f62c0fa6e8f807d5ebadab231692d19782b150f326fa9b",
-          "recorded_unix_ms": 1796479975107,
-          "scope": "car.engine",
-          "supersedes": null,
-          "support": [
-            "f04be6bd93ba35b038f62c0fa6e8f807d5ebadab231692d19782b150f326fa9b"
-          ],
-          "type": "ruling",
-          "verdict": "accept"
-        },
-        "f04be6bd93ba35b038f62c0fa6e8f807d5ebadab231692d19782b150f326fa9b": {
+        "139b906fe5558041c65dbc1c755efe3fc3109b206182c5dd6cda7b33dbe4039c": {
           "attachment": {
             "file": "inspections/rally-v2-engines.json",
             "sha256": "417f919ee278f1f2b235cbb407820e7e6cc85b66357280065395f7ad1b3837c4"
@@ -1189,16 +1366,45 @@
             "export"
           ],
           "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+          "label": "engine",
           "lighting": "inspection studio",
           "method": "import and wheel motion",
           "note": "Both engines loaded the delivery and exercised four wheel bindings.",
           "observer": "engine rehearsal",
-          "parent": "9f57f22731e8177404df214a363e7ba611a023f4b9fc51c6afe61c620c5ef7f3",
-          "recorded_unix_ms": 1796479975101,
+          "parent": "0a7ff1163402d46708602d056ef0fa8889343f1521c9735628ce943ba3cf90e4",
+          "recorded_unix_ms": 1796484052274,
           "scope": "car.engine",
           "type": "observation"
         },
-        "f61d5cbc9e58bdc44bd2cd9a6df10ade029d560e0e233a9c91cb2658c12e3405": {
+        "5094444ed58ec8a6cf7cc56de163e90b582286ee153765c582a78ad5fff4bc02": {
+          "author": "showcase maker",
+          "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
+          "note": "Front wheel fits.",
+          "parent": "e656468a482b68137165b05434ca876956213ee8ec57956db49ca4a22da66320",
+          "recorded_unix_ms": 1796484052565,
+          "scope": "WheelFL.fit",
+          "supersedes": null,
+          "support": [
+            "e656468a482b68137165b05434ca876956213ee8ec57956db49ca4a22da66320"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "8bba47287135068ef33bd5204fbbeecc054afdb4d3386095e964b32238bc9f9b": {
+          "author": "showcase maker",
+          "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
+          "note": "Four bound wheels.",
+          "parent": "139b906fe5558041c65dbc1c755efe3fc3109b206182c5dd6cda7b33dbe4039c",
+          "recorded_unix_ms": 1796484052281,
+          "scope": "car.engine",
+          "supersedes": null,
+          "support": [
+            "139b906fe5558041c65dbc1c755efe3fc3109b206182c5dd6cda7b33dbe4039c"
+          ],
+          "type": "ruling",
+          "verdict": "accept"
+        },
+        "e656468a482b68137165b05434ca876956213ee8ec57956db49ca4a22da66320": {
           "attachment": {
             "file": "inspections/godot-rally-v2.png",
             "sha256": "383bc2f6e522baac2fff123cc800711e06d2b864f9f086f9ddcad71d46a0efa8"
@@ -1210,12 +1416,13 @@
           ],
           "engine": "Godot 4.7.2-stable (official)",
           "fit_report": "cce88af17741b52f963d856bd66a674dd732c8dd6910c807b4f3f2b13e4c36f5",
+          "label": "fit",
           "lighting": "inspection studio",
           "method": "inspect-fit rally-front-v2",
           "note": "Front plan passes on the delivered GLB.",
           "observer": "fit inspector",
-          "parent": "c47b49ef722adcb501adfefb3da43e1c957f967da40946df4ffadcd0154c0d44",
-          "recorded_unix_ms": 1796479975372,
+          "parent": "8bba47287135068ef33bd5204fbbeecc054afdb4d3386095e964b32238bc9f9b",
+          "recorded_unix_ms": 1796484052548,
           "scope": "WheelFL.fit",
           "type": "observation"
         }
@@ -1709,26 +1916,26 @@
         "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
         "dispositions": [
           {
-            "id": "e072bd5cfdce418ce1fa36111757163d1889741163566e34d980c3b878ca1b59",
+            "id": "129cbea62cf9fa1bf85daf87dd454b684fbc44bbff48c2d97019087ffd4f1c57",
             "scope": "car.clearance",
             "status": "accept"
           }
         ],
         "edition": "panel-van",
         "glb": ".botty-shop/exports/panel-van.glb",
-        "ledger_root": "c2d80f8238c25999889e0aaea40b9f49d2f6155750da5c243f57d683a1d622cc",
-        "ledger_seq": 8,
+        "ledger_root": "66e28c079d61507e152553314c3d526b74e441057e693ade8725cc89028cfe04",
+        "ledger_seq": 9,
         "policy": {
           "required": [
             "car.clearance"
           ]
         },
-        "published_unix_ms": 1796479976440,
-        "receipt_id": "93544a3f52d19045918c1643a01f8cb2902580200673d4c3235a68d1af25d29f",
+        "published_unix_ms": 1796484053660,
+        "receipt_id": "f62152ca89bd8372dea9a990ad20e7fbfb19aaed3b8f89c1065ee6130a72fb8f",
         "review_order": [
-          "c67164e61c3b544bf9ef9f9fe1fd4d2d32832b43fa69febebbaea56cad1082ac",
-          "4f5260735f9dbe060a1f2f8a819daa9c6c6e2d700cf3683b2bc1697aae87eee2",
-          "e072bd5cfdce418ce1fa36111757163d1889741163566e34d980c3b878ca1b59"
+          "f072010d03ea15fdc622ca19fddc0d87cb37134399c8280f1eb584b9186f88a1",
+          "12b96fa0fd8313e0cff53d8ae62c6c00d40da2614f0e209453b2101208b6fb4a",
+          "129cbea62cf9fa1bf85daf87dd454b684fbc44bbff48c2d97019087ffd4f1c57"
         ],
         "sha256": "e23455676968b4173bf5d0d166d5790e821de2f2ba5162dcddd8079f4f10228e"
       }
@@ -1736,7 +1943,7 @@
     "history": {
       "oversize-trial": {
         "blockers": [
-          "b6cd2379dc5c356701a034aa5ce15a9d3f7c0062eb36a704545ca97ec6c1ef36"
+          "34d800e69edc11da47fe0574734ccca564d573418e9fd8e758257258ff302717"
         ],
         "bom": {
           "assemblies": {
@@ -2220,20 +2427,81 @@
           }
         },
         "candidate": "d161e8706798ad5319591a7af9e9811cf6a6b82392421c61ee5f4c0342242bd3",
+        "chain": [
+          {
+            "by": null,
+            "handle": "oversize-trial/1",
+            "id": "b0eebc53bd0f180baabed10854a2c294c7d7289154785b470934163ff2f21742",
+            "label": null,
+            "n": 1,
+            "parent": null,
+            "refers": null,
+            "scope": null,
+            "state": null,
+            "type": "proposal",
+            "verdict": null
+          },
+          {
+            "by": "fit inspector",
+            "handle": "oversize-trial/clearance",
+            "id": "fed2565a7d2d611693a48ca5e2498cce8257fb3ae900237223ae41d4b891e346",
+            "label": "clearance",
+            "n": 2,
+            "parent": "oversize-trial/1",
+            "refers": null,
+            "scope": "car.clearance",
+            "state": "live",
+            "type": "observation",
+            "verdict": null
+          },
+          {
+            "by": "showcase maker",
+            "handle": "oversize-trial/3",
+            "id": "34d800e69edc11da47fe0574734ccca564d573418e9fd8e758257258ff302717",
+            "label": null,
+            "n": 3,
+            "parent": "oversize-trial/clearance",
+            "refers": null,
+            "scope": "car.clearance",
+            "state": "reject",
+            "type": "ruling",
+            "verdict": "reject"
+          }
+        ],
         "current": [
           {
-            "id": "b6cd2379dc5c356701a034aa5ce15a9d3f7c0062eb36a704545ca97ec6c1ef36",
+            "id": "34d800e69edc11da47fe0574734ccca564d573418e9fd8e758257258ff302717",
             "scope": "car.clearance",
             "status": "reject"
           }
         ],
         "order": [
-          "b96be0062a5c0f7830b33d57f1cac321f38843c25e8f382111d5999595092c00",
-          "872930e25b55615070cb920f9cc290f2077aaaf11c684e4a0d778c396fb71159",
-          "b6cd2379dc5c356701a034aa5ce15a9d3f7c0062eb36a704545ca97ec6c1ef36"
+          "b0eebc53bd0f180baabed10854a2c294c7d7289154785b470934163ff2f21742",
+          "fed2565a7d2d611693a48ca5e2498cce8257fb3ae900237223ae41d4b891e346",
+          "34d800e69edc11da47fe0574734ccca564d573418e9fd8e758257258ff302717"
         ],
         "records": {
-          "872930e25b55615070cb920f9cc290f2077aaaf11c684e4a0d778c396fb71159": {
+          "34d800e69edc11da47fe0574734ccca564d573418e9fd8e758257258ff302717": {
+            "author": "showcase maker",
+            "candidate": "d161e8706798ad5319591a7af9e9811cf6a6b82392421c61ee5f4c0342242bd3",
+            "note": "The oversized tires overlap the wheel arches.",
+            "parent": "fed2565a7d2d611693a48ca5e2498cce8257fb3ae900237223ae41d4b891e346",
+            "recorded_unix_ms": 1796484053137,
+            "scope": "car.clearance",
+            "supersedes": null,
+            "support": [
+              "fed2565a7d2d611693a48ca5e2498cce8257fb3ae900237223ae41d4b891e346"
+            ],
+            "type": "ruling",
+            "verdict": "reject"
+          },
+          "b0eebc53bd0f180baabed10854a2c294c7d7289154785b470934163ff2f21742": {
+            "candidate": "d161e8706798ad5319591a7af9e9811cf6a6b82392421c61ee5f4c0342242bd3",
+            "parent": "",
+            "recorded_unix_ms": 1796484052836,
+            "type": "proposal"
+          },
+          "fed2565a7d2d611693a48ca5e2498cce8257fb3ae900237223ae41d4b891e346": {
             "attachment": null,
             "camera": null,
             "candidate": "d161e8706798ad5319591a7af9e9811cf6a6b82392421c61ee5f4c0342242bd3",
@@ -2242,34 +2510,15 @@
             ],
             "engine": null,
             "fit_report": "d9201ba98da0505e371cc6c48ce1f961d1f78a3e2f96f4c9e14c834b7796024f",
+            "label": "clearance",
             "lighting": null,
             "method": "inspect-fit panel-van-clearance@1",
             "note": "Each tire overlaps its arch by 70 mm.",
             "observer": "fit inspector",
-            "parent": "b96be0062a5c0f7830b33d57f1cac321f38843c25e8f382111d5999595092c00",
-            "recorded_unix_ms": 1796479975921,
+            "parent": "b0eebc53bd0f180baabed10854a2c294c7d7289154785b470934163ff2f21742",
+            "recorded_unix_ms": 1796484053129,
             "scope": "car.clearance",
             "type": "observation"
-          },
-          "b6cd2379dc5c356701a034aa5ce15a9d3f7c0062eb36a704545ca97ec6c1ef36": {
-            "author": "showcase maker",
-            "candidate": "d161e8706798ad5319591a7af9e9811cf6a6b82392421c61ee5f4c0342242bd3",
-            "note": "The oversized tires overlap the wheel arches.",
-            "parent": "872930e25b55615070cb920f9cc290f2077aaaf11c684e4a0d778c396fb71159",
-            "recorded_unix_ms": 1796479975930,
-            "scope": "car.clearance",
-            "supersedes": null,
-            "support": [
-              "872930e25b55615070cb920f9cc290f2077aaaf11c684e4a0d778c396fb71159"
-            ],
-            "type": "ruling",
-            "verdict": "reject"
-          },
-          "b96be0062a5c0f7830b33d57f1cac321f38843c25e8f382111d5999595092c00": {
-            "candidate": "d161e8706798ad5319591a7af9e9811cf6a6b82392421c61ee5f4c0342242bd3",
-            "parent": "",
-            "recorded_unix_ms": 1796479975641,
-            "type": "proposal"
           }
         }
       },
@@ -2757,20 +3006,75 @@
           }
         },
         "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
+        "chain": [
+          {
+            "by": null,
+            "handle": "panel-van/1",
+            "id": "f072010d03ea15fdc622ca19fddc0d87cb37134399c8280f1eb584b9186f88a1",
+            "label": null,
+            "n": 1,
+            "parent": null,
+            "refers": null,
+            "scope": null,
+            "state": null,
+            "type": "proposal",
+            "verdict": null
+          },
+          {
+            "by": "fit inspector",
+            "handle": "panel-van/clearance",
+            "id": "12b96fa0fd8313e0cff53d8ae62c6c00d40da2614f0e209453b2101208b6fb4a",
+            "label": "clearance",
+            "n": 2,
+            "parent": "panel-van/1",
+            "refers": null,
+            "scope": "car.clearance",
+            "state": "live",
+            "type": "observation",
+            "verdict": null
+          },
+          {
+            "by": "showcase maker",
+            "handle": "panel-van/3",
+            "id": "129cbea62cf9fa1bf85daf87dd454b684fbc44bbff48c2d97019087ffd4f1c57",
+            "label": null,
+            "n": 3,
+            "parent": "panel-van/clearance",
+            "refers": null,
+            "scope": "car.clearance",
+            "state": "accept",
+            "type": "ruling",
+            "verdict": "accept"
+          }
+        ],
         "current": [
           {
-            "id": "e072bd5cfdce418ce1fa36111757163d1889741163566e34d980c3b878ca1b59",
+            "id": "129cbea62cf9fa1bf85daf87dd454b684fbc44bbff48c2d97019087ffd4f1c57",
             "scope": "car.clearance",
             "status": "accept"
           }
         ],
         "order": [
-          "c67164e61c3b544bf9ef9f9fe1fd4d2d32832b43fa69febebbaea56cad1082ac",
-          "4f5260735f9dbe060a1f2f8a819daa9c6c6e2d700cf3683b2bc1697aae87eee2",
-          "e072bd5cfdce418ce1fa36111757163d1889741163566e34d980c3b878ca1b59"
+          "f072010d03ea15fdc622ca19fddc0d87cb37134399c8280f1eb584b9186f88a1",
+          "12b96fa0fd8313e0cff53d8ae62c6c00d40da2614f0e209453b2101208b6fb4a",
+          "129cbea62cf9fa1bf85daf87dd454b684fbc44bbff48c2d97019087ffd4f1c57"
         ],
         "records": {
-          "4f5260735f9dbe060a1f2f8a819daa9c6c6e2d700cf3683b2bc1697aae87eee2": {
+          "129cbea62cf9fa1bf85daf87dd454b684fbc44bbff48c2d97019087ffd4f1c57": {
+            "author": "showcase maker",
+            "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
+            "note": "The stock tires clear the wheel arches.",
+            "parent": "12b96fa0fd8313e0cff53d8ae62c6c00d40da2614f0e209453b2101208b6fb4a",
+            "recorded_unix_ms": 1796484053646,
+            "scope": "car.clearance",
+            "supersedes": null,
+            "support": [
+              "12b96fa0fd8313e0cff53d8ae62c6c00d40da2614f0e209453b2101208b6fb4a"
+            ],
+            "type": "ruling",
+            "verdict": "accept"
+          },
+          "12b96fa0fd8313e0cff53d8ae62c6c00d40da2614f0e209453b2101208b6fb4a": {
             "attachment": null,
             "camera": null,
             "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
@@ -2779,34 +3083,21 @@
             ],
             "engine": null,
             "fit_report": "c4462f7497285c795ff423bf69bb86d34ab27f3deb35ab49aa66c09ac34ac6b9",
+            "label": "clearance",
             "lighting": null,
             "method": "inspect-fit panel-van-clearance@1",
             "note": "Each tire clears its arch by 68 mm.",
             "observer": "fit inspector",
-            "parent": "c67164e61c3b544bf9ef9f9fe1fd4d2d32832b43fa69febebbaea56cad1082ac",
-            "recorded_unix_ms": 1796479976417,
+            "parent": "f072010d03ea15fdc622ca19fddc0d87cb37134399c8280f1eb584b9186f88a1",
+            "recorded_unix_ms": 1796484053636,
             "scope": "car.clearance",
             "type": "observation"
           },
-          "c67164e61c3b544bf9ef9f9fe1fd4d2d32832b43fa69febebbaea56cad1082ac": {
+          "f072010d03ea15fdc622ca19fddc0d87cb37134399c8280f1eb584b9186f88a1": {
             "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
             "parent": "",
-            "recorded_unix_ms": 1796479976128,
+            "recorded_unix_ms": 1796484053348,
             "type": "proposal"
-          },
-          "e072bd5cfdce418ce1fa36111757163d1889741163566e34d980c3b878ca1b59": {
-            "author": "showcase maker",
-            "candidate": "2038670df22a2bb517e0049607550896ccfe66bcff6271767bf3a75fde77cca0",
-            "note": "The stock tires clear the wheel arches.",
-            "parent": "4f5260735f9dbe060a1f2f8a819daa9c6c6e2d700cf3683b2bc1697aae87eee2",
-            "recorded_unix_ms": 1796479976427,
-            "scope": "car.clearance",
-            "supersedes": null,
-            "support": [
-              "4f5260735f9dbe060a1f2f8a819daa9c6c6e2d700cf3683b2bc1697aae87eee2"
-            ],
-            "type": "ruling",
-            "verdict": "accept"
           }
         }
       }

@@ -1,5 +1,7 @@
 use anyhow::{Context, Result};
-use botty_shop::{Action, Channel, PreflightReport, Shop, VerificationFailed};
+use botty_shop::refusal::{error_object, error_text};
+use botty_shop::view::Pick;
+use botty_shop::{Action, Channel, Shop};
 use clap::{Parser, Subcommand};
 use schemars::schema_for;
 use serde_json::{Value, json};
@@ -14,6 +16,15 @@ struct Cli {
     /// Workspace containing botty.json and the asset files.
     #[arg(long, global = true, default_value = ".")]
     project: PathBuf,
+    /// Print the result, or the failure with its code, as JSON.
+    #[arg(long, global = true)]
+    json: bool,
+    /// Keep only these fields: top-level keys, or dotted paths into each row of the result's table.
+    #[arg(long, global = true, value_delimiter = ',')]
+    fields: Vec<String>,
+    /// Keep only rows with this status; `unreleased` keeps every status except released.
+    #[arg(long, global = true)]
+    status: Option<String>,
     #[command(subcommand)]
     command: Command,
 }
@@ -46,19 +57,32 @@ fn tools() -> Vec<Value> {
                     .clone();
             }
             input["$defs"] = schema["$defs"].clone();
+            input["type"] = json!("object");
+            input["properties"]["fields"] = json!({"type":"array","items":{"type":"string"},
+                "description":"Keep only these fields: top-level keys, or dotted paths into each row of the result's table."});
+            input["properties"]["status"] = json!({"type":"string",
+                "description":"Keep only rows with this status; unreleased keeps every status except released."});
             json!({"name":name,"description":variant["description"],"inputSchema":input})
         })
         .collect()
 }
 
-/// The structured report a failed operation carries, with its summary:
-/// preflight violations or the problems `verify` found.
-fn report(e: &anyhow::Error) -> Option<(Value, String)> {
-    if let Some(report) = e.downcast_ref::<PreflightReport>() {
-        return Some((serde_json::to_value(report).ok()?, report.to_string()));
-    }
-    e.downcast_ref::<VerificationFailed>()
-        .map(|failed| (failed.0.clone(), failed.to_string()))
+/// Take `fields` and `status` out of a tool call's arguments.
+fn pick(args: &mut Value) -> std::result::Result<Pick, (i32, String)> {
+    let Some(object) = args.as_object_mut() else {
+        return Ok(Pick::default());
+    };
+    let fields = match object.remove("fields") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(given) => serde_json::from_value(given)
+            .map_err(|_| (-32602, "fields is a list of field names".to_owned()))?,
+    };
+    let status = match object.remove("status") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) => Some(s),
+        Some(_) => return Err((-32602, "status is a string".into())),
+    };
+    Ok(Pick { fields, status })
 }
 
 fn rpc(shop: &Shop, msg: &Value) -> std::result::Result<Value, (i32, String)> {
@@ -86,24 +110,20 @@ fn rpc(shop: &Shop, msg: &Value) -> std::result::Result<Value, (i32, String)> {
                 .pointer("/params/name")
                 .and_then(Value::as_str)
                 .ok_or((-32602, "Missing tool name".into()))?;
-            let args = msg
+            let mut args = msg
                 .pointer("/params/arguments")
                 .cloned()
                 .unwrap_or(json!({}));
+            let pick = pick(&mut args)?;
             let op: Action =
                 serde_json::from_value(json!({name:args})).map_err(|e| (-32602, e.to_string()))?;
-            Ok(match shop.run(op) {
-                Ok(data) => {
-                    json!({"content":[{"type":"text","text":data.to_string()}],"structuredContent":data,"isError":false})
+            Ok(match shop.serve(op, &pick, false) {
+                Ok(out) => {
+                    json!({"content":[{"type":"text","text":out.json.to_string()}],"structuredContent":out.json,"isError":false})
                 }
-                Err(e) => match report(&e) {
-                    Some((report, _)) => {
-                        json!({"content":[{"type":"text","text":format!("{e:#}")}],"structuredContent":report,"isError":true})
-                    }
-                    None => {
-                        json!({"content":[{"type":"text","text":format!("{e:#}")}],"isError":true})
-                    }
-                },
+                Err(e) => {
+                    json!({"content":[{"type":"text","text":error_text(&e)}],"structuredContent":error_object(&e),"isError":true})
+                }
             })
         }
         _ => Err((-32601, "Unknown method".into())),
@@ -140,21 +160,30 @@ fn main() -> Result<()> {
     let shop = Shop::open(&cli.project, channel).context("Open project")?;
     match cli.command {
         Command::Mcp => serve(&shop),
-        Command::Shop(action) => match shop.run(*action) {
-            Ok(value) => {
-                println!("{}", serde_json::to_string_pretty(&value)?);
-                Ok(())
-            }
-            // Preflight violations and verification problems go to stdout as
-            // data and to stderr for the maker.
-            Err(e) => match report(&e) {
-                Some((report, summary)) => {
-                    println!("{}", serde_json::to_string_pretty(&report)?);
-                    eprintln!("Error: {summary}");
+        Command::Shop(action) => {
+            let pick = Pick {
+                fields: cli.fields,
+                status: cli.status,
+            };
+            match shop.serve(*action, &pick, !cli.json) {
+                Ok(out) => {
+                    match out.text {
+                        Some(text) if !text.is_empty() => println!("{text}"),
+                        Some(_) => {}
+                        None => println!("{}", serde_json::to_string_pretty(&out.json)?),
+                    }
+                    Ok(())
+                }
+                // With --json the failure is data on stdout too; the maker
+                // always reads it on stderr.
+                Err(e) => {
+                    if cli.json {
+                        println!("{}", serde_json::to_string_pretty(&error_object(&e))?);
+                    }
+                    eprintln!("Error: {}", error_text(&e));
                     std::process::exit(1);
                 }
-                None => Err(e),
-            },
-        },
+            }
+        }
     }
 }

@@ -20,12 +20,15 @@ with tempfile.TemporaryDirectory() as tmp:
     engine = os.environ.get("GODOT_BIN", "godot")
     rows = deliveries()
 
-    def cli(*args, ok=True):
+    def cli(*args, fail=None):
         p = subprocess.run(
-            [binary, "--project", project, *args], capture_output=True, text=True
+            [binary, "--project", project, "--json", *args], capture_output=True, text=True
         )
-        assert (p.returncode == 0) == ok, (args, p.stderr)
-        return json.loads(p.stdout) if ok else p.stderr
+        assert bool(p.returncode) == bool(fail), (args, p.stderr)
+        result = json.loads(p.stdout)
+        if fail:
+            assert result["code"] == fail, (args, result)
+        return result
 
     loads = {}
     for name in ("correct", "old", "missing", "variant"):
@@ -46,8 +49,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert loads["missing"]["fallback_reason"] and not loads["old"]["fallback_reason"]
     assert loads["correct"]["recipe_sha256"] != loads["variant"]["recipe_sha256"]
     assert len(cli("loads", "rally-v2")) == 4
-    cli("register-load", "correct", "missing", ok=False)
-    baseline = cli("history", "rally-v1")["at_release"]["candidate"]
+    cli("register-load", "correct", "missing", fail="error")
+    loaded = {row["event"]: row for row in cli("loads", "rally-v2")}
+    assert loaded["correct"]["matches_release"] and loaded["correct"]["bytes_of"] == "rally-v2"
+    assert loaded["old"]["bytes_of"] == "rally-v1" and not loaded["old"]["matches_release"]
+    baseline = "rally-v1"
     cli(
         "request",
         "winter",
@@ -65,29 +71,24 @@ with tempfile.TemporaryDirectory() as tmp:
         baseline,
         "--request",
         "winter",
+        "--alternative",
+        "rally",
         "--set",
         "Front=nose.sport@2",
     )
     candidate = cli(*args)["candidate"]
+    cli("propose", "rally", "--request", "winter", "--alternative", "summer", "--baseline", baseline, fail="preflight")
     cli("resolve-request", "winter", "fleet", "maker", "reject", "family")
-    decision = (
-        "resolve-request",
-        "winter",
-        "rally",
-        "maker",
-        "accept",
-        "winter-pack",
-        "--candidate",
-        candidate,
-    )
+    decision = ("resolve-request", "winter", "rally", "maker", "accept", "winter-pack")
     assert cli(*decision) == cli(*decision)
+    assert cli(*decision)["candidate"] == candidate
     assert len(cli("show-request", "winter")["decisions"]) == 2
     print(
         "Recovered requested, stale and fallback loads; request and event retries are stable."
     )
     target = ("--pack", "winter", "--platform", "console")
     window = (*target, "--first", "1042", "--last", "1099")
-    fixed = cli("history", "rally-v2")["at_release"]["candidate"]
+    fixed = "rally-v2"
     change = ("schedule", "new-nose", baseline, fixed, "maker", "New grille", *window)
     assert cli(*change) == cli(*change)
     for pack, platform, build_number in [
@@ -97,9 +98,8 @@ with tempfile.TemporaryDirectory() as tmp:
     ]:
         assert not cli("orders", "rally", pack, platform, build_number)
     assert cli("orders", "rally", "winter", "console", "1099")[0]["name"] == "new-nose"
-    assert "different selection" in cli(
-        "publish", baseline, "wrong", *target, "--build", "1042", ok=False
-    )
+    conflicts = cli("publish", baseline, "wrong", *target, "--build", "1042", fail="effectivity-conflict")
+    assert conflicts["conflicts"][0]["order"] == "new-nose"
     assert (
         cli("publish", fixed, "corrected", *target, "--build", "1042")["orders"][0][
             "name"
@@ -119,7 +119,7 @@ with tempfile.TemporaryDirectory() as tmp:
         "--last",
         "1099",
     )
-    assert "Conflicting order" in cli(*rollback, ok=False)
+    assert cli(*rollback, fail="conflicting-order")["order"] == "new-nose"
     cli("queue-package", "pending-console", fixed, "winter", "console", "1081")
     cli("queue-package", "pending-desktop", fixed, "winter", "desktop", "1081")
     cli(*rollback, "--supersedes", "new-nose")
@@ -159,7 +159,7 @@ with tempfile.TemporaryDirectory() as tmp:
         "tour-start",
     )
     assert cli(*update) == cli(*update)
-    assert "Save changed" in cli(
+    stale = cli(
         "service",
         "tour",
         "late",
@@ -167,8 +167,9 @@ with tempfile.TemporaryDirectory() as tmp:
         "Stale writer",
         "--previous",
         "tour-start",
-        ok=False,
+        fail="save-changed",
     )
+    assert stale["current"] == "upgrade"
     cli(
         "service",
         "tour",
@@ -194,13 +195,8 @@ with tempfile.TemporaryDirectory() as tmp:
     print(
         "Target bounds, rollback, stale writers, actual and unknown installations verified."
     )
-    review = cli("history", "rally-v2")
-    ruling = next(
-        r for r in review["at_release"]["dispositions"] if r["scope"] == "car.engine"
-    )
-    ground = review["records"][ruling["id"]]["support"][0]
-    cli("withdraw", fixed, ground, "reviewer", "Recheck exported car")
-    audit = cli("trace-forward", ground)
+    cli("withdraw", "rally-v2/engine", "reviewer", "Recheck exported car")
+    audit = cli("trace-forward", "rally-v2/engine")
     assert audit["withdrawn"]
     at = next(e for e in audit["editions"] if e["edition"] == "rally-v2")["decisions"][
         0
@@ -217,16 +213,14 @@ with tempfile.TemporaryDirectory() as tmp:
     saved = cli("trace-back", "tour")["history"]
     assert saved[1]["possible_releases"][0]["edition"] == "rally-v2"
     assert all(r["edition"] != "rally-v2" for r in saved[0]["possible_releases"])
-    config = project / "botty.json"
-    cat = json.loads(config.read_text())
-    cat["policy"] = {
-        "required": [],
-        "requirements": {"car.engine": {"revision": "pack@1", "loaded": True}},
-    }
-    config.write_text(json.dumps(cat))
-    new = cli("propose", "street", "--finish", "ochre")["candidate"]
-    assert cli("coverage", new)["scopes"][0]["status"] == "uncovered"
-    assert "Required inspections" in cli("publish", new, "first-article-pack", ok=False)
+    cli(
+        "policy",
+        *("--unrequire", "WheelFL.fit", "--unrequire", "car.engine"),
+        *("--condition", "car.engine.revision=pack@1", "--condition", "car.engine.loaded=true"),
+    )
+    new = cli("propose", "street", "--finish", "ochre", "--name", "ochre")["candidate"]
+    assert cli("coverage", "ochre")["scopes"][0]["status"] == "uncovered"
+    assert cli("publish", "ochre", "first-article-pack", fail="release-blocked")["missing"] == ["car.engine"]
     subprocess.run(
         [
             sys.executable,
@@ -236,7 +230,7 @@ with tempfile.TemporaryDirectory() as tmp:
             "--project",
             project,
             "--candidate",
-            new,
+            "ochre",
         ],
         check=True,
     )
@@ -246,10 +240,10 @@ with tempfile.TemporaryDirectory() as tmp:
         and obs["subject"] == "staged"
         and obs["candidate"] == new
     )
-    assert cli("loads", new)[0]["event"] == "stage-pass"
-    ev = cli(
+    assert cli("loads", "ochre")[0]["event"] == "stage-pass"
+    cli(
         "evidence",
-        new,
+        "ochre",
         "car.engine",
         "inspector",
         "Pack loaded staged car",
@@ -257,22 +251,14 @@ with tempfile.TemporaryDirectory() as tmp:
         "stage-pass",
         "--requirement",
         "pack@1",
-    )["id"]
-    cli(
-        "decide",
-        new,
-        "car.engine",
-        "reviewer",
-        "accept",
-        "Observed packaged car",
-        "--support",
-        ev,
+        "--label",
+        "pack",
     )
-    assert cli("coverage", new)["scopes"][0]["grounds"][0]["status"] == "applicable"
-    cli("publish", new, "first-article-pack")
-    cat["policy"]["requirements"]["car.engine"]["revision"] = "pack@2"
-    config.write_text(json.dumps(cat))
+    cli("decide", "ochre", "car.engine", "reviewer", "accept", "Observed packaged car", "--support", "pack")
+    assert cli("coverage", "ochre")["scopes"][0]["grounds"][0]["status"] == "applicable"
+    cli("publish", "ochre", "first-article-pack")
+    cli("policy", "--condition", "car.engine.revision=pack@2")
     assert (
-        cli("coverage", new)["scopes"][0]["grounds"][0]["status"]
+        cli("coverage", "ochre")["scopes"][0]["grounds"][0]["status"]
         == "outside requirement"
     )

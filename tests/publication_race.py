@@ -20,17 +20,21 @@ def project(p):
     """A fresh project whose two writers hold accepted, live engine inspections."""
     command = [BIN, "--project", p]
 
-    def cli(*args, ok=True):
-        q = subprocess.run([*command, *args], text=True, capture_output=True)
-        assert (q.returncode == 0) == ok, (args, q.stderr)
-        return json.loads(q.stdout) if ok else q.stderr
+    def cli(*args, fail=None):
+        q = subprocess.run([*command, "--json", *args], text=True, capture_output=True)
+        assert bool(q.returncode) == bool(fail), (args, q.stderr)
+        result = json.loads(q.stdout)
+        if fail:
+            assert result["code"] == fail, (args, result)
+        return result
 
     def publish(candidate, name, mcp):
+        """Publish over the CLI or MCP: None on success, else the error code."""
         if not mcp:
             q = subprocess.run(
-                [*command, "publish", candidate, name], capture_output=True, text=True
+                [*command, "--json", "publish", candidate, name], capture_output=True, text=True
             )
-            return q.returncode == 0
+            return json.loads(q.stdout)["code"] if q.returncode else None
         msg = {
             "jsonrpc": "2.0",
             "id": 1,
@@ -43,30 +47,17 @@ def project(p):
         q = subprocess.check_output(
             [*command, "mcp"], text=True, input=json.dumps(msg) + "\n"
         )
-        return not json.loads(q)["result"]["isError"]
+        result = json.loads(q)["result"]
+        return result["structuredContent"]["code"] if result["isError"] else None
 
     cli("init")
-    f = p / "botty.json"
-    c = json.loads(f.read_text())
-    c["policy"] = {"required": ["car.engine"]}
-    f.write_text(json.dumps(c))
+    assert cli("policy", "--unrequire", "WheelFL.fit")["required"] == ["car.engine"]
     writers = {}
     for writer, trim in (("first", "rally"), ("second", "street")):
-        cand = cli("propose", trim)["candidate"]
-        obs = cli("evidence", cand, "car.engine", "tester", "Loaded both bindings")[
-            "id"
-        ]
-        cli(
-            "decide",
-            cand,
-            "car.engine",
-            "reviewer",
-            "accept",
-            "Drive OK",
-            "--support",
-            obs,
-        )
-        writers[writer] = (cand, obs)
+        cli("propose", trim, "--name", writer)
+        cli("evidence", writer, "car.engine", "tester", "Loaded both bindings", "--label", "drive")
+        cli("decide", writer, "car.engine", "reviewer", "accept", "Drive OK", "--support", "drive")
+        writers[writer] = (writer, writer + "/drive")
     return cli, publish, writers
 
 
@@ -89,19 +80,20 @@ def replay(p):
                 scopes = cli("coverage", writers[w][0])["scopes"]
                 assert [s["status"] for s in scopes] == ["covered"], scopes
         elif action == "Withdraw":
-            for cand, obs in writers.values():
-                cli("withdraw", cand, obs, "reviewer", "Source capture withdrawn")
+            for _, obs in writers.values():
+                cli("withdraw", obs, "reviewer", "Source capture withdrawn")
         elif action == "Commit":
             w = a["winner"]
             guard = b["live"] and b["preview"] and b["waiver"]
-            published = publish(writers[w][0], "series", w == "second")
-            assert published == guard, (w, b)
-            refused += not published
+            code = publish(writers[w][0], "series", w == "second")
+            assert (code is None) == guard, (w, b, code)
+            assert code in (None, "release-blocked"), code
+            refused += code is not None
         else:
             raise AssertionError(f"unmapped model action {action}")
     assert refused == 1
     assert not (p / ".botty-shop/exports/series.glb").exists()
-    cli("history", "series", ok=False)
+    cli("history", "series", fail="unknown-handle")
 
 
 def race(p):
@@ -115,12 +107,12 @@ def race(p):
 
     with ThreadPoolExecutor(2) as pool:
         results = list(pool.map(attempt, range(2)))
-    assert sum(results) == 1
-    winner = candidates[results.index(True)]
-    assert cli("history", "series")["at_release"]["candidate"] == winner[0]
+    assert sorted(results, key=str) == [None, "edition-immutable"], results
+    winner = candidates[results.index(None)]
+    assert cli("history", "series")["at_release"]["candidate"] == cli("show", winner[0])["candidate"]
     for i, (cand, obs) in enumerate(candidates):
-        cli("withdraw", cand, obs, "reviewer", "Source capture withdrawn")
-        assert not publish(cand, "late-" + str(i), bool(i))
+        cli("withdraw", obs, "reviewer", "Source capture withdrawn")
+        assert publish(cand, "late-" + str(i), bool(i)) == "release-blocked"
     assert cli("history", "series")["current"][0]["status"] == "needs-review"
     assert (
         cli("history", "series")["at_release"]["dispositions"][0]["status"] == "accept"

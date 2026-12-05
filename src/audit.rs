@@ -33,7 +33,7 @@ impl Session {
                             .unwrap()
                             .iter()
                             .find(|c| c["id"] == key);
-                        cited.push(json!({"at_release":ruling,"current":now,"cited":support,
+                        cited.push(json!({"decision":key,"handle":self.display(key),"at_release":ruling,"current":now,"cited":support,
                             "live":support.iter().filter(|s|!dead.contains(s.as_str().unwrap_or(""))).collect::<Vec<_>>()}));
                     }
                 }
@@ -73,7 +73,7 @@ impl Session {
                 "status":status,"service_events":self.related("service-events","load",&id)?}));
         }
         Ok(
-            json!({"observation":ground,"withdrawn":dead.contains(ground),"dependent_observations":derived,"editions":editions,"installations":installations}),
+            json!({"observation":ground,"handle":self.display(ground),"withdrawn":dead.contains(ground),"dependent_observations":derived,"editions":editions,"installations":installations}),
         )
     }
 

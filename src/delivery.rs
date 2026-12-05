@@ -128,10 +128,12 @@ impl Session {
                 }
                 for (role, change) in &changes {
                     if let Some(other) = old["changes"].get(role) {
-                        ensure!(
+                        crate::refusal::refuse_unless!(
                             other["to"] == change["to"],
+                            "conflicting-order",
+                            json!({"order": old["name"], "role": role, "build": build}),
                             "Conflicting order {} at {role} in build {build}",
-                            old["name"]
+                            old["name"].as_str().unwrap_or("")
                         );
                     }
                 }
@@ -208,8 +210,10 @@ impl Session {
         let job = json!({"job":name,"candidate":candidate,"trim":bom["trim"],"pack":pack,"platform":platform,"build":build,"sha256":bom["file"]["sha256"]});
         if self.db.get("package-jobs", name)?.is_none() {
             let (_, conflicts) = self.check_orders(&bom, &job)?;
-            ensure!(
+            crate::refusal::refuse_unless!(
                 conflicts.is_empty(),
+                "effectivity-conflict",
+                json!({"conflicts": conflicts}),
                 "Queued selection conflicts with effectivity:\n{}",
                 describe_conflicts(&conflicts)
             );
@@ -284,8 +288,11 @@ impl Session {
             return Ok(row);
         }
         let history = self.service_history(instance)?;
-        ensure!(
-            history.last().and_then(|r| r["event"].as_str()) == previous,
+        let current = history.last().and_then(|r| r["event"].as_str());
+        crate::refusal::refuse_unless!(
+            current == previous,
+            "save-changed",
+            json!({"instance": instance, "current": current}),
             "Save changed; supply current event as --previous"
         );
         self.save("service-events", event, row)
@@ -362,10 +369,18 @@ impl Session {
             };
             observed.push(json!({"load":load["event"],"package":load["package_sha256"],"selected_sha256":sha,"possible_editions_and_paths":possible,"status":status}));
         }
-        for id in self.db.keys("candidates")? {
+        for id in self.db.chronological("candidates")? {
             let paths = self.selections(&self.candidate(&id)?, part);
             if !paths.is_empty() {
-                candidates.push(json!({"candidate":id,"paths":paths}));
+                let editions: Vec<String> = released
+                    .iter()
+                    .filter(|r| r["candidate"] == id.as_str())
+                    .filter_map(|r| r["edition"].as_str().map(str::to_owned))
+                    .collect();
+                candidates.push(
+                    json!({"candidate":id,"paths":paths,"names":self.names_of(&id)?,
+                    "status":self.status_of(&id, &editions)?}),
+                );
             }
         }
         let instances: BTreeSet<_> = self

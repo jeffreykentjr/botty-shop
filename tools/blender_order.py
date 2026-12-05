@@ -2,6 +2,7 @@
 
 blender -b -P tools/blender_order.py -- checkout PROJECT EDITION FILE.blend
 blender -b FILE.blend -P tools/blender_order.py -- submit PROJECT REQUEST BRIEF
+blender -b -P tools/blender_order.py -- compare OUTPUT PROJECT REQUEST
 """
 
 import argparse
@@ -28,14 +29,14 @@ def shop_binary():
 
 def cli(project, *args):
     binary = shop_binary()
-    return json.loads(subprocess.check_output([binary, "--project", project, *args]))
+    return json.loads(subprocess.check_output([binary, "--project", project, "--json", *args]))
 
 
 def checkout(args):
     if args.file.exists():
         raise ValueError("Choose a new scene file")
-    edition = cli(args.project, "history", args.edition)["at_release"]
-    cli(args.project, "publish", edition["candidate"], args.edition)
+    edition = cli(args.project, "show", args.edition)["release"]
+    cli(args.project, "stage", args.edition)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(args.project.resolve() / edition["glb"]))
     scene = bpy.context.scene
@@ -67,7 +68,7 @@ def checkout(args):
 def submit(args):
     scene = bpy.context.scene
     baseline = scene["shop_candidate"]
-    receipt = cli(args.project, "history", scene["shop_edition"])["at_release"]
+    receipt = cli(args.project, "show", scene["shop_edition"])["release"]
     if receipt["candidate"] != baseline:
         raise ValueError("Scene belongs to a different edition")
     bom = receipt["bom"]
@@ -148,15 +149,16 @@ def submit(args):
         "--alternative",
         "scene",
     )
-    results = {}
     for alternative, settings in [("retain", original), ("scene", proposed)]:
         name = args.request + "-" + alternative
-        c = cli(
+        cli(
             args.project,
             "propose",
             bom["trim"],
             "--request",
             args.request,
+            "--alternative",
+            alternative,
             "--baseline",
             baseline,
             "--intent",
@@ -165,9 +167,8 @@ def submit(args):
             name,
             *common,
             *settings,
-        )["candidate"]
-        results[alternative] = cli(args.project, "stage", c, "--output", name + ".glb")
-    print("ORDER " + json.dumps(results))
+        )
+        cli(args.project, "stage", name, "--to", name + ".glb")
     print(
         f"Proposed {args.request}-retain and {args.request}-scene for request {args.request}; "
         f"staged {args.request}-retain.glb and {args.request}-scene.glb in {args.project}"
@@ -175,10 +176,18 @@ def submit(args):
 
 
 def compare(args):
-
+    # Stage the newest candidate proposed for each alternative of the request.
+    proposals = {
+        p["alternative"]: p["candidate"]
+        for p in cli(args.project, "show-request", args.request)["proposals"]
+    }
+    files = [
+        args.project / cli(args.project, "stage", proposals[alternative])["glb"]
+        for alternative in ("retain", "scene")
+    ]
     # Same studio, canvas and camera for both inputs, framed on their union.
     points = []
-    for glb in args.glb:
+    for glb in files:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=str(glb.resolve()))
         points.extend(
@@ -191,7 +200,7 @@ def compare(args):
     hi = Vector(tuple(max(v[k] for v in points) for k in range(3)))
     center = (lo + hi) / 2
     args.output.mkdir(parents=True)
-    for label, glb in zip(("retain", "scene"), args.glb, strict=True):
+    for label, glb in zip(("retain", "scene"), files, strict=True):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=str(glb.resolve()))
         sc = bpy.context.scene
@@ -258,6 +267,7 @@ if __name__ == "__main__":
     images = sub.add_parser("compare")
     images.add_argument("--lighting", choices=("studio", "dusk"), default="studio")
     images.add_argument("output", type=Path)
-    images.add_argument("glb", type=Path, nargs=2)
+    images.add_argument("project", type=Path)
+    images.add_argument("request")
     args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     {"checkout": checkout, "submit": submit, "compare": compare}[args.action](args)

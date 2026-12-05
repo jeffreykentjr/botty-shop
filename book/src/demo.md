@@ -26,7 +26,7 @@ The script:
 
 1. Installs the starter kit: three source GLBs, `street` and `rally` trims, and a policy requiring `WheelFL.fit` and `car.engine` inspections.
 2. Confirms preflight refuses a wheel in the `Front` slot (`kind-mismatch`).
-3. Proposes Street, stock Rally and Rally v2 with the supplier's revised nose, labeled `street`, `stock` and `sport-nose` so later commands can name them.
+3. Proposes Street, stock Rally and Rally v2 with the supplier's revised nose, named `street`, `stock` and `sport-nose` so later commands can refer to them.
 4. Tries to publish Street before inspection; the release is refused.
 5. Records engine evidence from the Godot and Three.js captures in `evidence/inspections`, after confirming each capture matches the regenerated GLB, and measures each car against the Rally front fit plan.
 6. Records a decision per requirement and publishes Street v1, Rally v1 and Rally v2.
@@ -41,35 +41,23 @@ The oversized tire renders and turns in any engine. The clearance measurement on
 
 ```sh
 cd my-garage
-botty-shop history rally-v2
+botty-shop show rally-v2
 ```
 
-```json
-{
-  "at_release": {
-    "bom": {
-      …
-      "work_order": {
-        "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
-        "intent": "Fit the supplier's revised nose",
-        "preserve": ["Body", "WheelRR"]
-      }
-    },
-    "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
-    "dispositions": [
-      { "id": "48599c5…", "scope": "car.engine", "status": "accept" },
-      { "id": "815c69b…", "scope": "WheelFL.fit", "status": "accept" }
-    ],
-    "edition": "rally-v2",
-    "glb": ".botty-shop/exports/rally-v2.glb",
-    …
-    "sha256": "947189850d448dd03ec6b971627f135875c4a53e7d760ee32e3db57bb5305723"
-  },
-  …
-}
+```text
+rally-v2  candidate 569217f (trim rally)
+glb       .botty-shop/exports/rally-v2.glb  sha256 9471898
+receipt   53dbbf6
+change    Fit the supplier's revised nose
+          baseline rally-v1; preserves Body, WheelRR
+REQUIREMENT  AT RELEASE  NOW
+car.engine   accept      accept
+WheelFL.fit  accept      accept
 ```
 
-`at_release` is the release record: candidate, GLB digest, change order and the decisions in force at release. The change order names its baseline (stock Rally) and the occurrences it preserves. Candidate IDs and GLB digests are content hashes and will match your run; review-event and decision IDs include timestamps and will differ. The rest of the output is the candidate's current review chain.
+This is the release record: candidate, GLB digest, change order, and the decisions in force at release beside the decisions now. The change order names its baseline (Rally v1) and the occurrences it preserves. Candidate IDs and GLB digests are content hashes and will match your run; receipts and review records include timestamps and will differ.
+
+Output shows each digest as a name, an edition or its first seven characters, and arguments that name a candidate or record accept any of those, a longer prefix or the full digest. `--json` prints the same result as JSON, and `--fields` picks values from it: `botty-shop show rally-v2 --fields sha256` prints the full GLB digest alone.
 
 Which released cars still use the stock nose?
 
@@ -77,14 +65,10 @@ Which released cars still use the stock nose?
 botty-shop where-used nose.stock@1
 ```
 
-```json
-{
-  "part": "nose.stock@1",
-  "uses": [
-    { "candidate": "b7f3eae…", "edition": "rally-v1", "path": ["Front"], "role": "Front", … },
-    { "candidate": "9e82c51…", "edition": "street-v1", "path": ["Front"], "role": "Front", … }
-  ]
-}
+```text
+EDITION    PATH   SOURCE
+rally-v1   Front  parts/rally-v1.glb
+street-v1  Front  parts/rally-v1.glb
 ```
 
 `where-used` reads release records, so the answer holds after the catalog changes.
@@ -95,102 +79,73 @@ What changed between Rally v1 and v2, and can v1's inspections be reused?
 botty-shop compare rally-v1 rally-v2
 ```
 
-```json
-{
-  …
-  "changed": ["export", "part:Front"],
-  "observations": [
-    { "asset_inputs_match": false, "depends_on": ["export"], "scope": "car.engine", … },
-    { "asset_inputs_match": false, "depends_on": ["export"], "scope": "WheelFL.fit", … }
-  ],
-  "selections": [
-    { "after": "nose.sport@2", "before": "nose.stock@1", "role": "Front" }
-  ]
-}
+```text
+changed inputs  export, part:Front
+POSITION  BEFORE        AFTER
+Front     nose.stock@1  nose.sport@2
+OBSERVATION      SCOPE        DEPENDS ON  INPUTS MATCH
+rally-v1/engine  car.engine   export      no
+rally-v1/fit     WheelFL.fit  export      no
 ```
 
-Only the front changed, but v1's observations cover the whole exported file, so Rally v2 needed its own inspections.
+Only the front changed, but v1's observations cover the whole exported file, so Rally v2 needed its own inspections. `rally-v1/engine` is the observation the showcase labeled `engine` in Rally v1's review.
 
-Why is Rally v2's wheel fit accepted, and what would a withdrawal do? (Hashes shortened.)
+Why is Rally v2's wheel fit accepted, and what would a withdrawal do?
 
 ```sh
 botty-shop why rally-v2 WheelFL.fit
 ```
 
-```json
-{
-  "candidate": "569217f…",
-  "covered": true,
-  "decisions": [{
-    "author": "showcase maker",
-    "cited": [{
-      "applicable": true, "dependents": [],
-      "if_withdrawn": {
-        "decisions": [{ "decision": "815c69b…", "from": "accept", "scope": "WheelFL.fit", "to": "needs-review" }],
-        "editions": ["rally-v2"],
-        "evidence_gate_open": false,
-        "requirement_covered": false
-      },
-      "live": true, "observation": "adae541…", "source": null
-    }],
-    "decision": "815c69b…", "live_support": ["adae541…"], "status": "accept"
-  }],
-  "evidence_gate_open": true,
-  "required": true,
-  "requirement": "WheelFL.fit"
-}
+```text
+WheelFL.fit on rally-v2: required, covered, evidence gate open
+rally-v2:WheelFL.fit  accept by showcase maker; 1 of 1 cited observation live
+  rally-v2/fit  live, applicable, no dependents
+    if withdrawn: decision → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2
 ```
 
-The accept rests on one live, `applicable` observation with no `dependents` (derived observations a withdrawal would also remove). Withdrawing it returns the decision to review, uncovers the requirement, closes the gate and flags released Rally v2. [Release gating](release.md) walks the gate by hand, including a post-release withdrawal.
+`rally-v2:WheelFL.fit` is the decision standing on that requirement. It rests on one live, applicable observation with no dependents (derived observations a withdrawal would also remove). Withdrawing it returns the decision to review, uncovers the requirement, closes the gate and flags released Rally v2. [Release gating](release.md) walks the gate by hand, including a post-release withdrawal.
 
 ## Replay a release
 
-Rules and evidence keep changing after a release. In `botty.json`, require a side view under fit revision `fit-2`:
-
-```json
-"policy": {
-  "required": ["WheelFL.fit", "car.engine"],
-  "requirements": { "WheelFL.fit": { "revision": "fit-2", "camera": "side" } }
-}
-```
-
-Then withdraw the fit observation, which the showcase labeled `rally-v2-front`, and ask again:
+Rules and evidence keep changing after a release. Require a side view under fit revision `fit-2`:
 
 ```sh
-botty-shop withdraw rally-v2 rally-v2-front "fit inspector" "Capture came from another car"
+botty-shop policy --condition WheelFL.fit.revision=fit-2 --condition WheelFL.fit.camera=side
+```
+
+```text
+required      WheelFL.fit, car.engine
+requirements  WheelFL.fit: camera side, revision fit-2
+```
+
+`policy` rewrites `botty.json` and logs the catalog it wrote. Then withdraw the fit observation and ask again:
+
+```sh
+botty-shop withdraw rally-v2/fit "fit inspector" "Capture came from another car"
 botty-shop why rally-v2 WheelFL.fit
 ```
 
-```json
-{
-  "candidate": "569217f…",
-  "covered": false,
-  "decisions": [{
-    "author": "showcase maker",
-    "cited": [{ "applicable": false, "dependents": [], "if_withdrawn": null, "live": false, "observation": "adae541…", "source": null }],
-    "decision": "815c69b…", "live_support": [], "status": "needs-review"
-  }],
-  "evidence_gate_open": false,
-  "required": true,
-  "requirement": "WheelFL.fit"
-}
+```text
+recorded rally-v2/6 (#6): withdraws rally-v2/fit
+rally-v2:WheelFL.fit  accept → needs-review
+flags rally-v2
+
+WheelFL.fit on rally-v2: required, uncovered, evidence gate closed
+rally-v2:WheelFL.fit  accept by showcase maker, now needs-review; 0 of 1 cited observation live
+  rally-v2/fit  withdrawn, outside the requirement, no dependents
 ```
 
-The observation is withdrawn and no longer meets the requirement. `--at-release` answers under the policy, review and concessions the release record froze:
+The withdrawal reports the decision it flipped and the released edition it affects. The observation is withdrawn and no longer meets the requirement. `--at-release` answers under the policy, review and concessions the release record froze:
 
 ```sh
 botty-shop why rally-v2 WheelFL.fit --at-release
 ```
 
-```json
-{
-  "at_release": { "edition": "rally-v2", "receipt_id": "92e4ed0…" },
-  "candidate": "569217f…",
-  "covered": true,
-  "decisions": [{ …, "decision": "815c69b…", "live_support": ["adae541…"], "status": "accept" }],
-  "evidence_gate_open": true,
-  …
-}
+```text
+WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 53dbbf6)
+rally-v2:WheelFL.fit  accept by showcase maker; 1 of 1 cited observation live
+  rally-v2/fit  live, applicable, no dependents
+    if withdrawn: decision → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2
 ```
 
 That is the answer from before both changes. `verify` recomputes the release from its record and checks every record in the ledger against the transaction that wrote it:
@@ -199,64 +154,51 @@ That is the answer from before both changes. `verify` recomputes the release fro
 botty-shop verify rally-v2
 ```
 
-```json
-{
-  "ledger": { "altered": [], "chain": "intact", "head": "574f3dc…", "missing": [], "records": 65, "transactions": 23, "unstamped": [] },
-  "problems": [],
-  "release": {
-    …
-    "dispositions": [
-      { "at_release": "accept", "decision": "48599c5…", "replayed": "accept", "scope": "car.engine" },
-      { "at_release": "accept", "decision": "815c69b…", "replayed": "accept", "scope": "WheelFL.fit" }
-    ],
-    "edition": "rally-v2",
-    "evidence_gate_open": true,
-    "holds": [],
-    "ledger_root": { "hash": "e5494ce…", "published_tx": 22, "seq": 21 },
-    …
-  },
-  "verified": true
-}
+```text
+ledger    24 transactions, hash chain intact, 56 records match their logged digests
+release   rally-v2 replays from receipt 53dbbf6: 2 of 2 decisions match, gate open, 5 review records
+verified  yes
 ```
 
-The gate opens again on the frozen review, each decision replays as recorded, and the release record still names the transaction before its own. `log` shows what changed since:
+The gate opens again on the frozen review and each decision replays as recorded. `log` shows what changed since:
 
 ```sh
 botty-shop log --since rally-v2
 ```
 
-```json
-[
-  {
-    "action": "withdraw",
-    "catalog": "205c344…",
-    "channel": "cli",
-    "hash": "574f3dc…",
-    "recorded_at": "2026-12-05T14:01:40.861Z",
-    "recorded_unix_ms": 1796479300861,
-    "tx": 23,
-    "writes": [
-      { "collection": "catalogs", "key": "205c344…" },
-      { "collection": "events", "key": "77f4a7a…" },
-      { "collection": "heads", "key": "569217f…" }
-    ]
-  }
-]
+```text
+TX  TIME                      COMMAND   CHANNEL  CATALOG  WRITES
+23  2026-12-05T14:59:05.828Z  policy    cli      78eadb3  catalogs 1
+24  2026-12-05T14:59:05.854Z  withdraw  cli      78eadb3  events 1, heads 1
 ```
 
-The withdrawal was the first transaction under the edited catalog, so it stored that catalog and logged its digest. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer byte for byte. [Core model](model.md#the-transaction-log) describes the log.
+The policy edit stored the new catalog; the withdrawal ran under it. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
 
 ## Ask why the tire trial was refused
 
-The van has its own project and ledger. Its trial still holds the rejection:
+The van has its own project and ledger:
 
 ```sh
 cd van
+botty-shop list candidates
+```
+
+```text
+CANDIDATE  NAMES           TRIM       STATUS    EDITIONS   INTENT
+d161e87    oversize-trial  panel-van  rejected  -          Trial the supplier's oversized tires
+2038670    stock-tires     panel-van  released  panel-van  Return to the stock herringbone tires
+```
+
+The trial still holds the rejection:
+
+```sh
 botty-shop publish oversize-trial trial-van
 ```
 
 ```text
-Error: Release blocked. Open inspection decisions ["068ecfe…"]. Required inspections ["car.clearance"]
+Error: Release blocked
+  open decision oversize-trial/3 on car.clearance (reject)
+  required inspections without a live accepted decision: car.clearance
 ```
 
 The released van differs from the trial only in its tires:
@@ -265,16 +207,15 @@ The released van differs from the trial only in its tires:
 botty-shop compare oversize-trial panel-van
 ```
 
-```json
-{
-  …
-  "changed": ["export", "part:WheelFL__Tire", "part:WheelFR__Tire", "part:WheelRL__Tire", "part:WheelRR__Tire"],
-  …
-  "selections": [
-    { "after": "tire.herringbone@1", "before": "tire.oversize@1", "role": "WheelFL__Tire" },
-    …
-  ]
-}
+```text
+changed inputs  export, part:WheelFL__Tire, part:WheelFR__Tire, part:WheelRL__Tire, part:WheelRR__Tire
+POSITION       BEFORE           AFTER
+WheelFL__Tire  tire.oversize@1  tire.herringbone@1
+WheelFR__Tire  tire.oversize@1  tire.herringbone@1
+WheelRL__Tire  tire.oversize@1  tire.herringbone@1
+WheelRR__Tire  tire.oversize@1  tire.herringbone@1
+OBSERVATION               SCOPE          DEPENDS ON  INPUTS MATCH
+oversize-trial/clearance  car.clearance  export      no
 ```
 
 [Inspection and evidence](inspection.md) measures both tire sizes step by step.
@@ -320,21 +261,25 @@ botty-shop publish ladder ladder-van
 botty-shop where-used cargo.extension-ladder@1
 ```
 
-The last two print the release record, with `"edition": "ladder-van"` and `"glb": ".botty-shop/exports/ladder-van.glb"`, and its one use:
+```text
+stored ladder (trim panel-van)
+candidate   ff484a0
+sha256      7a15c80 (213608 bytes)
+validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
+POSITION              PART
+Body                  body.panel-van@1
+Equipment__Cargo      cargo.extension-ladder@1
+…
 
-```json
-{
-  "part": "cargo.extension-ladder@1",
-  "uses": [
-    {
-      "candidate": "ff484a0e7a71efed9b5c28f7809293c0167b2580f84cfc1f5baaa0cb50a79c46",
-      "edition": "ladder-van",
-      "path": ["Equipment", "Cargo"],
-      "role": "Equipment__Cargo",
-      "source": { "file": "parts/cargo-extension-ladder.glb", "type": "whole" }
-    }
-  ]
-}
+edition    ladder-van
+candidate  ff484a0, trim panel-van
+glb        .botty-shop/exports/ladder-van.glb
+sha256     7a15c80
+receipt    9ee0bfc after ledger tx 1
+no decisions
+
+EDITION     PATH             SOURCE
+ladder-van  Equipment/Cargo  parts/cargo-extension-ladder.glb
 ```
 
 Coachworks kits require no inspections, so a valid candidate publishes directly. Every chassis takes the same shelf of rims, tires, axles, front fittings, lamps, wings and cargo; `kits/coachworks/README.md` describes the kit.

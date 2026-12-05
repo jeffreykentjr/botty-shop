@@ -15,62 +15,49 @@ botty-shop request winter rally-v1 "Try the sport nose for winter Rally" \
   --alternative fleet --alternative rally
 ```
 
-```json
-{
-  "alternatives": ["fleet", "rally"],
-  "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
-  "brief": "Try the sport nose for winter Rally",
-  "request": "winter"
-}
+```text
+request winter on rally-v1: Try the sport nose for winter Rally
+alternatives fleet, rally
 ```
 
 ### Issue the change order
 
-`--set` replaces the revision at one occurrence. `--preserve` requires an occurrence's revision, geometry and mount to match the baseline. `--request` links the order to the request, which must share its baseline.
+`--set` replaces the revision at one occurrence. `--preserve` requires an occurrence's revision, geometry and mount to match the baseline. `--request` and `--alternative` link the order to the alternative it implements; the request must share its baseline and offer that alternative.
 
 ```sh
-botty-shop propose rally --request winter --baseline rally-v1 \
+botty-shop propose rally --request winter --alternative rally --baseline rally-v1 \
   --preserve Body --set Front=nose.sport@2 \
   --intent "Sport nose for the winter pack" --name winter-sport
 ```
 
-```json
-{
-  "bom": {
-    …
-    "work_order": {
-      "baseline": "b7f3eae20f7371cba21ec80582571f096c44ac93a369e1abab894cd9fd1a3b79",
-      "intent": "Sport nose for the winter pack",
-      "preserve": ["Body"],
-      "request": "winter"
-    }
-  },
-  "candidate": "302c3ea5bb931f927afc13cd45e0e5455cdcb96aa8445ad3496de195118c8480",
-  "stored": true
-}
+```text
+stored winter-sport (trim rally)
+candidate   3d2e689
+change      Sport nose for the winter pack
+            baseline rally-v1; preserves Body; request winter, alternative rally
+sha256      9471898 (202444 bytes)
+validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
+POSITION  PART          WAS
+Body      body.rally@1
+Front     nose.sport@2  nose.stock@1
+WheelFL   wheel.fl@1
+…
 ```
 
-The candidate ID is the digest of this BOM, so reissuing the same change order returns the same candidate. `--name` labels it `winter-sport` for the commands below; the label is not part of the BOM.
+The candidate ID is the digest of the BOM, which holds the change order, so reissuing the same change order returns the same candidate, whether the baseline is named `rally-v1` or by its digest. The name is not part of the BOM.
 
-Preflight rejects a change order that alters a preserved occurrence or cites a request with a different baseline, before any GLB is built. Violations go to stdout as JSON and to stderr as lines:
+Preflight rejects a change order that alters a preserved occurrence or cites a request with a different baseline, before any GLB is built:
 
 ```sh
 botty-shop propose rally --baseline rally-v1 --preserve Front --set Front=nose.sport@2
 ```
 
 ```text
-{
-  "violations": [
-    {
-      "code": "preserved-changed",
-      "path": "Front",
-      "detail": "Preserved occurrence Front changed revision"
-    }
-  ]
-}
 Error: Preflight found 1 violation
   [preserved-changed] Front: Preserved occurrence Front changed revision
 ```
+
+With `--json` the same report is `{"code": "preflight", "violations": [{"code": "preserved-changed", "path": "Front", …}]}` on stdout.
 
 ### Compare against the baseline
 
@@ -78,58 +65,43 @@ Error: Preflight found 1 violation
 botty-shop compare rally-v1 winter-sport
 ```
 
-```json
-{
-  …
-  "changed": ["export", "part:Front"],
-  …
-  "selections": [
-    { "after": "nose.sport@2", "before": "nose.stock@1", "role": "Front" }
-  ]
-}
+```text
+changed inputs  export, part:Front
+POSITION  BEFORE        AFTER
+Front     nose.stock@1  nose.sport@2
+OBSERVATION      SCOPE        DEPENDS ON  INPUTS MATCH
+rally-v1/engine  car.engine   export      no
+rally-v1/fit     WheelFL.fit  export      no
 ```
 
-`compare` also lists which baseline observations still match their inputs ([reusing evidence](inspection.md#reusing-evidence)).
+The observation rows show which baseline observations still match their inputs ([reusing evidence](inspection.md#reusing-evidence)).
 
 ### Record the disposition
 
-Each alternative gets a disposition and a target (family, trim or stage). An accept names the candidate that implements it.
+Each alternative gets a disposition and a target (family, trim or stage). An accept applies to the candidate proposed for that alternative; `--candidate` names another.
 
 ```sh
 botty-shop resolve-request winter fleet artist reject family
-botty-shop resolve-request winter rally artist accept winter-pack --candidate winter-sport
+botty-shop resolve-request winter rally artist accept winter-pack
+botty-shop show-request winter
 botty-shop handoff winter-pack
 ```
 
-Each `resolve-request` prints its stored disposition. The handoff:
+```text
+winter: fleet rejected for family by artist
+winter: rally accepted for winter-pack by artist (candidate winter-sport)
 
-```json
-{
-  "choices": [
-    {
-      "baseline": "b7f3eae…",
-      "brief": "Try the sport nose for winter Rally",
-      "changed_inputs": ["export", "part:Front"],
-      "decision": {
-        "alternative": "rally",
-        "author": "artist",
-        "candidate": "302c3ea…",
-        "request": "winter",
-        "scope": "winter-pack",
-        "verdict": "accept"
-      },
-      "request": "winter",
-      "selected_parts": [
-        { "after": "nose.sport@2", "before": "nose.stock@1", "role": "Front" }
-      ],
-      "trim": "rally"
-    }
-  ],
-  "scope": "winter-pack"
-}
+winter  baseline rally-v1  "Try the sport nose for winter Rally"
+ALTERNATIVE  CANDIDATE     GLB SHA256  DISPOSITION
+fleet        -             -           reject
+rally        winter-sport  9471898     accept
+
+winter-pack
+REQUEST  ALTERNATIVE  VERDICT  CANDIDATE     SELECTS             BRIEF
+winter   rally        accept   winter-sport  Front nose.sport@2  Try the sport nose for winter Rally
 ```
 
-`handoff TARGET` returns one target's dispositions (stored under `scope`) for the next artist or agent. `handoff family` returns only the rejected fleet alternative.
+`handoff TARGET` returns one target's dispositions for the next artist or agent; `--json` adds the changed inputs and each selection's before and after. `handoff family` returns only the rejected fleet alternative.
 
 ## Effectivity
 
@@ -140,49 +112,24 @@ botty-shop schedule winter-nose rally-v1 rally-v2 maker "Revised grille" \
   --pack winter --platform console --first 1042 --last 1099
 ```
 
-```json
-{
-  "author": "maker",
-  "baseline": "b7f3eae…",
-  "candidate": "569217f…",
-  "changes": {
-    "Front": {
-      "from": { "id": "nose.stock@1", … },
-      "to": { "id": "nose.sport@2", … }
-    }
-  },
-  "first": 1042,
-  "last": 1099,
-  "name": "winter-nose",
-  "pack": "winter",
-  "platform": "console",
-  "reason": "Revised grille",
-  "supersedes": null,
-  "trim": "rally"
-}
+```text
+order winter-nose: rally winter console builds 1042-1099
+POSITION  FROM          TO
+Front     nose.stock@1  nose.sport@2
 ```
 
-`orders` lists the records in force for one build:
+Rerunning the same `schedule` returns the same record. `orders` lists the records in force for one build:
 
 ```sh
 botty-shop orders rally winter console 1041
 botty-shop orders rally winter console 1042
 ```
 
-Build 1041 has none (`[]`). Build 1042 has one:
+```text
+no orders in force
 
-```json
-[
-  {
-    "author": "maker",
-    …
-    "changes": { "Front": { "from": { "id": "nose.stock@1", … }, "to": { "id": "nose.sport@2", … } } },
-    "first": 1042,
-    "last": 1099,
-    "name": "winter-nose",
-    …
-  }
-]
+ORDER        BUILDS     POSITION  FROM          TO
+winter-nose  1042-1099  Front     nose.stock@1  nose.sport@2
 ```
 
 A targeted publication checks effectivity inside the release transaction. The stock car cannot ship as build 1050:
@@ -202,14 +149,17 @@ The sport-nose candidate publishes, and its release record lists the satisfied r
 botty-shop publish rally-v2 winter-1042 --pack winter --platform console --build 1042
 ```
 
-```json
-{
-  …
-  "edition": "winter-1042",
-  …
-  "orders": [{ "name": "winter-nose", … }],
-  …
-}
+```text
+edition    winter-1042
+candidate  569217f, trim rally
+glb        .botty-shop/exports/winter-1042.glb
+sha256     9471898
+receipt    c986335 after ledger tx 27
+target     winter console build 1042
+orders     winter-nose
+DECISION    SCOPE        STATUS
+rally-v2/3  car.engine   accept
+rally-v2/5  WheelFL.fit  accept
 ```
 
 ### Roll back part of the range
@@ -221,57 +171,49 @@ botty-shop queue-package console-1081 rally-v2 winter console 1081
 botty-shop queue-package desktop-1081 rally-v2 winter desktop 1081
 botty-shop schedule restore rally-v2 rally-v1 maker "Roll back the grille" \
   --pack winter --platform console --first 1080 --last 1099 --supersedes winter-nose
-botty-shop package-queue --order restore
+botty-shop package-queue
 ```
 
-```json
-[
-  {
-    "build": 1081,
-    "candidate": "569217f…",
-    "conflicts": [
-      {
-        "order": "restore",
-        "position": "Front",
-        "required": { "id": "nose.stock@1", … },
-        "selected": { "id": "nose.sport@2", … }
-      }
-    ],
-    "job": "console-1081",
-    "pack": "winter",
-    "platform": "console",
-    "sha256": "947189…",
-    "status": "requires restaging",
-    "trim": "rally"
-  }
-]
+```text
+queued console-1081: rally-v2 for winter console build 1081
+queued desktop-1081: rally-v2 for winter desktop build 1081
+
+order restore: rally winter console builds 1080-1099, supersedes winter-nose
+POSITION  FROM          TO
+Front     nose.sport@2  nose.stock@1
+
+JOB           BUILD                CANDIDATE  STATUS              CONFLICT
+console-1081  winter console 1081  rally-v2   requires restaging  restore: Front requires nose.stock@1
+desktop-1081  winter desktop 1081  rally-v2   selection current   -
 ```
 
-The console job needs restaging; the desktop job is outside the range and stays current. The queue record is unchanged, so it still shows what was staged. Effectivity now splits at build 1080:
+The console job needs restaging; the desktop job is outside the range and stays current. `--order restore` limits the queue to jobs one record affects. The queue record is unchanged, so it still shows what was staged. Effectivity now splits at build 1080:
 
 ```sh
 botty-shop orders rally winter console 1060
 botty-shop orders rally winter console 1085
 ```
 
-Build 1060 still gets `winter-nose`, whose `to` is `nose.sport@2`; build 1085 gets `restore`, whose `to` is `nose.stock@1`.
+```text
+ORDER        BUILDS     POSITION  FROM          TO
+winter-nose  1042-1099  Front     nose.stock@1  nose.sport@2
+
+ORDER    BUILDS     POSITION  FROM          TO
+restore  1080-1099  Front     nose.sport@2  nose.stock@1
+```
 
 ## Where-used
 
-The stock nose is still on two editions; `winter-1042` carries the sport nose. `source` names each use's file:
+The stock nose is still on two editions; `winter-1042` carries the sport nose:
 
 ```sh
 botty-shop where-used nose.stock@1
 ```
 
-```json
-{
-  "part": "nose.stock@1",
-  "uses": [
-    { …, "edition": "rally-v1", "path": ["Front"], …, "source": { "file": "parts/rally-v1.glb", … } },
-    { …, "edition": "street-v1", "path": ["Front"], …, "source": { "file": "parts/rally-v1.glb", … } }
-  ]
-}
+```text
+EDITION    PATH   SOURCE
+rally-v1   Front  parts/rally-v1.glb
+street-v1  Front  parts/rally-v1.glb
 ```
 
-Paths are full occurrence paths, such as `["FrontAxle", "Left"]` inside an assembly. [`impact`](traceability.md#impact-of-a-part-revision) follows a revision into packaged builds and saved cars.
+Paths are full occurrence paths, such as `FrontAxle/Left` inside an assembly. Over MCP, `where-used {"part": "nose.stock@1", "fields": ["edition", "path", "source.file"]}` returns the same three columns as JSON. [`impact`](traceability.md#impact-of-a-part-revision) follows a revision into packaged builds and saved cars.

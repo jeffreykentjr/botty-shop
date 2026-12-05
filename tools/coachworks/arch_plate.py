@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as tmp:
     prepare("panel-van", p)
 
     def cli(*args):
-        return json.loads(subprocess.check_output([BIN, "--project", p, *args]))
+        return json.loads(subprocess.check_output([BIN, "--project", p, "--json", *args]))
 
     trials = []
     for i, (label, size, tire) in enumerate(TIRES):
@@ -142,7 +142,7 @@ with tempfile.TemporaryDirectory() as tmp:
         c = cli("propose", "panel-van", *sum((["--set", s] for s in corners), []))["candidate"]
         report = cli("inspect-fit", c, "clearance.json")["report"]
         glb = f"car-{i}.glb"
-        cli("stage", c, "--output", glb)
+        cli("stage", c, "--to", glb)
         out = p / (str(i) + ".json")
         subprocess.run(
             [

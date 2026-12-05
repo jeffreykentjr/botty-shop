@@ -23,15 +23,18 @@ def sha256(data):
 
 
 def shop(project):
-    """The CLI for one project. A failing call returns the report it printed, if any."""
+    """The CLI for one project. A call expected to fail with code `fail`
+    returns the error object it printed."""
 
     def cli(*args, fail=None):
         result = subprocess.run(
-            [BIN, "--project", project, *args], capture_output=True, text=True
+            [BIN, "--project", project, "--json", *args], capture_output=True, text=True
         )
         if fail:
-            assert result.returncode and fail in result.stderr, (args, result.stderr)
-            return json.loads(result.stdout) if result.stdout.strip() else None
+            assert result.returncode, (args, result.stdout)
+            error = json.loads(result.stdout)
+            assert error["code"] == fail, (args, error)
+            return error
         assert result.returncode == 0, (args, result.stderr)
         return json.loads(result.stdout)
 
@@ -70,12 +73,8 @@ def replay(project):
     before = cli("why", "rally-v2", "WheelFL.fit")
     assert before["covered"] and before["evidence_gate_open"]
     catalog = project / "botty.json"
-    config = json.loads(catalog.read_text())
-    config["policy"]["requirements"] = {"WheelFL.fit": {"revision": "fit-2", "camera": "side"}}
-    catalog.write_text(json.dumps(config, indent=2) + "\n")
-    withdrawal = cli(
-        "withdraw", "rally-v2", "rally-v2-front", "fit inspector", "Capture came from another car"
-    )["id"]
+    cli("policy", "--condition", "WheelFL.fit.revision=fit-2", "--condition", "WheelFL.fit.camera=side")
+    withdrawal = cli("withdraw", "rally-v2/fit", "fit inspector", "Capture came from another car")["id"]
     now = cli("why", "rally-v2", "WheelFL.fit")
     assert not now["covered"] and [d["status"] for d in now["decisions"]] == ["needs-review"]
 
@@ -83,8 +82,8 @@ def replay(project):
     assert frozen.pop("at_release")["edition"] == "rally-v2"
     assert frozen == before
     assert cli("why", "rally-v2", "WheelFL.fit", "--as-of", "rally-v2") == before
-    cli("why", "rally-v2", "WheelFL.fit", "--at-release", "--as-of", "rally-v2", fail="not both")
-    cli("why", "sport-nose", "WheelFL.fit", "--at-release", fail="explains an edition")
+    cli("why", "rally-v2", "WheelFL.fit", "--at-release", "--as-of", "rally-v2", fail="error")
+    cli("why", "sport-nose", "WheelFL.fit", "--at-release", fail="error")
 
     report = cli("verify", "rally-v2")
     release = report["release"]
@@ -95,12 +94,13 @@ def replay(project):
     assert release["ledger_root"]["hash"] == receipt["ledger_root"]
     assert release["ledger_root"]["published_tx"] == receipt["ledger_seq"] + 1
 
-    # The log shows the withdrawal, the first transaction under the edited catalog.
-    (entry,) = cli("log", "--since", "rally-v2")
+    # The log shows the policy edit, which stored the new catalog, then the withdrawal under it.
+    edit, entry = cli("log", "--since", "rally-v2")
     edited = sha256(catalog.read_bytes())
+    assert (edit["action"], edit["catalog"]) == ("policy", edited)
+    assert edit["writes"] == [{"collection": "catalogs", "key": edited}]
     assert (entry["action"], entry["channel"], entry["catalog"]) == ("withdraw", "cli", edited)
-    written = {(w["collection"], w["key"]) for w in entry["writes"]}
-    assert {("catalogs", edited), ("events", withdrawal)} <= written
+    assert ("events", withdrawal) in {(w["collection"], w["key"]) for w in entry["writes"]}
 
     # MCP takes the same fields and records its channel on the transactions it writes.
     assert mcp(project, "why", candidate="rally-v2", requirement="WheelFL.fit", at_release=True)["covered"]
@@ -155,14 +155,14 @@ def parity(project):
         return cli("log")[-1], {read: cli(*read) for read in reads}
 
     seen = [snapshot()]
-    cli("open-ncr", "arch-overlap", "oversize-fit", CLEARANCE, "Fit the stock tire size")
+    cli("open-ncr", "arch-overlap", "oversize-trial", CLEARANCE, "Fit the stock tire size")
     seen.append(snapshot())
     load(project, cli, "panel-van", "tour-first")
     cli("service", "tour", "first", "tour-first", "New save")
     seen.append(snapshot())
-    cli("reinspect", "arch-overlap", "stock-fit", "Refit the stock tires and measure")
+    cli("reinspect", "arch-overlap", "stock-tires", "Refit the stock tires and measure")
     seen.append(snapshot())
-    cli("withdraw", "stock-tires", "stock-clearance", "fit inspector", "Measured the wrong car")
+    cli("withdraw", "stock-tires/clearance", "fit inspector", "Measured the wrong car")
     seen.append(snapshot())
     answers = [{read: answer for read, answer in a.items()} for _, a in seen]
     assert answers[1][("holds", "stock-tires")] and not answers[3][("holds", "stock-tires")]
@@ -176,11 +176,11 @@ def parity(project):
     tip, answer = seen[2]
     assert cli("impact", "tire.herringbone@1", "--as-of", tip["recorded_at"]) == answer[("impact", "tire.herringbone@1")]
     # Names resolve as of the horizon too.
-    cli("history", "panel-van", "--as-of", "tx:1", fail="Edition panel-van was not published as of tx:1")
-    cli("coverage", "panel-van", "--as-of", "tx:1", fail="Edition panel-van was not published as of tx:1")
-    cli("holds", "stock-tires", "--as-of", "tx:1", fail="Label stock-tires was not bound as of tx:1")
-    cli("holds", "stock-tires", "--as-of", "tx:999", fail="No transaction 999")
-    cli("holds", "stock-tires", "--as-of", "last tuesday", fail="Expected an edition")
+    for read in (("history", "panel-van"), ("coverage", "panel-van"), ("holds", "stock-tires")):
+        refused = cli(*read, "--as-of", "tx:1", fail="unknown-handle")
+        assert (refused["handle"], refused["as_of"]) == (read[1], "tx:1"), refused
+    cli("holds", "stock-tires", "--as-of", "tx:999", fail="error")
+    cli("holds", "stock-tires", "--as-of", "last tuesday", fail="error")
     assert mcp(project, "holds", candidate="stock-tires", as_of=f"tx:{seen[1][0]['tx']}") == answers[1][("holds", "stock-tires")]
     assert cli("verify", "panel-van")["verified"]
 
@@ -204,32 +204,34 @@ def tampering(project):
     with sqlite3.connect(db) as conn:
         conn.execute("INSERT INTO records VALUES ('releases', ?, ?)", (sha256(record), record))
         conn.execute("INSERT INTO records VALUES ('editions', 'forged-v1', ?)", (edition,))
-    problems = cli("verify", "forged-v1", fail="Verification found")["problems"]
-    assert "Record editions forged-v1 was written outside the transaction log" in problems
-    assert any(p.startswith("The gate does not open on the frozen review") for p in problems)
-    assert sum("was accept at release and replays as absent" in p for p in problems) == 2
-    assert any(p.startswith("Edition forged-v1 was not written by tx:") for p in problems)
+    report = cli("verify", "forged-v1", fail="verification-failed")
+    assert {"collection": "editions", "key": "forged-v1"} in report["ledger"]["unstamped"]
+    release = report["release"]
+    assert not release["evidence_gate_open"]
+    assert [(d["at_release"], d["replayed"]) for d in release["dispositions"]] == [("accept", None)] * 2
+    assert release["ledger_root"]["published_tx"] is None
 
     with sqlite3.connect(db) as conn:
         conn.execute("DROP TRIGGER records_append_only_update")
         conn.execute(
             "UPDATE records SET value=CAST('0000' AS BLOB) WHERE collection='parts' AND key='nose.sport@2'"
         )
-    report = cli("verify", fail="Verification found")
+    report = cli("verify", fail="verification-failed")
     assert report["ledger"]["altered"] == [{"collection": "parts", "key": "nose.sport@2"}]
     assert mcp(project, "verify", error=True)["ledger"] == report["ledger"]
-    cli("propose", "rally", "--set", "Front=nose.sport@2", fail="parts nose.sport@2 differs from its logged digest")
+    refused = cli("propose", "rally", "--set", "Front=nose.sport@2", fail="digest-mismatch")
+    assert (refused["collection"], refused["key"]) == ("parts", "nose.sport@2")
 
     with sqlite3.connect(db) as conn:
         conn.execute("DROP TRIGGER records_append_only_delete")
-        conn.execute("DELETE FROM records WHERE collection='labels' AND key='street'")
-    missing = cli("verify", fail="Logged record labels street is missing")["ledger"]["missing"]
-    assert missing == [{"collection": "labels", "key": "street"}]
+        conn.execute("DELETE FROM records WHERE collection='names' AND key='street'")
+    missing = cli("verify", fail="verification-failed")["ledger"]["missing"]
+    assert missing == [{"collection": "names", "key": "street"}]
 
     with sqlite3.connect(db) as conn:
         conn.execute("DROP TRIGGER tx_append_only_update")
         conn.execute("UPDATE tx SET channel='mcp' WHERE seq=3")
-    assert cli("verify", fail="Verification found")["ledger"]["chain"] == "Transaction 3 differs from its hash"
+    assert cli("verify", fail="verification-failed")["ledger"]["chain"] == "Transaction 3 differs from its hash"
 
 
 if __name__ == "__main__":

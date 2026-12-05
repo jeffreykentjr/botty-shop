@@ -221,8 +221,10 @@ impl Session {
             for check in &plan.checks {
                 for role in check.quantity.roles() {
                     let mount = format!("mount:{role}");
-                    ensure!(
+                    crate::refusal::refuse_unless!(
                         old["signatures"][&mount] == bom["file"]["signatures"][&mount],
+                        "new-measurement-required",
+                        json!({"input": mount}),
                         "New measurement required for {mount}"
                     );
                     let local = format!("part:{role}");
@@ -233,10 +235,12 @@ impl Session {
                     };
                     // Finishes affect materials only. Identical bound source bytes and
                     // frame preserve the measured vertices even when the swatch changes.
-                    ensure!(
+                    crate::refusal::refuse_unless!(
                         old["signatures"][&local] == bom["file"]["signatures"][&local]
                             || binding(&original)
                                 .is_some_and(|b| !b.is_null() && Some(b) == binding(&bom)),
+                        "new-measurement-required",
+                        json!({"input": local}),
                         "New measurement required for {local}"
                     );
                 }
@@ -292,7 +296,7 @@ impl Session {
         let report = json!({"candidate":candidate,"scope":plan.scope,"revision":plan.revision,"plan":plan_id,"sample":sample_id,"status":status,"findings":findings});
         let id = digest(&encoded(&report)?);
         self.save("fit-reports", &id, report.clone())?;
-        Ok(json!({"id":id,"report":report}))
+        Ok(json!({"id":id,"report":report,"reused":reuse.is_some()}))
     }
 }
 

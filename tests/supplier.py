@@ -17,10 +17,13 @@ with tempfile.TemporaryDirectory() as tmp:
     p = Path(tmp) / "garage"
     prepare("panel-van", p)
 
-    def cli(*args, ok=True):
-        q = subprocess.run([BIN, "--project", p, *args], capture_output=True, text=True)
-        assert (q.returncode == 0) == ok, (args, q.stderr)
-        return json.loads(q.stdout) if ok else q.stderr
+    def cli(*args, fail=None):
+        q = subprocess.run([BIN, "--project", p, "--json", *args], capture_output=True, text=True)
+        assert bool(q.returncode) == bool(fail), (args, q.stderr)
+        result = json.loads(q.stdout)
+        if fail:
+            assert result["code"] == fail, (args, result)
+        return result
 
     catalog = p / "botty.json"
     c = json.loads(catalog.read_text())
@@ -32,8 +35,10 @@ with tempfile.TemporaryDirectory() as tmp:
         ]
     }
     catalog.write_text(json.dumps(c))
-    base = cli("propose", "panel-van", "--finish", "mint@1")["candidate"]
-    trial = cli(
+    base = "van-base"
+    trial = "rim-trial"
+    cli("propose", "panel-van", "--finish", "mint@1", "--name", base)
+    cli(
         "propose",
         "panel-van",
         "--baseline",
@@ -42,7 +47,9 @@ with tempfile.TemporaryDirectory() as tmp:
         "WheelRL__Rim=rim.turbine@1",
         "--finish",
         "mint@1",
-    )["candidate"]
+        "--name",
+        trial,
+    )
 
     def plan(role, checks):
         (p / "fit.json").write_text(
@@ -98,7 +105,7 @@ with tempfile.TemporaryDirectory() as tmp:
     )
     run = json.loads((p / "drive.json").read_text())
     assert run["glb_sha256"] == staged["sha256"] and run["wheel_count"] == 4
-    ground = cli(
+    cli(
         "evidence",
         trial,
         "car.engine",
@@ -108,7 +115,9 @@ with tempfile.TemporaryDirectory() as tmp:
         "drive.json",
         "--engine",
         "Godot " + run["godot"],
-    )["id"]
+        "--label",
+        "drive",
+    )
     review = cli(
         "decide",
         trial,
@@ -117,9 +126,10 @@ with tempfile.TemporaryDirectory() as tmp:
         "accept",
         "Rear binding works",
         "--support",
-        ground,
+        "drive",
     )["id"]
-    cli("first-article", "rear-turbine", "WheelRL__Rim", fit["id"], review, "maker")
+    article = cli("first-article", "rear-turbine", trial, "WheelRL__Rim", "maker")
+    assert (article["report"], article["review"]) == (fit["id"], review)
     assert len(cli("substitutes", base, "WheelRL__Rim")["approved"]) == 1
     assert not cli("substitutes", base, "WheelFL__Rim")["approved"]
     # A lowered stance raises every hub 20 mm in the body frame, so the rear mount
@@ -130,14 +140,12 @@ with tempfile.TemporaryDirectory() as tmp:
             lowered += ["--mount", f"Wheel{corner}__{part}={x},0.44,{z}"]
     moved = cli("propose", "panel-van", *lowered)["candidate"]
     assert not cli("substitutes", moved, "WheelRL__Rim")["approved"]
-    cli("withdraw", trial, ground, "inspector", "Recheck binding")
+    cli("withdraw", trial + "/drive", "inspector", "Recheck binding")
     assert not cli("substitutes", base, "WheelRL__Rim")["approved"]
     original = cli("publish", base, "winter")
     cli("supersede", "finish:mint@1", "finish:blue@2", "Summer palette")
     assert cli("successor", "finish:mint@1")["successor"] == "finish:blue@2"
-    assert "Cyclic" in cli(
-        "supersede", "finish:blue@2", "finish:mint@1", "Reverse", ok=False
-    )
+    cli("supersede", "finish:blue@2", "finish:mint@1", "Reverse", fail="cyclic-supersession")
     plan(
         "Body",
         [
@@ -152,13 +160,10 @@ with tempfile.TemporaryDirectory() as tmp:
         ],
     )
     measured = cli("inspect-fit", base, "fit.json")
-    blue = cli("propose", "panel-van", "--finish", "blue@2")["candidate"]
-    assert (
-        cli("inspect-fit", blue, "fit.json", "--reuse", measured["report"]["sample"])[
-            "report"
-        ]["status"]
-        == "pass"
-    )
+    cli("propose", "panel-van", "--finish", "blue@2", "--name", "blue")
+    repainted = cli("inspect-fit", "blue", "fit.json", "--reuse", base)
+    assert repainted["report"]["status"] == "pass"
+    assert repainted["report"]["sample"] == measured["report"]["sample"]
     assert cli("publish", base, "winter")["sha256"] == original["sha256"]
     print(
         "Qualification follows the inspected rear hub and live engine evidence. Repaint reused the dimensional sample."
@@ -203,12 +208,8 @@ with tempfile.TemporaryDirectory() as tmp:
         )
         filename = label + ".glb"
         (p / filename).write_bytes(data)
-        c["parts"][label + "@1"] = {
-            "kind": "axle",
-            "source": {"type": "whole", "file": filename},
-        }
-        c["pins"][filename] = hashlib.sha256(data).hexdigest()
-        catalog.write_text(json.dumps(c))
+        added = cli("add-part", label + "@1", "--kind", "axle", "--file", filename)
+        assert added["files"] == {filename: hashlib.sha256(data).hexdigest()}
         cand = cli(
             "propose", "panel-van", "--set", "Equipment__FrontAxle=" + label + "@1"
         )["candidate"]
@@ -231,8 +232,10 @@ with tempfile.TemporaryDirectory() as tmp:
             assert "append-only ledger" in str(e), e
         else:
             raise AssertionError("ledger allowed a deletion")
+    c = json.loads(catalog.read_text())
     c["parts"]["rim.turbine@2"]["interface_m"]["seat_width"] += 0.04
     catalog.write_text(json.dumps(c))
-    assert "[revision-rebind] part-interfaces.rim.turbine@2" in cli(
-        "propose", "panel-van", "--set", "WheelFL__Rim=rim.turbine@2", ok=False
-    )
+    refused = cli("propose", "panel-van", "--set", "WheelFL__Rim=rim.turbine@2", fail="preflight")
+    assert ("revision-rebind", "part-interfaces.rim.turbine@2") in {
+        (v["code"], v["path"]) for v in refused["violations"]
+    }

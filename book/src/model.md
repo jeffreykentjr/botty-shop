@@ -98,58 +98,88 @@ Per-occurrence signatures let `compare` report that only `part:Front` changed be
 
 ## The review chain
 
-Each candidate has an append-only chain of review events: proposal, observation, inspection decision (type `ruling`) and withdrawal. Each event names its parent and is identified by its content digest. Rally v2's chain from the demo as it stood at release (event IDs include the record time, so yours differ):
+Each candidate has an append-only chain of review events: proposal, observation, inspection decision (type `ruling`) and withdrawal. Each event names its parent and is identified by its content digest. Rally v2's chain from the demo as it stood at release:
 
 ```sh
 botty-shop history rally-v2 --as-of rally-v2
 ```
 
+```text
+rally-v2 released records 1-5 (receipt 53dbbf6)
+#  RECORD           TYPE         SCOPE        VERDICT  BY                STATE
+1  rally-v2/1       proposal
+2  rally-v2/engine  observation  car.engine            engine rehearsal  live
+3  rally-v2/3       ruling       car.engine   accept   showcase maker    accept
+4  rally-v2/fit     observation  WheelFL.fit           fit inspector     live
+5  rally-v2/5       ruling       WheelFL.fit  accept   showcase maker    accept
+```
+
+The rows are the proposal, the engine observation and decision, then the fit observation and decision. `#` is an event's position, which never changes because chains only grow. `--fields n,handle,type,parent` lists each event's parent. An observation records observer, method and conditions. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file. `show` summarizes one event, and `--json` adds its stored form:
+
+```sh
+botty-shop show rally-v2/engine
+```
+
+```text
+rally-v2/engine  observation #2 on rally-v2, live
+scope            car.engine
+by               engine rehearsal
+note             Both engines loaded the delivery and exercised four wheel bindings.
+method           import and wheel motion
+attachment       inspections/rally-v2-engines.json
+parent           rally-v2/1
+id               0ccc32e
+```
+
+```sh
+botty-shop show rally-v2/engine --json --fields record
+```
+
 ```json
 {
-  …
-  "order": ["e31f5d4…", "54cfb6c…", "48599c5…", "adae541…", "815c69b…"],
-  "records": {
-    "48599c5…": { "parent": "54cfb6c…", "scope": "car.engine", "type": "ruling", "verdict": "accept", … },
-    "54cfb6c…": { "parent": "e31f5d4…", "scope": "car.engine", "type": "observation", … },
-    "815c69b…": { "parent": "adae541…", "scope": "WheelFL.fit", "type": "ruling", "verdict": "accept", … },
-    "adae541…": { "parent": "48599c5…", "scope": "WheelFL.fit", "type": "observation", … },
-    "e31f5d4…": { "parent": "", "type": "proposal", … }
+  "record": {
+    "attachment": {
+      "file": "inspections/rally-v2-engines.json",
+      "sha256": "417f919ee278f1f2b235cbb407820e7e6cc85b66357280065395f7ad1b3837c4"
+    },
+    "camera": "front-left",
+    "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
+    "depends_on": ["export"],
+    "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
+    "label": "engine",
+    "lighting": "inspection studio",
+    "method": "import and wheel motion",
+    "note": "Both engines loaded the delivery and exercised four wheel bindings.",
+    "observer": "engine rehearsal",
+    "parent": "5766a66d2d0bb0472f63861291f713dc26a74f28edb0d6e11ea7bc7c3ecfcf6f",
+    "recorded_unix_ms": 1796482733834,
+    "scope": "car.engine",
+    "type": "observation"
   }
 }
 ```
 
-`order` is the chain in append order and `records` holds each event under its ID: the proposal, the engine observation and decision, then the fit observation and decision. An observation records observer, method and conditions. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file. The engine observation in full:
+## Names, labels and handles
 
-```json
-{
-  "attachment": {
-    "file": "inspections/rally-v2-engines.json",
-    "sha256": "417f919ee278f1f2b235cbb407820e7e6cc85b66357280065395f7ad1b3837c4"
-  },
-  "camera": "front-left",
-  "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
-  "depends_on": ["export"],
-  "engine": "Godot 4.7.2-stable (official) and Three.js 0.187.0",
-  "lighting": "inspection studio",
-  "method": "import and wheel motion",
-  "note": "Both engines loaded the delivery and exercised four wheel bindings.",
-  "observer": "engine rehearsal",
-  "parent": "e31f5d48cad894796b10ecc51f4827610ff1bbc1f581bd53a467bddec9dd9524",
-  "recorded_unix_ms": 1796479293676,
-  "scope": "car.engine",
-  "type": "observation"
-}
-```
+A **name** belongs to a candidate: `propose --name sport-nose` writes it once to the ledger's `names` collection, and re-issuing the same change order with another name adds that name too. A **label** belongs to one event: `evidence --label engine` or `decide --label` stores it on the event, unique within the candidate's chain. Names and labels are slugs with at least one character outside 0–9 and a–f, so they never read as a digest prefix or a position.
 
-The showcase labeled this observation `rally-v2-engines` with `evidence --name`. A **label** is a maker's name for a candidate, observation, decision or fit report, bound once when the record is created. Every argument that takes one of those digests also takes a label of the matching kind, and candidate arguments also take edition names. Labels are resolved to digests before a command runs, so records only ever store digests, and the labels themselves live in the ledger's `labels` collection.
+A **handle** is anything an argument accepts in place of a digest:
+
+| Kind | Forms | Example |
+| --- | --- | --- |
+| Candidate | edition, name, hex prefix of 6 or more, full digest | `rally-v1`, `sport-nose`, `569217f` |
+| Event | `CANDIDATE/LABEL`, `CANDIDATE/N`, `CANDIDATE:SCOPE` for the decision standing on a scope, prefix, digest | `rally-v2/fit`, `rally-v2/3`, `rally-v2:car.engine` |
+| Fit report | a candidate whose one report fits the command, prefix, digest | `--fit-report rally-v2` |
+
+Inside a command that already names the candidate, a bare label or position resolves within it (`decide stock car.engine … --support drive-1`), and `--supersedes current` names the standing decision. Handles are resolved to full digests before a command runs, so records store digests only and the same change order has the same ID whichever spelling named its baseline. An unknown handle fails with `unknown-handle` and suggests close matches; a prefix that matches two records fails with `ambiguous-handle` and lists them.
 
 A decision cites observations and stands while at least one is [live](release.md#live-evidence). The rule is a set of functions in `crates/release/src/support.rs`, proved with [Verus](verification.md).
 
 ## Editions and release records
 
-`publish CANDIDATE NAME` binds an edition name to a release record once. The record freezes the BOM, GLB digest, release policy, review order, every decision's disposition and the hash of the last [logged transaction](#the-transaction-log) before it. The GLB is exported to `.botty-shop/exports/NAME.glb`.
+`publish CANDIDATE EDITION` binds an edition name to a release record once; the edition defaults to the candidate's name. The record freezes the BOM, GLB digest, release policy, review order, every decision's disposition and the hash of the last [logged transaction](#the-transaction-log) before it. The GLB is exported to `.botty-shop/exports/EDITION.glb`.
 
-Republishing the same candidate under the same name restores the export byte for byte; a different candidate under that name is refused. `history NAME` returns the frozen record under `at_release` beside the chain's current state, so an edition can show accept at release and `needs-review` today.
+`stage EDITION` checks the frozen record and writes the export again, byte for byte. Publishing a different candidate under a taken edition name is refused with `edition-immutable`. `show EDITION` prints the release record beside the chain's current state, so an edition can show accept at release and `needs-review` today, and `history EDITION --at-release` cuts the chain at the release.
 
 ## Where the records live
 
@@ -163,7 +193,7 @@ A project is a directory with `botty.json`, the source parts and a hidden `.bott
 | `inspection/` | GLBs materialized by `stage` |
 | `exports/` | Released GLBs by edition name |
 
-A fresh ledger has `catalogs`, `candidates`, `events`, `heads`, `editions`, `releases`, `parts` and `part-interfaces`; `labels`, `requests`, `orders` (effectivity records), `nonconformances`, `loads` and `service-events` appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state.
+The first proposal writes `catalogs`, `candidates`, `events`, `heads`, `parts` and `part-interfaces`; `names`, `editions`, `releases`, fit plans, samples and reports, `requests`, `orders` (effectivity records), `nonconformances`, `loads`, `service-events` and the other quality records appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state.
 
 The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Every read checks the record against the digest its transaction logged, which catches edits made after dropping the triggers. [Verification](verification.md#append-only-ledger) tests both guards.
 
@@ -179,7 +209,7 @@ To move a project, copy the whole directory, including `.botty-shop/`, after wri
 
 Each write command that changes the ledger logs one numbered transaction: a row in `tx` with the previous transaction's hash, the time, the command, the channel (`cli` or `mcp`) and the catalog digest, and a row in `writes` with the SHA-256 of each record it wrote. A transaction's hash covers all of that, so the log is a hash chain from the first transaction to the newest. A command that writes nothing new logs nothing. A ledger made before the log existed logs all its records as one `import` transaction at its next write.
 
-Each logged transaction also stores the `botty.json` it ran under in `catalogs`, once per version, so an earlier answer is computed with the policy and parts of its time. `log` lists the transactions, and `log --since` those after a point; the [demo](demo.md#replay-a-release) shows one.
+Each logged transaction also stores the `botty.json` it ran under in `catalogs`, once per version, so an earlier answer is computed with the policy and parts of its time. `policy` and `add-part` edit `botty.json` and log the catalog they wrote. `log` lists the transactions, and `log --since` those after a point; the [demo](demo.md#replay-a-release) shows one.
 
 Queries answer as of an earlier transaction with `--as-of` (`as_of` over MCP). `history`, `why`, `coverage`, `holds`, `where-used`, `impact` and `trace-back` take an edition (the transaction that published it), `tx:N`, or a UTC date or time such as `2026-12-05T14:30Z` (the newest transaction by then; a bare date means midnight at its start), and give the answer they gave when that transaction was the newest:
 
@@ -187,11 +217,8 @@ Queries answer as of an earlier transaction with `--as-of` (`as_of` over MCP). `
 botty-shop where-used nose.sport@2 --as-of rally-v1
 ```
 
-```json
-{
-  "part": "nose.sport@2",
-  "uses": []
-}
+```text
+no released edition selects it
 ```
 
 Rally v2 had not shipped when Rally v1 did.

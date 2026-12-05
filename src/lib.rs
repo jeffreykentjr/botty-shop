@@ -3,19 +3,25 @@ use anyhow::{Context, Result, ensure};
 use clap::Subcommand;
 mod assembly;
 mod audit;
+mod catalog_edit;
 mod changes;
 mod delivery;
 mod fit;
-mod labels;
+mod handles;
 mod ledger;
+mod listing;
 mod preflight;
 mod quality;
+pub mod refusal;
 mod replay;
 mod supplier;
 mod trace;
+pub mod view;
+mod views;
 use ledger::Ledger;
 pub use preflight::{PreflightError, PreflightReport};
 use quality::{ObservationContext, Requirement};
+use refusal::{refusal, refuse_unless};
 use schemars::{JsonSchema, schema_for};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -117,12 +123,13 @@ pub enum Action {
     Check(Selection),
     /// Freeze a candidate GLB and its resolved bill of materials.
     Propose(Selection),
-    /// Materialize the exact candidate GLB for inspection before publication.
+    /// Materialize the exact GLB: an edition's released export or a candidate's inspection copy.
     Stage {
+        /// Edition, candidate name, hex prefix or digest.
         candidate: String,
-        /// Also write the GLB to this path in the project.
+        /// Also write an immutable copy to this path in the project.
         #[arg(long)]
-        output: Option<String>,
+        to: Option<String>,
     },
     /// Identify changed fitted parts and observations whose declared asset inputs changed.
     Compare { before: String, after: String },
@@ -137,16 +144,20 @@ pub enum Action {
     },
     /// Accept or reject a property, optionally citing independent observations.
     Decide(Decision),
-    /// Withdraw an observation or ruling with its reason.
+    /// Withdraw an observation or decision with its reason.
     Withdraw {
-        candidate: String,
+        /// CANDIDATE/LABEL, CANDIDATE/N, CANDIDATE:SCOPE, prefix or digest.
         record: String,
         author: String,
         reason: String,
     },
-    /// Reopen the immutable baseline, candidate and review history.
+    /// Show a candidate's numbered review log, or an edition's with its release record.
     History {
         candidate: String,
+        /// Cut an edition's review to what its release record froze.
+        #[arg(long)]
+        #[serde(default)]
+        at_release: bool,
         /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
         #[arg(long)]
         as_of: Option<String>,
@@ -164,8 +175,8 @@ pub enum Action {
         #[arg(long)]
         as_of: Option<String>,
     },
-    /// Export one requirement's review on a candidate or edition as a Dive
-    /// trace over the variables of models/Release.tla.
+    /// Show one requirement's review on a candidate or edition as steps of
+    /// models/Release.tla; --json prints them as a Dive trace.
     Trace {
         candidate: String,
         requirement: String,
@@ -183,12 +194,9 @@ pub enum Action {
     InspectFit {
         candidate: String,
         plan: String,
-        /// Reuse an earlier measurement: a fit sample digest, or a fit report digest or label.
+        /// Reuse an earlier measurement: a fit sample digest, a fit report, or a candidate whose reports measured one sample.
         #[arg(long)]
         reuse: Option<String>,
-        /// Label the fit report so later commands can cite it by name.
-        #[arg(long)]
-        name: Option<String>,
     },
     /// Qualify a trial fit using a scoped dimension plan and a grounded engine review.
     FirstArticle {
@@ -209,6 +217,7 @@ pub enum Action {
     /// Open a nonconformance that holds a fitment on a measured characteristic.
     OpenNcr {
         name: String,
+        /// A fit report, or the candidate whose report fails the characteristic.
         report: String,
         characteristic: String,
         reason: String,
@@ -216,6 +225,7 @@ pub enum Action {
     /// Close rework for a corrected descendant with fresh measurements.
     Reinspect {
         ncr: String,
+        /// A fit report, or the repaired candidate whose report passes the nonconformance's plan.
         report: String,
         instruction: String,
     },
@@ -301,14 +311,15 @@ pub enum Action {
         /// Family, trim or stage the disposition applies to.
         #[arg(value_name = "TARGET")]
         scope: String,
+        /// The candidate that implements the alternative; an accept defaults to the newest one proposed for it.
         #[arg(long)]
         candidate: Option<String>,
     },
-    /// Inspect the request and each recorded alternative decision.
+    /// Inspect the request, the candidate proposed for each alternative and each decision.
     ShowRequest { request: String },
     /// Import the observed package load and bind it to the released edition.
     RegisterLoad { event: String, directory: String },
-    /// Inspect package loads for a released edition.
+    /// Inspect package loads for a released edition or staged candidate.
     Loads { edition: String },
     /// Check the transaction log's hash chain and every record against its logged digest.
     /// Given an edition, also replay its release from the release record.
@@ -319,15 +330,44 @@ pub enum Action {
         #[arg(long)]
         since: Option<String>,
     },
+    /// List candidates, editions, fit reports, nonconformances or requests.
+    List {
+        kind: listing::Kind,
+        /// Only rows about this candidate.
+        #[arg(long)]
+        candidate: Option<String>,
+        /// Only candidates released as this edition.
+        #[arg(long)]
+        edition: Option<String>,
+        /// Only rows whose selection includes this part revision.
+        #[arg(long)]
+        part: Option<String>,
+        /// Only fit reports on this requirement.
+        #[arg(long)]
+        scope: Option<String>,
+        /// Only rows of this trim.
+        #[arg(long)]
+        trim: Option<String>,
+    },
+    /// Summarize an edition, candidate, review record or fit report.
+    Show { handle: String },
+    /// Show the release policy, or edit it in botty.json.
+    Policy(catalog_edit::PolicyEdit),
+    /// Add a part revision to botty.json and pin every file its source reads.
+    AddPart(catalog_edit::PartSpec),
     /// Show machine-readable catalog and operation schemas.
     Schema {},
 }
 impl Action {
     /// The command name, as the CLI and MCP spell it.
-    fn name(&self) -> String {
+    pub fn name(&self) -> String {
         serde_json::to_value(self)
             .ok()
-            .and_then(|v| v.as_object()?.keys().next().cloned())
+            .and_then(|v| match v {
+                Value::String(s) => Some(s),
+                Value::Object(o) => o.keys().next().cloned(),
+                _ => None,
+            })
             .unwrap_or_default()
     }
 
@@ -350,12 +390,15 @@ impl Action {
 #[serde(deny_unknown_fields)]
 pub struct Selection {
     trim: String,
-    /// Label the stored candidate so later commands can name it (propose only).
+    /// Name the stored candidate so later commands can use the name (propose only).
     #[arg(long)]
     name: Option<String>,
     /// Optional named request matching this order's baseline.
     #[arg(long)]
     request: Option<String>,
+    /// The request alternative this order implements.
+    #[arg(long)]
+    alternative: Option<String>,
     /// Maker's change request, kept in the candidate BOM.
     #[arg(long)]
     intent: Option<String>,
@@ -383,9 +426,9 @@ pub struct Observation {
     candidate: String,
     scope: String,
     observer: String,
-    /// Label the observation so decisions can cite it by name.
+    /// Label the observation, unique in the candidate's chain, so it can be named CANDIDATE/LABEL.
     #[arg(long)]
-    name: Option<String>,
+    label: Option<String>,
     #[arg(long)]
     #[serde(default)]
     depends_on: Vec<String>,
@@ -413,12 +456,14 @@ pub struct Decision {
     author: String,
     verdict: Verdict,
     note: String,
-    /// Label the decision so later commands can name it.
+    /// Label the decision, unique in the candidate's chain, so it can be named CANDIDATE/LABEL.
     #[arg(long)]
-    name: Option<String>,
+    label: Option<String>,
+    /// Observations this decision cites: labels, positions or other record handles.
     #[arg(long)]
     #[serde(default)]
     support: Vec<String>,
+    /// The decision this one replaces: `current` for the one standing now, or a record handle.
     #[arg(long)]
     supersedes: Option<String>,
 }
@@ -426,7 +471,8 @@ pub struct Decision {
 #[serde(deny_unknown_fields)]
 pub struct Release {
     candidate: String,
-    edition: String,
+    /// Edition name; defaults to the candidate's name.
+    edition: Option<String>,
     #[arg(long)]
     pack: Option<String>,
     #[arg(long)]
@@ -508,6 +554,15 @@ fn immutable(path: &Path, bytes: &[u8]) -> Result<()> {
     fs::File::open(parent)?.sync_all()?;
     Ok(())
 }
+/// The project file a failed adapter run could not open, from Node's
+/// `ENOENT: ..., '<path>'` message.
+fn missing_file(stderr: &str, root: &Path) -> Option<String> {
+    let line = stderr.lines().find(|l| l.contains("ENOENT"))?;
+    let quoted = line.rsplit('\'').nth(1)?;
+    let path = Path::new(quoted);
+    let relative = path.strip_prefix(root).unwrap_or(path);
+    Some(relative.to_string_lossy().into_owned())
+}
 /// Where a request arrived. Every logged transaction records it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
@@ -546,6 +601,12 @@ pub struct Shop {
     root: PathBuf,
     channel: Channel,
 }
+/// One operation's result: the JSON every client reads, after `--fields` and
+/// `--status`, and the view a person reads when one was asked for.
+pub struct Output {
+    pub json: Value,
+    pub text: Option<String>,
+}
 impl Shop {
     pub fn open(root: &Path, channel: Channel) -> Result<Self> {
         Ok(Self {
@@ -554,33 +615,41 @@ impl Shop {
         })
     }
     pub fn run(&self, action: Action) -> Result<Value> {
+        Ok(self.serve(action, &view::Pick::default(), false)?.json)
+    }
+    /// Run one operation, keep the fields and rows `pick` selects, and render
+    /// the human view if `human`.
+    pub fn serve(&self, action: Action, pick: &view::Pick, human: bool) -> Result<Output> {
         if matches!(action, Action::Init {}) {
             std::fs::create_dir_all(&self.root)?;
         }
         let root = self.root.canonicalize()?;
-        let write = matches!(
-            action,
+        let write = match &action {
+            Action::Policy(edit) => edit.edits(),
             Action::Propose(_)
-                | Action::Evidence(_)
-                | Action::Decide(_)
-                | Action::Withdraw { .. }
-                | Action::Schedule { .. }
-                | Action::Service { .. }
-                | Action::QueuePackage { .. }
-                | Action::FirstArticle { .. }
-                | Action::Supersede { .. }
-                | Action::Concession(_)
-                | Action::Reinspect { .. }
-                | Action::OpenNcr { .. }
-                | Action::InspectFit { .. }
-                | Action::Request { .. }
-                | Action::ResolveRequest { .. }
-                | Action::RegisterLoad { .. }
-                | Action::Publish(_)
-                | Action::Init {}
-        );
+            | Action::Evidence(_)
+            | Action::Decide(_)
+            | Action::Withdraw { .. }
+            | Action::Schedule { .. }
+            | Action::Service { .. }
+            | Action::QueuePackage { .. }
+            | Action::FirstArticle { .. }
+            | Action::Supersede { .. }
+            | Action::Concession(_)
+            | Action::Reinspect { .. }
+            | Action::OpenNcr { .. }
+            | Action::InspectFit { .. }
+            | Action::Request { .. }
+            | Action::ResolveRequest { .. }
+            | Action::RegisterLoad { .. }
+            | Action::Publish(_)
+            | Action::AddPart(_)
+            | Action::Init {} => true,
+            _ => false,
+        };
+        let command = action.name();
         let writer = write.then(|| ledger::Writer {
-            action: action.name(),
+            action: command.clone(),
             channel: self.channel.name(),
         });
         let db = Ledger::open(&root.join(".botty-shop"), writer)?;
@@ -588,15 +657,19 @@ impl Shop {
             root,
             db,
             catalog: OnceCell::new(),
+            shown_cache: Default::default(),
         };
         let publish = matches!(action, Action::Publish(_));
         let value = session.execute(action)?;
+        let receipt = publish.then(|| value.clone());
+        let json = view::select(&command, value, pick)?;
+        let text = human.then(|| view::render(&command, &json, pick, &|id| session.display(id)));
         session.commit()?;
         // The GLB export is a recoverable projection of a committed edition.
-        if publish {
-            session.export(&value)?;
+        if let Some(receipt) = receipt {
+            session.export(&receipt)?;
         }
-        Ok(value)
+        Ok(Output { json, text })
     }
 }
 struct Session {
@@ -604,6 +677,8 @@ struct Session {
     db: Ledger,
     /// botty.json as this request first read it.
     catalog: OnceCell<Option<Vec<u8>>>,
+    /// Display handles found so far.
+    shown_cache: handles::ShownCell,
 }
 impl Session {
     /// Store the catalog this request ran under, once per version, and
@@ -640,7 +715,12 @@ impl Session {
     }
     fn local(&self, file: &str) -> Result<PathBuf> {
         let path = self.root.join(file).canonicalize()?;
-        ensure!(path.starts_with(&self.root), "Path outside project");
+        refuse_unless!(
+            path.starts_with(&self.root),
+            "path-outside-project",
+            json!({"path": file}),
+            "Path outside project: {file}"
+        );
         Ok(path)
     }
     fn worker(&self, request: Value, dest: Option<&Path>) -> Result<Value> {
@@ -662,11 +742,13 @@ impl Session {
             .context("Start Node geometry adapter")?;
         serde_json::to_writer(child.stdin.take().unwrap(), &request)?;
         let output = child.wait_with_output()?;
-        ensure!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        );
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if !output.status.success()
+            && let Some(file) = missing_file(&stderr, &self.root)
+        {
+            return Err(PreflightReport::from(PreflightError::MissingSource { file }).into());
+        }
+        ensure!(output.status.success(), "{}", stderr.trim());
         Ok(serde_json::from_slice(&output.stdout)?)
     }
     /// Read and validate the project catalog: the file as this request first
@@ -870,6 +952,10 @@ impl Session {
             bom["assemblies"] = json!(resolved.assemblies);
             bom["rules"] = json!(resolved.used_rules);
         }
+        ensure!(
+            s.alternative.is_none() || s.request.is_some(),
+            "--alternative needs --request"
+        );
         if let Some(name) = &s.request {
             match self.db.get("requests", name)? {
                 None => found.push(PreflightError::UnknownRequest {
@@ -883,9 +969,22 @@ impl Session {
                             request: name.clone(),
                         });
                     }
+                    if let Some(alternative) = &s.alternative
+                        && !request["alternatives"]
+                            .as_array()
+                            .is_some_and(|xs| xs.contains(&json!(alternative)))
+                    {
+                        found.push(PreflightError::UnknownAlternative {
+                            request: name.clone(),
+                            alternative: alternative.clone(),
+                        });
+                    }
                 }
             }
             bom["work_order"]["request"] = json!(name);
+            if let Some(alternative) = &s.alternative {
+                bom["work_order"]["alternative"] = json!(alternative);
+            }
         }
         PreflightReport::check(found)?;
         let serialized = encoded(&bom)?;
@@ -903,7 +1002,25 @@ impl Session {
                 self.append(&candidate, json!({"type":"proposal"}))?;
             }
         }
-        Ok(json!({"candidate":candidate,"stored":keep,"bom":bom}))
+        let mut result = json!({"candidate":candidate,"stored":keep,"bom":bom});
+        if let Some(baseline) = &s.baseline {
+            let before = self.candidate(baseline)?;
+            let mut changes = Vec::new();
+            for role in before["slots"]
+                .as_object()
+                .into_iter()
+                .chain(bom["slots"].as_object())
+                .flat_map(|slots| slots.keys())
+                .collect::<BTreeSet<_>>()
+            {
+                let (was, now) = (&before["slots"][role]["id"], &bom["slots"][role]["id"]);
+                if was != now {
+                    changes.push(json!({"role":role,"before":was,"after":now}));
+                }
+            }
+            result["changes"] = json!(changes);
+        }
+        Ok(result)
     }
     fn candidate(&self, id: &str) -> Result<Value> {
         identifier(id)?;
@@ -911,7 +1028,12 @@ impl Session {
             .db
             .require("candidates", id)
             .context("Unknown candidate")?;
-        ensure!(digest(&bytes) == id, "Candidate record digest mismatch");
+        refuse_unless!(
+            digest(&bytes) == id,
+            "digest-mismatch",
+            json!({"collection": "candidates", "key": id}),
+            "Candidate record digest mismatch"
+        );
         Ok(serde_json::from_slice(&bytes)?)
     }
     fn frozen(&self, edition: &str, mut receipt: Value) -> Result<Value> {
@@ -923,10 +1045,12 @@ impl Session {
         let id = id.as_str().context("Invalid receipt ID")?;
         identifier(id)?;
         let bytes = encoded(&receipt)?;
-        ensure!(
+        refuse_unless!(
             receipt["edition"] == edition
                 && digest(&bytes) == id
                 && self.db.require("releases", id)? == bytes,
+            "digest-mismatch",
+            json!({"collection": "editions", "key": edition}),
             "Release record digest mismatch"
         );
         receipt["receipt_id"] = json!(id);
@@ -956,8 +1080,10 @@ impl Session {
                 identifier(attachment)?;
                 let bytes = fs::read(self.store().join("attachments").join(attachment))
                     .context("Missing evidence attachment")?;
-                ensure!(
+                refuse_unless!(
                     digest(&bytes) == attachment,
+                    "digest-mismatch",
+                    json!({"collection": "attachments", "key": attachment}),
                     "Evidence attachment digest mismatch"
                 );
             }
@@ -1027,21 +1153,26 @@ impl Session {
     }
     fn execute(&self, action: Action) -> Result<Value> {
         use Action::*;
-        if let Why {
-            at_release: true,
-            as_of: Some(_),
-            ..
-        } = &action
-        {
-            anyhow::bail!("Use --at-release or --as-of, not both");
+        match &action {
+            Why {
+                at_release: true,
+                as_of: Some(_),
+                ..
+            }
+            | History {
+                at_release: true,
+                as_of: Some(_),
+                ..
+            } => anyhow::bail!("Use --at-release or --as-of, not both"),
+            _ => {}
         }
-        // Labels and edition names resolve as of the horizon too, so a name
+        // Names and edition names resolve as of the horizon too, so a name
         // bound later is unknown there.
         if let Some(reference) = action.as_of() {
             let seq = self.horizon(reference)?;
             self.db.set_horizon(Some(seq));
         }
-        match self.resolve(action)? {
+        match self.canonicalize(action)? {
             Init {} => self.init(),
             Coverage { candidate, .. } => {
                 self.coverage(&self.catalog()?.policy, &self.history(&candidate)?)
@@ -1050,16 +1181,7 @@ impl Session {
                 candidate,
                 plan,
                 reuse,
-                name,
-            } => {
-                let result = self.inspect_fit(&candidate, &plan, reuse.as_deref())?;
-                self.label(
-                    name.as_deref(),
-                    "fit-report",
-                    result["id"].as_str().unwrap_or(""),
-                )?;
-                Ok(result)
-            }
+            } => self.inspect_fit(&candidate, &plan, reuse.as_deref()),
             Request {
                 name,
                 baseline,
@@ -1076,15 +1198,7 @@ impl Session {
             } => self.resolve_request(&request, &alternative, &author, verdict, &scope, candidate),
             ShowRequest { request } => self.show_request(&request),
             RegisterLoad { event, directory } => self.register_load(&event, &directory),
-            Loads { edition } => {
-                let mut rows = self.related("loads", "edition", &edition)?;
-                rows.extend(
-                    self.related("loads", "candidate", &edition)?
-                        .into_iter()
-                        .filter(|r| r["subject"] == "staged"),
-                );
-                Ok(json!(rows))
-            }
+            Loads { edition } => self.loads(&edition),
             OpenNcr {
                 name,
                 report,
@@ -1127,7 +1241,13 @@ impl Session {
                 build,
             } => self.queue_job(&name, &candidate, &pack, &platform, build),
             PackageQueue { order } => Ok(json!(self.package_queue(order.as_deref())?)),
-            GarageHistory { instance } => Ok(json!(self.service_history(&instance)?)),
+            GarageHistory { instance } => {
+                let mut rows = self.service_history(&instance)?;
+                for row in &mut rows {
+                    row["bytes_of"] = json!(self.bytes_of(&row["installed_sha256"])?);
+                }
+                Ok(json!(rows))
+            }
             Impact { part, .. } => self.impact(&part),
             Handoff { scope } => self.handoff(&scope),
             TraceForward { observation } => self.trace_forward(&observation),
@@ -1140,14 +1260,19 @@ impl Session {
             Check(s) => self.assemble(s, false),
             Propose(s) => {
                 let name = s.name.clone();
-                let result = self.assemble(s, true)?;
-                let id = result["candidate"].as_str().unwrap_or("");
-                self.label(name.as_deref(), "candidate", id)?;
+                let mut result = self.assemble(s, true)?;
+                let id = result["candidate"].as_str().unwrap_or("").to_owned();
+                self.bind_name(name.as_deref(), &id)?;
+                result["names"] = json!(self.names_of(&id)?);
                 Ok(result)
             }
-            Stage { candidate, output } => self.stage(&candidate, output.as_deref()),
+            Stage { candidate, to } => self.stage(&candidate, to.as_deref()),
             Compare { before, after } => self.compare(&before, &after),
-            History { candidate, .. } => self.reopen(&candidate),
+            History {
+                candidate,
+                at_release,
+                ..
+            } => self.reopen(&candidate, at_release),
             Why {
                 candidate,
                 requirement,
@@ -1158,37 +1283,38 @@ impl Session {
                 candidate,
                 requirement,
             } => self.trace(&candidate, &requirement),
-            Evidence(observation) => {
-                let name = observation.name.clone();
-                let result = self.observe(observation)?;
-                self.label(
-                    name.as_deref(),
-                    "observation",
-                    result["id"].as_str().unwrap_or(""),
-                )?;
-                Ok(result)
-            }
-            Decide(decision) => {
-                let name = decision.name.clone();
-                let result = self.decide(decision)?;
-                self.label(
-                    name.as_deref(),
-                    "ruling",
-                    result["id"].as_str().unwrap_or(""),
-                )?;
-                Ok(result)
-            }
+            Evidence(observation) => self.observe(observation),
+            Decide(decision) => self.decide(decision),
             Withdraw {
-                candidate,
                 record,
                 author,
                 reason,
-            } => self.withdraw(&candidate, &record, &author, &reason),
+            } => self.withdraw(&record, &author, &reason),
             Concession(grant) => self.concession(grant),
             Publish(release) => self.publish(release),
             WhereUsed { part, .. } => self.where_used(&part),
             Verify { edition } => self.verify(edition.as_deref()),
             Log { since } => self.log(since.as_deref()),
+            List {
+                kind,
+                candidate,
+                edition,
+                part,
+                scope,
+                trim,
+            } => self.list(
+                kind,
+                &listing::Filter {
+                    candidate,
+                    edition,
+                    part,
+                    scope,
+                    trim,
+                },
+            ),
+            Show { handle } => self.show(&handle),
+            Policy(edit) => self.policy(edit),
+            AddPart(spec) => self.add_part(spec),
         }
     }
     fn init(&self) -> Result<Value> {
@@ -1215,24 +1341,37 @@ impl Session {
         }
         Ok(json!({"catalog":"botty.json","trims":["street","rally"]}))
     }
-    fn stage(&self, candidate: &str, output: Option<&str>) -> Result<Value> {
-        let bom = self.candidate(candidate)?;
-        let sha = bom["file"]["sha256"]
-            .as_str()
-            .context("Missing output digest")?;
-        let relative = format!(".botty-shop/inspection/{candidate}.glb");
-        let mut result = json!({"candidate":candidate,"glb":relative,"sha256":sha});
-        self.export(&result)?;
-        if let Some(output) = output {
-            let path = self.root.join(output);
+    /// Materialize a GLB: an edition's released export after checking its
+    /// frozen record, or a candidate's inspection copy. `to` adds an
+    /// immutable copy inside the project.
+    fn stage(&self, handle: &str, to: Option<&str>) -> Result<Value> {
+        let mut result = if let Some(bytes) = self.db.get("editions", handle)? {
+            let release = self.frozen(handle, serde_json::from_slice(&bytes)?)?;
+            self.export(&release)?;
+            json!({"edition":handle,"candidate":release["candidate"],"glb":release["glb"],"sha256":release["sha256"]})
+        } else {
+            let bom = self.candidate(handle)?;
+            let sha = bom["file"]["sha256"]
+                .as_str()
+                .context("Missing output digest")?;
+            let relative = format!(".botty-shop/inspection/{handle}.glb");
+            let result = json!({"candidate":handle,"glb":relative,"sha256":sha});
+            self.export(&result)?;
+            result
+        };
+        if let Some(to) = to {
+            let path = self.root.join(to);
             let parent = path.parent().context("Missing output directory")?;
             fs::create_dir_all(parent)?;
-            ensure!(
-                parent.canonicalize()?.starts_with(&self.root) && !output.contains(".."),
-                "Path outside project"
+            refuse_unless!(
+                parent.canonicalize()?.starts_with(&self.root) && !to.contains(".."),
+                "path-outside-project",
+                json!({"path": to}),
+                "Path outside project: {to}"
             );
-            fs::write(&path, fs::read(self.root.join(&relative))?)?;
-            result["output"] = json!(output);
+            let glb = result["glb"].as_str().context("Missing export path")?;
+            immutable(&path, &fs::read(self.root.join(glb))?)?;
+            result["output"] = json!(to);
         }
         Ok(result)
     }
@@ -1283,39 +1422,150 @@ impl Session {
                 d.as_str()
                     .is_some_and(|k| previous[k] == current[k] && !current[k].is_null())
             });
-            observations.push(json!({"id":id,"scope":r["scope"],"asset_inputs_match":matches,"depends_on":deps,"method":r["method"],"engine":r["engine"],"camera":r["camera"],"lighting":r["lighting"],"withdrawn":stale}));
+            observations.push(json!({"id":id,"handle":self.display(&id),"scope":r["scope"],"asset_inputs_match":matches,"depends_on":deps,"method":r["method"],"engine":r["engine"],"camera":r["camera"],"lighting":r["lighting"],"withdrawn":stale}));
         }
         Ok(
             json!({"before":before,"after":after,"changed":changed,"selections":selection_changes,"observations":observations}),
         )
     }
-    /// Show a candidate's history, or an edition's history with its frozen release record.
-    fn reopen(&self, candidate: &str) -> Result<Value> {
-        let Some(bytes) = self.db.get("editions", candidate)? else {
-            return self.history(candidate);
+    /// Show a candidate's history, or an edition's history with its frozen
+    /// release record. `at_release` cuts an edition's chain to the review its
+    /// release record froze.
+    fn reopen(&self, handle: &str, at_release: bool) -> Result<Value> {
+        let Some(bytes) = self.db.get("editions", handle)? else {
+            ensure!(
+                !at_release,
+                "--at-release needs an edition; {} is not published",
+                self.display(handle)
+            );
+            let mut h = self.history(handle)?;
+            h["chain"] = self.chain_rows(&h)?;
+            return Ok(h);
         };
-        let frozen = self.frozen(candidate, serde_json::from_slice(&bytes)?)?;
-        let mut current =
-            self.history(frozen["candidate"].as_str().context("Missing candidate")?)?;
+        let frozen = self.frozen(handle, serde_json::from_slice(&bytes)?)?;
+        let mut h = if at_release {
+            self.frozen_review(&frozen)?.1
+        } else {
+            self.history(frozen["candidate"].as_str().context("Missing candidate")?)?
+        };
         let then = frozen["review_order"]
             .as_array()
             .context("Missing frozen review order")?;
         ensure!(
-            current["order"]
+            h["order"]
                 .as_array()
                 .context("Missing review order")?
                 .starts_with(then),
             "Review chain diverges from its released baseline"
         );
-        current["at_release"] = frozen;
-        Ok(current)
+        h["chain"] = self.chain_rows(&h)?;
+        h["at_release"] = frozen;
+        Ok(h)
+    }
+    /// One row per event of a history: its position, handle, type, scope,
+    /// verdict, author, label and state. An observation is live or
+    /// withdrawn; a decision shows its status while it stands, else
+    /// superseded or withdrawn.
+    fn chain_rows(&self, h: &Value) -> Result<Value> {
+        let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
+        let chain: Vec<String> = serde_json::from_value(h["order"].clone())?;
+        let dead = quality::withdrawn(&events, &chain);
+        let mut status = Map::new();
+        for d in h["current"].as_array().context("Missing decisions")? {
+            if let Some(id) = d["id"].as_str() {
+                status.insert(id.to_owned(), d["status"].clone());
+            }
+        }
+        let owner = h["candidate"].as_str().context("Missing candidate")?;
+        let shown = self
+            .display_candidate(owner)
+            .unwrap_or_else(|| owner.to_owned());
+        let handle = |n: usize, id: &str| match events[id]["label"].as_str() {
+            Some(label) => format!("{shown}/{label}"),
+            None => format!("{shown}/{n}"),
+        };
+        let position = |id: &str| chain.iter().position(|k| k == id).map(|i| i + 1);
+        let mut rows = Vec::new();
+        for (i, id) in chain.iter().enumerate() {
+            let e = &events[id];
+            let kind = e["type"].as_str().unwrap_or("");
+            let state = match kind {
+                "observation" if dead.contains(id) => json!("withdrawn"),
+                "observation" => json!("live"),
+                "ruling" if dead.contains(id) => json!("withdrawn"),
+                "ruling" => status.get(id).cloned().unwrap_or(json!("superseded")),
+                _ => Value::Null,
+            };
+            let refers = e["withdraws"]
+                .as_str()
+                .or(e["supersedes"].as_str())
+                .and_then(|r| position(r).map(|n| handle(n, r)));
+            let scope = match e["withdraws"].as_str() {
+                Some(r) => events.get(r).map_or(Value::Null, |w| w["scope"].clone()),
+                None => e["scope"].clone(),
+            };
+            let parent = e["parent"]
+                .as_str()
+                .and_then(|p| position(p).map(|n| handle(n, p)));
+            rows.push(
+                json!({"n":i + 1,"id":id,"handle":handle(i + 1, id),"type":kind,"scope":scope,
+                "verdict":e["verdict"],"by":e["observer"].as_str().or(e["author"].as_str()),
+                "label":e["label"],"state":state,"refers":refers,"parent":parent}),
+            );
+        }
+        Ok(json!(rows))
+    }
+    /// A candidate as its short digest and names, for messages.
+    fn described(&self, id: &str) -> String {
+        let short: String = id.chars().take(7).collect();
+        match self.names_of(id) {
+            Ok(names) if !names.is_empty() => format!("{short} ({})", names.join(", ")),
+            _ => short,
+        }
+    }
+    /// A new event's handle and chain position, added to `append`'s result.
+    fn with_handle(&self, mut result: Value) -> Result<Value> {
+        let id = result["id"]
+            .as_str()
+            .context("Missing record id")?
+            .to_owned();
+        if let Some((handle, n)) = self.display_event(&id) {
+            result["handle"] = json!(handle);
+            result["n"] = json!(n);
+        }
+        Ok(result)
+    }
+    /// A label for a new event: a name unique within the candidate's chain.
+    fn event_label(&self, candidate: &str, label: Option<String>) -> Result<Option<String>> {
+        let Some(label) = label else { return Ok(None) };
+        refuse_unless!(
+            label != "current",
+            "invalid-name",
+            json!({"label": label}),
+            "The label current is reserved: --supersedes current names the standing decision"
+        );
+        refuse_unless!(
+            handles::distinct(&label),
+            "invalid-name",
+            json!({"label": label}),
+            "Invalid label {label:?}: use letters, digits, - and _, with at least one character outside 0-9a-f"
+        );
+        let (chain, events) = self.events(candidate)?;
+        refuse_unless!(
+            !chain.iter().any(|id| events[id]["label"] == label.as_str()),
+            "name-taken",
+            json!({"label": label}),
+            "{} already has a record labeled {label}",
+            self.display(candidate)
+        );
+        Ok(Some(label))
     }
     fn observe(&self, o: Observation) -> Result<Value> {
         let Observation {
             candidate,
             scope,
             observer,
-            name: _,
+            label,
             mut depends_on,
             note,
             attachment,
@@ -1344,7 +1594,11 @@ impl Session {
                 Ok(json!({"file":file,"sha256":sha}))
             })
             .transpose()?;
+        let label = self.event_label(&candidate, label)?;
         let mut record = json!({"type":"observation","scope":scope,"observer":observer,"depends_on":depends_on,"method":method,"engine":engine,"camera":camera,"lighting":lighting,"note":note,"attachment":attachment});
+        if let Some(label) = label {
+            record["label"] = json!(label);
+        }
         for (key, value) in self
             .context(&candidate, &scope, &context)?
             .as_object()
@@ -1354,15 +1608,22 @@ impl Session {
                 record[key] = value.clone();
             }
         }
-        self.append(&candidate, record)
+        let result = self.append(&candidate, record)?;
+        self.with_handle(result)
     }
     fn decide(&self, d: Decision) -> Result<Value> {
         self.scope(&d.candidate, &d.scope)?;
         let h = self.history(&d.candidate)?;
         if matches!(d.verdict, Verdict::Accept) {
-            ensure!(
-                self.covered(&self.catalog()?.policy, &d.scope, &d.author, &d.support, &h)?,
-                "Acceptance lacks applicable evidence or authority"
+            let gaps =
+                self.acceptance_gaps(&self.catalog()?.policy, &d.scope, &d.author, &d.support, &h)?;
+            refuse_unless!(
+                gaps.is_empty(),
+                "acceptance-lacks-evidence",
+                json!({"scope": d.scope, "author": d.author, "gaps": gaps}),
+                "Acceptance lacks applicable evidence or authority for {}\n  {}",
+                d.scope,
+                gaps.join("\n  ")
             );
         }
         let (order, events) = self.events(&d.candidate)?;
@@ -1370,62 +1631,134 @@ impl Session {
         for id in &d.support {
             ensure!(
                 h["records"][id]["type"] == "observation" && h["records"][id]["scope"] == d.scope,
-                "Support must identify an observation of this scope"
+                "Support must identify an observation of {}",
+                d.scope
             );
             ensure!(!dead.contains(id), "Support already withdrawn");
         }
         if let Some(old) = h["current"]
             .as_array()
-            .unwrap()
+            .context("Missing decisions")?
             .iter()
             .find(|e| e["scope"] == d.scope)
         {
             ensure!(
                 d.supersedes.as_deref() == old["id"].as_str(),
-                "Scope already ruled; name its current ruling with --supersedes"
+                "{} already has a decision on {}; replace it with --supersedes current",
+                self.display(&d.candidate),
+                d.scope
             );
         } else {
-            ensure!(d.supersedes.is_none(), "No current ruling to supersede");
+            ensure!(
+                d.supersedes.is_none(),
+                "No decision stands on {} to supersede",
+                d.scope
+            );
         }
-        self.append(
-            &d.candidate,
-            json!({"type":"ruling","scope":d.scope,"author":d.author,"verdict":d.verdict,"note":d.note,"support":d.support,"supersedes":d.supersedes}),
-        )
+        let label = self.event_label(&d.candidate, d.label)?;
+        let mut record = json!({"type":"ruling","scope":d.scope,"author":d.author,"verdict":d.verdict,"note":d.note,"support":d.support,"supersedes":d.supersedes});
+        if let Some(label) = label {
+            record["label"] = json!(label);
+        }
+        let result = self.append(&d.candidate, record)?;
+        self.with_handle(result)
     }
-    fn withdraw(&self, candidate: &str, record: &str, author: &str, reason: &str) -> Result<Value> {
-        self.candidate(candidate)?;
-        let (_, events) = self.events(candidate)?;
-        let event = events.get(record).context("Unknown review record")?;
+    /// Withdraw an observation or decision and report what that changed:
+    /// each decision whose status moved, and the editions that released one
+    /// of those decisions.
+    fn withdraw(&self, record: &str, author: &str, reason: &str) -> Result<Value> {
+        let event = self.record("events", record)?;
+        let candidate = event["candidate"]
+            .as_str()
+            .context("Missing record candidate")?
+            .to_owned();
+        let (_, events) = self.events(&candidate)?;
+        ensure!(
+            events.contains_key(record),
+            "{} is not in {}'s review",
+            self.display(record),
+            self.display(&candidate)
+        );
         ensure!(
             event["type"] == "observation" || event["type"] == "ruling",
             "Expected an observation or ruling"
         );
         ensure!(
             !events.values().any(|e| e["withdraws"] == record),
-            "Record already withdrawn"
+            "{} is already withdrawn",
+            self.display(record)
         );
-        self.append(
-            candidate,
+        let statuses = |h: &Value| -> Map<Value> {
+            h["current"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|d| Some((d["id"].as_str()?.to_owned(), d["status"].clone())))
+                .collect()
+        };
+        let before = self.history(&candidate)?;
+        let was = statuses(&before);
+        let result = self.append(
+            &candidate,
             json!({"type":"withdrawal","withdraws":record,"author":author,"reason":reason}),
-        )
+        )?;
+        let now = statuses(&self.history(&candidate)?);
+        let mut decisions = Vec::new();
+        for (id, from) in &was {
+            let to = match now.get(id) {
+                Some(status) => status.clone(),
+                None if id == record => json!("withdrawn"),
+                None => json!("superseded"),
+            };
+            if *from != to {
+                decisions.push(json!({"decision":id,"handle":self.display(id),
+                    "scope":before["records"][id]["scope"],"from":from,"to":to}));
+            }
+        }
+        let mut editions = Vec::new();
+        for edition in self.db.chronological("editions")? {
+            let release = self.record("editions", &edition)?;
+            if release["candidate"] == candidate.as_str()
+                && release["dispositions"].as_array().is_some_and(|ds| {
+                    ds.iter()
+                        .any(|d| decisions.iter().any(|c| c["decision"] == d["id"]))
+                })
+            {
+                editions.push(edition);
+            }
+        }
+        let mut result = self.with_handle(result)?;
+        result["effects"] = json!({"decisions":decisions,"editions":editions});
+        Ok(result)
     }
     /// Return an existing edition unchanged, after checking it still binds the same bytes.
     fn republish(&self, r: &Release, target: Option<&Value>, bytes: &[u8]) -> Result<Value> {
-        let edition = &r.edition;
+        let edition = r.edition.as_deref().context("Missing edition")?;
         let old = self.frozen(edition, serde_json::from_slice(bytes)?)?;
-        ensure!(
+        refuse_unless!(
             target.is_none_or(|t| *t == old["target"]),
-            "Edition target differs"
+            "edition-immutable",
+            json!({"edition": edition, "target": old["target"]}),
+            "Edition {edition} is immutable: it was published for a different target"
         );
-        ensure!(old["candidate"] == r.candidate, "Edition is immutable");
+        refuse_unless!(
+            old["candidate"] == r.candidate,
+            "edition-immutable",
+            json!({"edition": edition, "candidate": old["candidate"]}),
+            "Edition {edition} is immutable: it releases {}, not {}",
+            self.described(old["candidate"].as_str().unwrap_or("")),
+            self.described(&r.candidate)
+        );
         let bom = self.candidate(&r.candidate)?;
         let sha = bom["file"]["sha256"].as_str().context("Missing digest")?;
         let relative = format!(".botty-shop/exports/{edition}.glb");
-        ensure!(
+        refuse_unless!(
             old["bom"] == bom
                 && old["sha256"] == sha
                 && old["glb"] == relative
-                && old["edition"] == *edition,
+                && old["edition"] == edition,
+            "digest-mismatch",
+            json!({"collection": "editions", "key": edition}),
             "Frozen release binding differs"
         );
         Ok(old)
@@ -1441,20 +1774,25 @@ impl Session {
             (None, None, None) => None,
             _ => anyhow::bail!("Supply pack, platform and build together"),
         };
-        let (candidate, edition) = (&r.candidate, &r.edition);
-        slug(edition)?;
-        ensure!(
-            identifier(edition).is_err(),
-            "Edition names must be distinct from candidate digests"
-        );
+        let candidate = &r.candidate;
+        let edition = r.edition.as_deref().context("Missing edition")?;
         if let Some(bytes) = self.db.get("editions", edition)? {
             return self.republish(&r, target.as_ref(), &bytes);
         }
-        if let Some(bytes) = self.db.get("labels", edition)? {
-            let label: Value = serde_json::from_slice(&bytes)?;
-            ensure!(
-                label["kind"] == "candidate" && label["id"] == *candidate,
-                "Edition name is a label of another record"
+        refuse_unless!(
+            handles::distinct(edition),
+            "error",
+            json!({"edition": edition}),
+            "Invalid edition name {edition:?}: use letters, digits, - and _, with at least one character outside 0-9a-f"
+        );
+        if let Some(bytes) = self.db.get("names", edition)? {
+            let row: Value = serde_json::from_slice(&bytes)?;
+            refuse_unless!(
+                row["candidate"] == *candidate,
+                "name-taken",
+                json!({"edition": edition, "candidate": row["candidate"]}),
+                "{edition} names another candidate, {}",
+                self.display(row["candidate"].as_str().unwrap_or(""))
             );
         }
         let h = self.history(candidate)?;
@@ -1462,8 +1800,10 @@ impl Session {
         let mut applied = Vec::new();
         if let Some(t) = &target {
             let (orders, conflicts) = self.check_orders(&h["bom"], t)?;
-            ensure!(
+            refuse_unless!(
                 conflicts.is_empty(),
+                "effectivity-conflict",
+                json!({"conflicts": conflicts}),
                 "Effectivity requires a different selection:\n{}",
                 delivery::describe_conflicts(&conflicts)
             );
@@ -1476,22 +1816,53 @@ impl Session {
             .iter()
             .filter(|d| !waivers.iter().any(|w| w["ncr"] == d["ncr"]))
             .collect::<Vec<_>>();
-        ensure!(
-            remaining.is_empty(),
+        let ncrs: Vec<&str> = remaining
+            .iter()
+            .map(|d| d["ncr"].as_str().unwrap_or("?"))
+            .collect();
+        refuse_unless!(
+            ncrs.is_empty(),
+            "open-nonconformance",
+            json!({"ncrs": ncrs}),
             "Open nonconformances: {}",
-            remaining
-                .iter()
-                .map(|d| d["ncr"].as_str().unwrap_or("?"))
-                .collect::<Vec<_>>()
-                .join(", ")
+            ncrs.join(", ")
         );
         let gate = self.evidence_gate(&catalog.policy, &h, &waivers, None)?;
-        ensure!(
-            gate.open,
-            "Release blocked. Open inspection decisions {:?}. Required inspections {:?}",
-            gate.blocking,
-            gate.missing
-        );
+        if !gate.open {
+            let blocking: Vec<Value> = gate
+                .blocking
+                .iter()
+                .map(|id| {
+                    let status = gate
+                        .statuses
+                        .iter()
+                        .find(|(k, _)| k == id)
+                        .and_then(|(_, s)| *s)
+                        .map(quality::status_name);
+                    json!({"decision":id,"handle":self.display(id),"scope":h["records"][id]["scope"],"status":status})
+                })
+                .collect();
+            let mut lines = Vec::new();
+            for b in &blocking {
+                lines.push(format!(
+                    "  open decision {} on {} ({})",
+                    b["handle"].as_str().unwrap_or(""),
+                    b["scope"].as_str().unwrap_or(""),
+                    b["status"].as_str().unwrap_or("withdrawn")
+                ));
+            }
+            if !gate.missing.is_empty() {
+                lines.push(format!(
+                    "  required inspections without a live accepted decision: {}",
+                    gate.missing.join(", ")
+                ));
+            }
+            return Err(refusal(
+                "release-blocked",
+                format!("Release blocked\n{}", lines.join("\n")),
+                json!({"blocking": blocking, "missing": gate.missing}),
+            ));
+        }
         let sha = h["bom"]["file"]["sha256"]
             .as_str()
             .context("Missing export digest")?;
@@ -1522,7 +1893,32 @@ impl Session {
         self.db.insert("releases", &receipt_id, &bytes)?;
         release["receipt_id"] = json!(receipt_id);
         self.db.insert("editions", edition, &encoded(&release)?)?;
+        self.shown_cache.borrow_mut().forget_candidates();
         Ok(release)
+    }
+    /// Package loads of an edition, or of a staged candidate, each with the
+    /// edition its loaded bytes belong to and whether they are the release.
+    fn loads(&self, edition: &str) -> Result<Value> {
+        let mut rows = self.related("loads", "edition", edition)?;
+        rows.extend(
+            self.related("loads", "candidate", edition)?
+                .into_iter()
+                .filter(|r| r["subject"] == "staged"),
+        );
+        for row in &mut rows {
+            row["matches_release"] = json!(row["selected_sha256"] == row["requested_sha256"]);
+            row["bytes_of"] = json!(self.bytes_of(&row["selected_sha256"])?);
+        }
+        Ok(json!(rows))
+    }
+    /// The first edition published with these GLB bytes.
+    fn bytes_of(&self, sha: &Value) -> Result<Option<String>> {
+        for edition in self.db.chronological("editions")? {
+            if self.record("editions", &edition)?["sha256"] == *sha {
+                return Ok(Some(edition));
+            }
+        }
+        Ok(None)
     }
     fn where_used(&self, part: &str) -> Result<Value> {
         let mut uses = Vec::new();
@@ -1532,7 +1928,7 @@ impl Session {
             if let Some(nested) = release["bom"]["assemblies"].as_object() {
                 for (role, id) in nested {
                     if *id == part {
-                        uses.push(json!({"edition":edition,"role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release["candidate"]}));
+                        uses.push(json!({"edition":edition,"kind":"assembly","role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release["candidate"]}));
                     }
                 }
             }
@@ -1541,7 +1937,7 @@ impl Session {
                 .context("Invalid release")?
             {
                 if selection["id"] == part {
-                    uses.push(json!({"edition":edition,"role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release["candidate"],"source":selection["part"]["source"]}));
+                    uses.push(json!({"edition":edition,"kind":"part","role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release["candidate"],"source":selection["part"]["source"]}));
                 }
             }
         }

@@ -16,40 +16,39 @@ CLEARANCE = "Front-left arch clearance (m)"
 
 
 def run(project):
-    def cli(*args, fails=False):
+    def cli(*args, fail=None):
         p = subprocess.run(
-            [BIN, "--project", project, *args], text=True, capture_output=True
+            [BIN, "--project", project, "--json", *args], text=True, capture_output=True
         )
-        assert bool(p.returncode) == fails, (args, p.stderr)
-        return p.stderr if fails else json.loads(p.stdout)
+        assert bool(p.returncode) == bool(fail), (args, p.stdout, p.stderr)
+        result = json.loads(p.stdout)
+        if fail:
+            assert result["code"] == fail, (args, result)
+        return result
 
     def tires(part):
         return sum((["--set", f"Wheel{c}__Tire={part}"] for c in ("FL", "FR", "RL", "RR")), [])
 
     prepare("panel-van", project)
-    config = project / "botty.json"
-    catalog = json.loads(config.read_text())
-    catalog["policy"] = {
-        "required": ["car.clearance"],
-        "concessions": {"car.clearance": "quality"},
-        "roles": {"lea": ["quality"]},
-    }
-    config.write_text(json.dumps(catalog))
+    cli("policy", "--require", "car.clearance", "--concession", "car.clearance=quality", "--role", "lea=quality")
 
     # Oversized tires overlap the arches. The NCR holds the trial and its repair
     # until a fresh passing report on the repair closes it.
     cli("propose", "panel-van", *tires("tire.oversize@1"), "--name", "oversize")
-    failed = cli("inspect-fit", "oversize", "clearance.json", "--name", "oversize-fit")
+    failed = cli("inspect-fit", "oversize", "clearance.json")
     assert failed["report"]["status"] == "fail"
-    cli("open-ncr", "oversize-tires", "oversize-fit", CLEARANCE, "Fit the stock tire size")
-    cli("publish", "oversize", "retail", fails=True)
+    opened = cli("open-ncr", "oversize-tires", "oversize", CLEARANCE, "Fit the stock tire size")
+    assert opened["report"] == failed["id"]
+    assert cli("publish", "oversize", "retail", fail="open-nonconformance")["ncrs"] == ["oversize-tires"]
     cli("propose", "panel-van", "--baseline", "oversize", "--name", "repair")
-    assert "Open nonconformances" in cli("publish", "repair", "corrected", fails=True)
-    cli("inspect-fit", "repair", "clearance.json", "--name", "repair-fit")
-    cli("reinspect", "oversize-tires", "repair-fit", "Refit the stock tires and measure")
+    cli("publish", "repair", "corrected", fail="open-nonconformance")
+    # The repair's report does not fail the characteristic, so it cannot open one.
+    cli("open-ncr", "repair-tires", "repair", CLEARANCE, "Nothing to hold", fail="unknown-handle")
+    cli("inspect-fit", "repair", "clearance.json")
+    cli("reinspect", "oversize-tires", "repair", "Refit the stock tires and measure")
     assert not cli("holds", "repair") and cli("holds", "oversize")
-    assert "Required inspections" in cli("publish", "repair", "corrected", fails=True)
-    cli("evidence", "repair", "car.clearance", "tester", "Clears", "--fit-report", "repair-fit", "--name", "cleared")
+    assert cli("publish", "repair", "corrected", fail="release-blocked")["missing"] == ["car.clearance"]
+    cli("evidence", "repair", "car.clearance", "tester", "Clears", "--fit-report", "repair", "--label", "cleared")
     cli("decide", "repair", "car.clearance", "reviewer", "accept", "Clears", "--support", "cleared")
     cli("publish", "repair", "corrected")
     fixed = "repair"
@@ -57,15 +56,13 @@ def run(project):
     # Plus-size tires clear the arches at rest by less than the plan keeps for
     # travel. A concession ships them to a static preview build range only.
     cli("propose", "panel-van", *tires("tire.plus-size@1"), "--name", "plus")
-    short = cli("inspect-fit", "plus", "clearance.json", "--name", "plus-fit")["report"]
+    short = cli("inspect-fit", "plus", "clearance.json")["report"]
     assert all(f["status"] == "fail" and abs(f["value"] - 0.015) < 0.0005 for f in short["findings"])
-    cli("open-ncr", "plus-size", "plus-fit", CLEARANCE, "Fit tires that keep 25 mm of clearance")
-    cli("evidence", "plus", "car.clearance", "tester", "Failed plan", "--fit-report", "plus-fit", "--name", "short")
+    cli("open-ncr", "plus-size", "plus", CLEARANCE, "Fit tires that keep 25 mm of clearance")
+    cli("evidence", "plus", "car.clearance", "tester", "Failed plan", "--fit-report", "plus", "--label", "short")
     cli("decide", "plus", "car.clearance", "reviewer", "reject", CLEARANCE, "--support", "short")
-    cli("publish", "plus", "retail", fails=True)
+    cli("publish", "plus", "retail", fail="open-nonconformance")
     grant = (
-        "plus-size",
-        "plus",
         "Static garage preview only",
         "--pack",
         "preview",
@@ -76,10 +73,11 @@ def run(project):
         "--last",
         "5",
     )
-    assert "concession authority" in cli("concession", grant[0], grant[1], "maker", *grant[2:], fails=True)
-    cli("concession", grant[0], grant[1], "lea", *grant[2:])
+    refused = cli("concession", "plus-size", "maker", *grant, fail="lacks-authority")
+    assert refused["role"] == "quality"
+    assert cli("concession", "plus-size", "lea", *grant)["candidate"] == cli("show", "plus")["candidate"]
 
-    def publish(edition, pack, build, fails=False):
+    def publish(edition, pack, build, fail=None):
         return cli(
             "publish",
             "plus",
@@ -90,7 +88,7 @@ def run(project):
             "desktop",
             "--build",
             str(build),
-            fails=fails,
+            fail=fail,
         )
 
     assert publish("preview4", "preview", 4)["concessions"][0]["ncr"] == "plus-size"
@@ -98,20 +96,18 @@ def run(project):
     # against the holds in force at publication.
     replayed = cli("verify", "preview4")["release"]
     assert replayed["evidence_gate_open"] and replayed["holds"] == ["plus-size"]
-    publish("preview6", "preview", 6, True)
-    publish("retail4", "retail", 4, True)
-    catalog["policy"]["requirements"] = {
-        "car.dusk": {
-            "revision": "night-1",
-            "camera": "chase",
-            "lighting": "dusk",
-            "approver_role": "quality",
-            "independent": True,
-        }
-    }
-    config.write_text(json.dumps(catalog))
+    publish("preview6", "preview", 6, "open-nonconformance")
+    publish("retail4", "retail", 4, "open-nonconformance")
+    cli(
+        "policy",
+        *("--condition", "car.dusk.revision=night-1"),
+        *("--condition", "car.dusk.camera=chase"),
+        *("--condition", "car.dusk.lighting=dusk"),
+        *("--condition", "car.dusk.approver_role=quality"),
+        *("--condition", "car.dusk.independent=true"),
+    )
 
-    def photo(observer, camera="chase", source=None):
+    def photo(observer, label, camera="chase", source=None):
         extra = ("--source-observation", source) if source else ()
         return cli(
             "evidence",
@@ -125,10 +121,12 @@ def run(project):
             "dusk",
             "--requirement",
             "night-1",
+            "--label",
+            label,
             *extra,
-        )["id"]
+        )["handle"].split("/")[-1]
 
-    def approve(grounds, who="lea", fails=False):
+    def approve(grounds, who="lea", fail=None):
         return cli(
             "decide",
             fixed,
@@ -137,25 +135,24 @@ def run(project):
             "accept",
             "Dusk review",
             *sum((["--support", g] for g in grounds), []),
-            fails=fails,
+            fail=fail,
         )
 
-    garage = photo("artist", "garage")
-    approve([garage], fails=True)
-    approve([photo("captioner", source=garage)], fails=True)
-    approve([photo("lea")], fails=True)
-    original = photo("artist")
-    approve([original], who="artist", fails=True)
-    a, b = photo("one", source=original), photo("two", source=original)
-    approve([a, b])
+    garage = photo("artist", "garage", "garage")
+    approve([garage], fail="acceptance-lacks-evidence")
+    approve([photo("captioner", "caption", source=garage)], fail="acceptance-lacks-evidence")
+    approve([photo("lea", "self")], fail="acceptance-lacks-evidence")
+    original = photo("artist", "chase")
+    approve([original], who="artist", fail="acceptance-lacks-evidence")
+    a, b = photo("one", "one", source=original), photo("two", "two", source=original)
+    approved = approve([a, b])
     cli("publish", fixed, "night-release")
-    cli("withdraw", fixed, original, "artist", "Capture was from another run")
-    cli("publish", fixed, "night-next", fails=True)
-    independent = photo("second camera")
-    ruling = next(
-        r for r in cli("history", fixed)["current"] if r["scope"] == "car.dusk"
-    )
-    cli(
+    withdrawn = cli("withdraw", f"{fixed}/{original}", "artist", "Capture was from another run")
+    assert [(d["scope"], d["to"]) for d in withdrawn["effects"]["decisions"]] == [("car.dusk", "needs-review")]
+    assert withdrawn["effects"]["editions"] == ["night-release"]
+    cli("publish", fixed, "night-next", fail="release-blocked")
+    independent = photo("second camera", "second")
+    replaced = cli(
         "decide",
         fixed,
         "car.dusk",
@@ -165,10 +162,11 @@ def run(project):
         "--support",
         independent,
         "--supersedes",
-        ruling["id"],
+        "current",
     )
+    assert replaced["record"]["supersedes"] == approved["id"]
     cli("publish", fixed, "night-recovered")
-    assert cli("coverage", fixed)["scopes"][-1]["status"] == "covered"
+    assert cli("coverage", fixed, "--status", "covered")["scopes"][-1]["scope"] == "car.dusk"
     assert cli("history", "night-release")["at_release"]["edition"] == "night-release"
     # Each edition still replays under the policy it was published with,
     # though the policy and evidence changed afterward.

@@ -1,0 +1,200 @@
+"""Handles, names, labels, field selection and CLI/MCP parity on the showcase project."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from showcase import run
+
+BIN = os.getenv("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
+
+
+def shop(project, *args, fail=None):
+    """Run one command with --json; return its result or, with fail=CODE, its error object."""
+    p = subprocess.run(
+        [BIN, "--project", project, "--json", *args], capture_output=True, text=True
+    )
+    assert bool(p.returncode) == bool(fail), (args, p.stderr)
+    result = json.loads(p.stdout)
+    if fail:
+        assert result["code"] == fail, (args, result)
+    return result
+
+
+def human(project, *args):
+    """The default output of one command, which must succeed."""
+    p = subprocess.run([BIN, "--project", project, *args], capture_output=True, text=True)
+    assert p.returncode == 0, (args, p.stderr)
+    return p.stdout
+
+
+def mcp(project, calls):
+    """Send tools/call requests in one MCP session and return each reply's result."""
+    lines = [
+        json.dumps({"jsonrpc": "2.0", "id": i, "method": "tools/call",
+                    "params": {"name": name, "arguments": arguments}})
+        for i, (name, arguments) in enumerate(calls)
+    ]
+    lines.insert(0, json.dumps({"jsonrpc": "2.0", "id": "list", "method": "tools/list"}))
+    out = subprocess.run(
+        [BIN, "--project", project, "mcp"],
+        input="\n".join(lines) + "\n",
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    replies = {r["id"]: r["result"] for r in map(json.loads, out.splitlines())}
+    return replies.pop("list")["tools"], [replies[i] for i in range(len(calls))]
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    project = Path(tmp) / "garage"
+    run(project)
+    van = project / "van"
+
+    # Candidate handles: edition, name, prefix of six or more, full digest.
+    sport = shop(project, "coverage", "rally-v2")["candidate"]
+    for handle in ("sport-nose", sport[:6], sport[:9], sport):
+        assert shop(project, "coverage", handle)["candidate"] == sport, handle
+    short = shop(project, "coverage", sport[:5], fail="unknown-handle")
+    assert short["kind"] == "candidate"
+    assert shop(project, "show", "sport-nos", fail="unknown-handle")["suggestions"] == ["sport-nose"]
+
+    # Record handles: CAND/LABEL, CAND/N, CAND:SCOPE, prefix, digest.
+    chain = shop(project, "history", "rally-v2")["chain"]
+    fit, ruling = chain[3]["id"], chain[4]["id"]
+    assert (chain[3]["label"], chain[3]["handle"], chain[4]["handle"]) == ("fit", "rally-v2/fit", "rally-v2/5")
+    for handle in ("rally-v2/fit", "sport-nose/fit", "rally-v2/4", fit[:8], fit):
+        assert shop(project, "show", handle)["id"] == fit, handle
+    assert shop(project, "show", "rally-v2:WheelFL.fit")["id"] == ruling
+    assert shop(project, "show", "rally-v2/fitt", fail="unknown-handle")["suggestions"] == ["fit"]
+    shop(project, "show", "rally-v2:car.paint", fail="unknown-handle")
+
+    # Report handles: a candidate stands for its one report that fits the command.
+    plan = json.loads((project / "rally-fit.json").read_text())
+    plan["revision"] = "rally-front-v3"
+    (project / "fit2.json").write_text(json.dumps(plan))
+    reused = shop(project, "inspect-fit", "rally-v2", "fit2.json", "--reuse", "rally-v2")
+    assert reused["reused"] and reused["report"]["status"] == "pass"
+    two = shop(project, "evidence", "rally-v2", "WheelFL.fit", "tester", "Either plan",
+               "--fit-report", "rally-v2", fail="ambiguous-handle")
+    assert len(two["matches"]) == 2, two
+    cited = shop(project, "evidence", "rally-v2", "WheelFL.fit", "tester", "Revised plan",
+                 "--fit-report", reused["id"][:8], "--label", "revised")
+    assert cited["record"]["fit_report"] == reused["id"]
+    assert cited["handle"] == "rally-v2/revised"
+
+    # Names: write-once, distinct from digests, shared with an edition only by its candidate.
+    shop(project, "propose", "rally", "--name", "beef", fail="invalid-name")
+    shop(project, "propose", "street", "--name", "stock", fail="name-taken")
+    shop(project, "check", "rally", "--name", "draft", fail="error")
+    stock = shop(project, "coverage", "stock")["candidate"]
+    again = shop(project, "propose", "rally", "--intent", "Establish the stock rally edition",
+                 "--name", "stock-again")
+    assert again["candidate"] == stock
+    row = next(r for r in shop(project, "list", "candidates") if r["candidate"] == stock)
+    assert row["names"] == ["stock", "stock-again"] and row["editions"] == ["rally-v1"]
+    assert shop(project, "publish", "stock")["edition"] == "stock"
+    shop(project, "publish", "stock", "sport-nose", fail="name-taken")
+
+    # Labels: unique within a chain, never `current` or a hex string.
+    shop(project, "evidence", "stock", "car.engine", "x", "y", "--label", "engine", fail="name-taken")
+    shop(project, "evidence", "stock", "car.engine", "x", "y", "--label", "current", fail="invalid-name")
+    shop(project, "evidence", "stock", "car.engine", "x", "y", "--label", "abc123", fail="invalid-name")
+
+    # Handles become digests before anything is stored, so spelling never changes an ID.
+    order = ["--set", "Front=nose.sport@2", "--preserve", "Body", "--preserve", "WheelRR",
+             "--intent", "Fit the supplier's revised nose"]
+    for baseline in ("rally-v1", "stock-again", stock):
+        assert shop(project, "propose", "rally", "--baseline", baseline, *order)["candidate"] == sport
+    window = ["maker", "Revised grille", "--pack", "winter", "--platform", "console",
+              "--first", "1042", "--last", "1099"]
+    first = shop(project, "schedule", "winter-nose", "rally-v1", "rally-v2", *window)
+    assert first["baseline"] == stock and first["candidate"] == sport
+    assert shop(project, "schedule", "winter-nose", stock, sport[:7], *window) == first
+    current = shop(project, "decide", "sport-nose", "WheelFL.fit", "reviewer", "accept",
+                   "Revised plan passes", "--support", "revised", "--supersedes", "current")
+    assert current["record"]["supersedes"] == ruling
+    shop(project, "decide", "sport-nose", "WheelFL.fit", "reviewer", "accept", "Stale writer",
+         "--support", "revised", "--supersedes", ruling[:8], fail="error")
+
+    # A prefix two candidates share is ambiguous; build two records whose digests share six digits.
+    seen = {}
+    for i in range(200000):
+        body = json.dumps({"trim": "rally", "work_order": {"intent": f"probe {i}"}}).encode()
+        sha = hashlib.sha256(body).hexdigest()
+        if sha[:6] in seen:
+            pair = (seen[sha[:6]], (sha, body))
+            break
+        seen[sha[:6]] = (sha, body)
+    probe = Path(tmp) / "probe"
+    shop(probe, "init")
+    with sqlite3.connect(probe / ".botty-shop/ledger.sqlite") as db:
+        for sha, body in pair:
+            db.execute("INSERT INTO records VALUES ('candidates', ?, ?)", (sha, body))
+    matches = shop(probe, "coverage", pair[0][0][:6], fail="ambiguous-handle")["matches"]
+    assert {m["candidate"] for m in matches} == {pair[0][0], pair[1][0]}
+    assert {m["intent"] for m in matches} == {json.loads(b)["work_order"]["intent"] for _, b in pair}
+
+    # --fields and --status pick the same data in every mode and over MCP.
+    reads = [
+        ("list", {"kind": "candidates"}, ["list", "candidates"]),
+        ("list", {"kind": "editions"}, ["list", "editions"]),
+        ("list", {"kind": "reports", "candidate": "rally-v2"}, ["list", "reports", "--candidate", "rally-v2"]),
+        ("show", {"handle": "rally-v2"}, ["show", "rally-v2"]),
+        ("show", {"handle": "rally-v2/fit"}, ["show", "rally-v2/fit"]),
+        ("history", {"candidate": "rally-v2"}, ["history", "rally-v2"]),
+        ("why", {"candidate": "rally-v2", "requirement": "car.engine"}, ["why", "rally-v2", "car.engine"]),
+        ("coverage", {"candidate": "stock"}, ["coverage", "stock"]),
+        ("where-used", {"part": "nose.stock@1"}, ["where-used", "nose.stock@1"]),
+        ("compare", {"before": "rally-v1", "after": "rally-v2"}, ["compare", "rally-v1", "rally-v2"]),
+        ("policy", {}, ["policy"]),
+        ("impact", {"part": "nose.stock@1"}, ["impact", "nose.stock@1"]),
+        ("holds", {"candidate": "rally-v2"}, ["holds", "rally-v2"]),
+        ("orders", {"trim": "rally", "pack": "winter", "platform": "console", "build": 1050},
+         ["orders", "rally", "winter", "console", "1050"]),
+        ("trace", {"candidate": "rally-v2", "requirement": "car.engine"}, ["trace", "rally-v2", "car.engine"]),
+        ("verify", {"edition": "rally-v2"}, ["verify", "rally-v2"]),
+    ]
+    picks = [
+        ("where-used", {"part": "nose.stock@1", "fields": ["edition", "path", "source.file"]},
+         ["where-used", "nose.stock@1", "--fields", "edition,path,source.file"]),
+        ("show", {"handle": "rally-v2", "fields": ["sha256"]}, ["show", "rally-v2", "--fields", "sha256"]),
+        ("list", {"kind": "candidates", "status": "unreleased", "fields": ["names"]},
+         ["list", "candidates", "--status", "unreleased", "--fields", "names"]),
+        ("history", {"candidate": "rally-v2", "fields": ["n", "handle", "parent"]},
+         ["history", "rally-v2", "--fields", "n,handle,parent"]),
+        ("impact", {"part": "nose.stock@1", "status": "affected"}, ["impact", "nose.stock@1", "--status", "affected"]),
+        ("coverage", {"candidate": "stock", "status": "covered"}, ["coverage", "stock", "--status", "covered"]),
+    ]
+    tools, replies = mcp(project, [(name, arguments) for name, arguments, _ in reads + picks])
+    for (name, _, args), reply in zip(reads + picks, replies, strict=True):
+        assert not reply["isError"], (name, reply)
+        assert reply["structuredContent"] == shop(project, *args), args
+        human(project, *args)
+    unreleased = shop(project, "list", "candidates", "--status", "unreleased", "--fields", "names")
+    assert unreleased == [{"names": []}] * len(unreleased)
+    assert human(project, "show", "rally-v2", "--fields", "sha256").strip() == shop(project, "show", "rally-v2")["sha256"]
+    assert human(van, "list", "candidates", "--status", "rejected", "--fields", "names").split() == ["oversize-trial"]
+    shop(project, "history", "rally-v2", "--status", "accept", fail="error")
+    shop(project, "show", "rally-v2", "--fields", "nonsense", fail="error")
+
+    # Every tool takes fields and status, and the new commands are tools.
+    names = {t["name"] for t in tools}
+    assert {"list", "show", "policy", "add-part"} <= names, names
+    for tool in tools:
+        properties = tool["inputSchema"]["properties"]
+        assert {"fields", "status"} <= properties.keys(), tool["name"]
+
+    # MCP failures carry the same code and details as --json.
+    _, (refused,) = mcp(project, [("show", {"handle": "sport-nos"})])
+    assert refused["isError"] and refused["structuredContent"] == shop(project, "show", "sport-nos", fail="unknown-handle")
+
+print("Handles, names, labels, field selection and MCP parity verified.")

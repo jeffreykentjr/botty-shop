@@ -54,57 +54,31 @@ bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)
 """
     blender(scene, "--python-expr", expr)
     brief = "Try the longer ladder on the panel van for the touring stage"
-    result = blender(scene, "-P", SCRIPT, "--", "submit", project, "touring", brief)
-    choices = json.loads(
-        next(s[6:] for s in result.splitlines() if s.startswith("ORDER "))
-    )
+    blender(scene, "-P", SCRIPT, "--", "submit", project, "touring", brief)
+
+    def cli(*args):
+        return json.loads(subprocess.check_output([BIN, "--project", project, "--json", *args]))
+
+    choices = {p["alternative"]: p for p in cli("show-request", "touring")["proposals"]}
     assert (
         choices["retain"]["sha256"] == baseline["sha256"] != choices["scene"]["sha256"]
     )
-    change = json.loads(
-        subprocess.check_output(
-            [
-                BIN,
-                "--project",
-                project,
-                "compare",
-                baseline["candidate"],
-                choices["scene"]["candidate"],
-            ]
-        )
-    )
+    assert (project / "touring-scene.glb").exists()
+    change = cli("compare", "panel-van", "touring-scene")
     assert (
         "part:WheelRL__Rim" in change["changed"]
         and "part:WheelRL__Tire" not in change["changed"]
     )
     assert "part:Equipment__FrontAxle" not in change["changed"]
-    files = [project / choices[n]["glb"] for n in ("retain", "scene")]
-    blender("-P", SCRIPT, "--", "compare", "--lighting", "dusk", root / "views", *files)
+    blender("-P", SCRIPT, "--", "compare", "--lighting", "dusk", root / "views", project, "touring")
     assert (root / "views/retain.png").read_bytes() != (
         root / "views/scene.png"
     ).read_bytes()
-    subprocess.run(
-        [
-            BIN,
-            "--project",
-            project,
-            "resolve-request",
-            "touring",
-            "scene",
-            "maker",
-            "accept",
-            "touring-stage",
-            "--candidate",
-            choices["scene"]["candidate"],
-        ],
-        check=True,
-        capture_output=True,
-    )
+    accepted = cli("resolve-request", "touring", "scene", "maker", "accept", "touring-stage")
+    assert accepted["candidate"] == choices["scene"]["candidate"]
 
     def handoff(scope):
-        return json.loads(
-            subprocess.check_output([BIN, "--project", project, "handoff", scope])
-        )["choices"]
+        return cli("handoff", scope)["choices"]
 
     assert not handoff("family")
     choice = handoff("touring-stage")[0]
