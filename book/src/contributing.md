@@ -25,23 +25,24 @@ cargo test --locked -p botty-release --features weak
 cargo build --locked
 python3 tools/club_racer.py
 python3 tools/inspect_deliveries.py
-for t in workflow handles assemblies fit quality ledger provenance publication_race handoff coachworks fleet_wheels; do
+for t in workflow handles assemblies fit quality ledger provenance publication_race concurrency handoff coachworks fleet_wheels; do
   python3 tests/$t.py
 done
 ```
 
-`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, key handling and signer admission, `tests/signed_ledger.rs` (tampered copies of a signed project and refused unsigned or wrongly signed writes), field selection and table layout, the `botty-release` event schedules in both builds, the proved replay on edited release records, and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects, signs with keys in a temporary `BOTTY_SHOP_KEYS` (`tools/keys.py`), and asserts on JSON fields and error codes, never on message text:
+`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, key handling and signer admission, `tests/signed_ledger.rs` (tampered copies of a signed project and refused unsigned or wrongly signed writes), field selection and table layout, the `botty-release` event schedules in both builds, the proved replay on edited release records, `tests/prepared_writes.rs` (a catalog edit between composing and committing a proposal is refused), and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects, signs with keys in a temporary `BOTTY_SHOP_KEYS` (`tools/keys.py`), and asserts on JSON fields and error codes, never on message text:
 
 | Suite | What it exercises |
 | --- | --- |
 | `workflow.py` | Concurrent writers, interrupted writes, stale pins, changed policy, names, labels and staged exports, corrupted release records and attachments, raw-SQL tampering, evidence withdrawal and export recovery, then the showcase over MCP |
-| `handles.py` | Every candidate, record and report handle form, ambiguous and unknown handles within and across kinds, a request alternative with two proposals, name and label rules, IDs that do not depend on spelling, and `--fields` and `--status` matching MCP on every read command, with each result checked against its tool's output schema |
-| `assemblies.py` | Nested mounts, revision binding, a local override and incompatible options |
+| `handles.py` | Every candidate, record and report handle form, ambiguous and unknown handles within and across kinds, a request alternative with two proposals, `REQUEST:ALTERNATIVE` handles, name and label rules, IDs that do not depend on spelling, and `--fields` and `--status` matching MCP on every read command, with each result checked against its tool's output schema |
+| `assemblies.py` | Nested mounts, revision binding, a local override, incompatible options, and where-used through three assembly levels on released and open candidates, now and `--as-of` |
 | `fit.py` | Fit measurement on rescaled wheel meshes, arch clearance at both sizes and a chassis datum |
 | `quality.py` | An NCR on the Panel Van's oversized tires and its repair, a scoped concession for the plus-size tires, and evidence withdrawal |
 | `ledger.py` | Release replay after a policy edit and a withdrawal, `--as-of` answers matching earlier ones across an NCR, a load and a withdrawal, the log over CLI and MCP, `--as-of` refused inside an import, tampering that reads refuse and `verify` names, a forged release record that fails the replay, and every review record reading as its type and writing back to its bytes |
 | `provenance.py` | Release attestations checked by the in-toto project's Python libraries and by `verify`, with tampered envelopes; rebuilds with a changed source and a changed composer; unsigned, forged and unauthorized package loads; the stale-pack chain from a saved car. Needs uv. |
 | `publication_race.py` | The weakened race counterexample replay and a CLI-against-MCP publication race |
+| `concurrency.py` | Eight proposals at once on one project, and queries answering while another writer holds the lock |
 | `handoff.py` | Rebuilding a release from a handoff archive, with one source restricted |
 | `coachworks.py` | The optional parts shelf on nine cars, checked against exported vertices |
 | `fleet_wheels.py` | Two supplier wheel sets on every fleet body, with each installed hub remeasured |

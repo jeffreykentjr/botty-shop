@@ -1732,11 +1732,16 @@ pub fn render(command: &str, v: &Value, c: &Cells) -> Option<String> {
         "why" => why(c, v),
         "publish" => publish(c, v),
         "where-used" => table_or(
-            &["EDITION", "PATH", "SOURCE"],
+            &["CANDIDATE", "STATUS", "LEVEL", "PATH", "ITEM", "SOURCE"],
             rows(
                 &v["uses"],
                 &[
-                    &|u| c.cell(&u["edition"]),
+                    &|u| match u["edition"].as_str() {
+                        Some(e) => e.to_owned(),
+                        None => c.cell(&u["candidate"]),
+                    },
+                    &|u| c.cell(&u["status"]),
+                    &|u| c.cell(&u["level"]),
                     &|u| {
                         u["path"]
                             .as_array()
@@ -1746,13 +1751,14 @@ pub fn render(command: &str, v: &Value, c: &Cells) -> Option<String> {
                             .collect::<Vec<_>>()
                             .join("/")
                     },
+                    &|u| c.cell(&u["item"]),
                     &|u| match s(&u["kind"]) {
                         "assembly" => "assembly".into(),
                         _ => c.cell(&u["source"]["file"]),
                     },
                 ],
             ),
-            "no released edition selects it",
+            "no released edition or open candidate carries it",
         ),
         "inspect-fit" => report(c, &v["id"], &v["report"], v["reused"] == true),
         "show" => show(c, v),

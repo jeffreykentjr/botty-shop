@@ -162,6 +162,33 @@ with tempfile.TemporaryDirectory() as tmp:
     assert [(m["candidate"], m["names"]) for m in both["matches"]] == [(a, ["chosen"]), (b, [])]
     rows = shop(project, "show-request", "nose")["proposals"]
     assert [(r["alternative"], r["candidate"]) for r in rows] == [("sport", a), ("sport", b)]
+    # REQUEST:ALTERNATIVE names the one candidate proposed for it, wherever a
+    # candidate handle goes, and is refused with both when there are two.
+    shop(project, "request", "trim-pick", "rally-v1", "Pick a trim", "--alternative", "stock",
+         "--alternative", "sport")
+    pick = ["--request", "trim-pick", "--baseline", "rally-v1"]
+    stock_pick = shop(project, "propose", "rally", *pick, "--alternative", "stock",
+                      "--intent", "Keep the stock nose", "--name", "pick-stock")["candidate"]
+    sport_pick = shop(project, "propose", "rally", "--set", "Front=nose.sport@2", *pick,
+                      "--alternative", "sport", "--intent", "Sport nose",
+                      "--name", "pick-sport")["candidate"]
+    assert shop(project, "compare", "trim-pick:stock", "trim-pick:sport") == shop(
+        project, "compare", "pick-stock", "pick-sport")
+    assert human(project, "compare", "trim-pick:stock", "trim-pick:sport") == human(
+        project, "compare", "pick-stock", "pick-sport")
+    assert shop(project, "coverage", "trim-pick:sport")["candidate"] == sport_pick
+    shop(project, "evidence", "trim-pick:sport", "car.engine", "tester", "Idles", "--label", "idle")
+    assert shop(project, "show", "trim-pick:sport/idle")["candidate"] == sport_pick
+    twice = shop(project, "compare", "nose:sport", "pick-stock", fail="ambiguous-handle")
+    assert twice["handle"] == "nose:sport"
+    assert [m["candidate"] for m in twice["matches"]] == [a, b], twice
+    assert "nose has 2 candidates for sport" in twice["message"]
+    assert shop(project, "compare", "nose:touring", "pick-stock",
+                fail="unknown-handle")["suggestions"] == []
+    shop(project, "compare", "trim-pick:sporty", "pick-stock", fail="unknown-handle")
+    shop(project, "compare", "no-such:sport", "pick-stock", fail="unknown-handle")
+    assert stock_pick != sport_pick
+
     accepted = shop(project, "resolve-request", "nose", "sport", "maker", "accept", "rally",
                     "--candidate", "chosen")
     assert accepted["candidate"] == a

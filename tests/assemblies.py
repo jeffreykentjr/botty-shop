@@ -64,8 +64,17 @@ def run(p):
     f.write_text(json.dumps(c))
     a = cli("propose", "street", "--name", "stock")
     cli("publish", "stock")
-    assert cli("where-used", "axle@1")["uses"][0]["path"] == ["FrontAxle"]
-    assert cli("where-used", "wheel.fl@1")["uses"][0]["path"] == ["FrontAxle", "Left"]
+    def levels(part, *flags):
+        return [(u["status"], u["level"], "/".join(u["path"]), u["item"])
+                for u in cli("where-used", part, *flags)["uses"]]
+
+    assert levels("axle@1") == [("released", 1, "FrontAxle", "axle@1")]
+    # The wheel is found at both levels: the axle assembly that holds it, then
+    # its own occurrence.
+    assert levels("wheel.fl@1") == [
+        ("released", 1, "FrontAxle", "axle@1"),
+        ("released", 2, "FrontAxle/Left", "wheel.fl@1"),
+    ]
     assert ("missing-required", "rules.sport-arch@1") in violations(
         "propose", "rally", "--set", "FrontAxle__Left=wide@1"
     )
@@ -99,6 +108,31 @@ def run(p):
         )
     )
     assert cli("inspect-fit", b["candidate"], "plan.json")["report"]["status"] == "pass"
+
+    # Multi-level where-used: a wheel inside a hub assembly inside the axle is
+    # found at all three levels on the candidate in review (ready, as the
+    # policy requires nothing), and the answer as
+    # of an earlier transaction is the one given then.
+    before = cli("log")[-1]["tx"]
+    answered = cli("where-used", "wheel.fl@1")
+    c["assemblies"]["hub@1"] = {
+        "kind": "wheel",
+        "children": {"Wheel": {"kind": "wheel", "part": "wheel.fl@1"}},
+    }
+    f.write_text(json.dumps(c))
+    hub = cli("propose", "street", "--set", "FrontAxle__Left=hub@1", "--name", "hubbed")
+    assert levels("wheel.fl@1") == [
+        ("released", 1, "FrontAxle", "axle@1"),
+        ("released", 2, "FrontAxle/Left", "wheel.fl@1"),
+        ("ready", 1, "FrontAxle", "axle@1"),
+        ("ready", 2, "FrontAxle/Left", "hub@1"),
+        ("ready", 3, "FrontAxle/Left/Wheel", "wheel.fl@1"),
+    ]
+    assert levels("hub@1") == [("ready", 1, "FrontAxle", "axle@1"), ("ready", 2, "FrontAxle/Left", "hub@1")]
+    assert {u["candidate"] for u in cli("where-used", "hub@1")["uses"]} == {hub["candidate"]}
+    assert levels("wheel.fl@1", "--status", "unreleased") == levels("hub@1") + [
+        ("ready", 3, "FrontAxle/Left/Wheel", "wheel.fl@1")]
+    assert cli("where-used", "wheel.fl@1", "--as-of", f"tx:{before}") == answered
     c["assemblies"]["loop@1"] = {
         "kind": "axle",
         "children": {"Loop": {"kind": "axle", "part": "loop@1"}},

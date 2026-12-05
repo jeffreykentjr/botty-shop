@@ -1,6 +1,6 @@
 # Botty Shop
 
-Botty Shop is a small PLM and QMS for game cars. Cars are built from revisioned parts at named positions, with variant BOMs per trim. Changes arrive as change orders against a baseline. A candidate GLB is released only when live inspection evidence covers every requirement in the project's policy, and each released edition is frozen with its BOM, file digest and the decisions behind it. Where-used and trace queries run from a part revision to released editions and on to the builds and saved cars that loaded them.
+Botty Shop is a small PLM and QMS for game cars. Cars are built from revisioned parts at named positions, with variant BOMs per trim. Changes arrive as change orders against a baseline. A candidate GLB is released only when live inspection evidence covers every requirement in the project's policy, and each released edition is frozen with its BOM, file digest and the decisions behind it. Where-used finds every released edition and candidate in review that carries a part revision, at each assembly level, and trace queries run on to the builds and saved cars that loaded them.
 
 ![Rally v2, Panel Van and Paddock Sprint in the garage](book/src/figures/garage.webp)
 

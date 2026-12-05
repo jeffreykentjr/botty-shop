@@ -100,6 +100,23 @@ rally-v1/fit     WheelFL.fit  export      no
 
 The observation rows show which baseline observations still match their inputs ([reusing evidence](inspection.md#reusing-evidence)).
 
+A request alternative is also a candidate handle: `REQUEST:ALTERNATIVE` names the one candidate proposed for it, so this prints the same report:
+
+```sh
+botty-shop compare rally-v1 winter:rally
+```
+
+```text
+changed inputs  export, part:Front
+POSITION  BEFORE        AFTER
+Front     nose.stock@1  nose.sport@2
+OBSERVATION      SCOPE        DEPENDS ON  INPUTS MATCH
+rally-v1/engine  car.engine   export      no
+rally-v1/fit     WheelFL.fit  export      no
+```
+
+An alternative with two proposals is refused with `ambiguous-handle`, which lists both.
+
 ### Record the disposition
 
 Each alternative gets a disposition and a target (family, trim or stage). An accept applies to the candidate proposed for that alternative. When several were proposed, `resolve-request` refuses with `ambiguous-handle` and lists them, and `--candidate` names the one to accept; `show-request` lists every proposal.
@@ -235,9 +252,51 @@ botty-shop where-used nose.stock@1
 ```
 
 ```text
-EDITION    PATH   SOURCE
-rally-v1   Front  parts/rally-v1.glb
-street-v1  Front  parts/rally-v1.glb
+CANDIDATE  STATUS    LEVEL  PATH   ITEM          SOURCE
+street-v1  released  1      Front  nose.stock@1  parts/rally-v1.glb
+rally-v1   released  1      Front  nose.stock@1  parts/rally-v1.glb
 ```
 
-Paths are full occurrence paths, such as `FrontAxle/Left` inside an assembly. Over MCP, `where-used {"part": "nose.stock@1", "fields": ["edition", "path", "source.file"]}` returns the same three columns as JSON. [`impact`](traceability.md#impact-of-a-part-revision) follows a revision into packaged builds and saved cars.
+Candidates still in review are listed too, with their status; rejected candidates are left out. `winter-sport`, the order the request accepted, carries the sport nose and was never published:
+
+```sh
+botty-shop where-used nose.sport@2
+```
+
+```text
+CANDIDATE     STATUS    LEVEL  PATH   ITEM          SOURCE
+rally-v2      released  1      Front  nose.sport@2  parts/rally-v2.glb
+winter-1042   released  1      Front  nose.sport@2  parts/rally-v2.glb
+winter-sport  open      1      Front  nose.sport@2  parts/rally-v2.glb
+```
+
+A part inside an assembly is listed at each level, from the outermost assembly in. In the Panel Van project each tire sits in a wheel assembly. Propose a van with diamond front tires and look the tire up, now and as of the van's release:
+
+```sh
+cd van
+botty-shop propose panel-van --set WheelFL__Tire=tire.diamond@1 --set WheelFR__Tire=tire.diamond@1 --name diamond-front
+botty-shop where-used tire.diamond@1
+botty-shop where-used tire.diamond@1 --as-of panel-van
+```
+
+```text
+stored diamond-front (trim panel-van)
+candidate   0c3cb1d
+sha256      d01f142 (241544 bytes)
+validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
+POSITION              PART
+Body                  body.panel-van@1
+…
+
+CANDIDATE      STATUS  LEVEL  PATH          ITEM                  SOURCE
+diamond-front  open    1      WheelFL       wheel.panel-van-fl@1  assembly
+diamond-front  open    2      WheelFL/Tire  tire.diamond@1        parts/tire-diamond.glb
+diamond-front  open    1      WheelFR       wheel.panel-van-fr@1  assembly
+diamond-front  open    2      WheelFR/Tire  tire.diamond@1        parts/tire-diamond.glb
+
+no released edition or open candidate carries it
+```
+
+The tire is found at both levels: the wheel assembly at `WheelFL`, then the tire inside it. Before the proposal no car carried it.
+
+`--as-of` takes an edition, `tx:N` or a UTC time and answers from the ledger as it stood then. `--status unreleased` keeps the candidates not yet released. Paths are full occurrence paths, such as `WheelFL/Tire` inside an assembly. Over MCP, `where-used {"part": "nose.stock@1", "fields": ["edition", "path", "source.file"]}` returns three columns as JSON. [`impact`](traceability.md#impact-of-a-part-revision) follows a revision into packaged builds and saved cars.

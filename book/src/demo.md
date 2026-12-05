@@ -70,19 +70,19 @@ This is the release record: candidate, GLB digest, change order, the part revisi
 
 Output shows each digest as a name, an edition or its first seven characters, and arguments that name a candidate or record accept any of those, a longer prefix or the full digest. `--json` prints the same result as JSON, and `--fields` picks values from it: `botty-shop show rally-v2 --fields sha256` prints the full GLB digest alone.
 
-Which released cars still use the stock nose?
+Which cars still use the stock nose?
 
 ```sh
 botty-shop where-used nose.stock@1
 ```
 
 ```text
-EDITION    PATH   SOURCE
-rally-v1   Front  parts/rally-v1.glb
-street-v1  Front  parts/rally-v1.glb
+CANDIDATE  STATUS    LEVEL  PATH   ITEM          SOURCE
+street-v1  released  1      Front  nose.stock@1  parts/rally-v1.glb
+rally-v1   released  1      Front  nose.stock@1  parts/rally-v1.glb
 ```
 
-`where-used` reads release records, so the answer holds after the catalog changes.
+`where-used` reads release records and the candidates still in review, so the answer holds after the catalog changes.
 
 What changed between Rally v1 and v2, and can v1's inspections be reused?
 
@@ -307,7 +307,7 @@ botty-shop where-used cargo.extension-ladder@1
 
 ```text
 SIGNER          PUBLIC KEY        ROLES
-showcase maker  163d72aa619009db  release-manager
+showcase maker  1f0d5c9369ea5e9e  release-manager
 
 stored ladder (trim panel-van)
 candidate   ff484a0
@@ -322,11 +322,12 @@ edition    ladder-van
 candidate  ff484a0, trim panel-van
 glb        .botty-shop/exports/ladder-van.glb
 sha256     7a15c80
-receipt    49111b8 after ledger tx 2
+receipt    0bcc0ca after ledger tx 2
 no decisions
 
-EDITION     PATH             SOURCE
-ladder-van  Equipment/Cargo  parts/cargo-extension-ladder.glb
+CANDIDATE   STATUS    LEVEL  PATH             ITEM                      SOURCE
+ladder-van  released  1      Equipment        equipment.panel-van@1     assembly
+ladder-van  released  2      Equipment/Cargo  cargo.extension-ladder@1  parts/cargo-extension-ladder.glb
 ```
 
 A prepared catalog pins no signers, so the first `trust` pins its own signer. Coachworks kits require no inspections, so a valid candidate publishes directly. Every chassis takes the same shelf of rims, tires, axles, front fittings, lamps, wings and cargo; `kits/coachworks/README.md` describes the kit.

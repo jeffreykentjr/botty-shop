@@ -167,7 +167,7 @@ A **handle** is anything an argument accepts in place of a digest:
 
 | Kind | Forms | Example |
 | --- | --- | --- |
-| Candidate | edition, name, hex prefix of 6 or more, full digest | `rally-v1`, `sport-nose`, `569217f` |
+| Candidate | edition, name, hex prefix of 6 or more, full digest, `REQUEST:ALTERNATIVE` for the one candidate proposed for that alternative | `rally-v1`, `sport-nose`, `569217f`, `winter:rally` |
 | Event | `CANDIDATE/LABEL`, `CANDIDATE/N`, `CANDIDATE:SCOPE` for the decision standing on a scope, prefix, digest | `rally-v2/fit`, `rally-v2/3`, `rally-v2:car.engine` |
 | Fit report | a candidate whose one report fits the command, prefix, digest | `--fit-report rally-v2` |
 
@@ -193,7 +193,7 @@ A project is a directory with `botty.json`, the source parts and a hidden `.bott
 | `inspection/` | GLBs materialized by `stage` |
 | `exports/` | Released GLBs by edition name |
 
-The first proposal writes `catalogs`, `candidates`, `events`, `heads`, `parts` and `part-interfaces`; `names`, `editions`, `releases`, fit plans, samples and reports, `requests`, `orders` (effectivity records), `nonconformances`, `loads`, `service-events` and the other quality records appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state.
+The first proposal writes `catalogs`, `candidates`, `events`, `heads`, `parts` and `part-interfaces`; `names`, `editions`, `releases`, fit plans, samples and reports, `requests`, `orders` (effectivity records), `nonconformances`, `loads`, `service-events` and the other quality records appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state. The ledger runs in write-ahead-log mode, so queries answer from the last committed state while a write holds the lock. `propose` and `inspect-fit` compose and measure the GLB before taking the lock, so parallel agents wait only for the ledger write; under the lock the command checks that `botty.json` is the file it composed from and refuses with `catalog-changed` if it was edited in between. The review fields that queries look up, such as a record's candidate, parent, scope and edition, are indexed columns read from each record's JSON.
 
 The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Every read checks the record against the digest its transaction logged, which catches edits made after dropping the triggers. [Verification](verification.md#append-only-ledger) tests both guards.
 
@@ -220,10 +220,11 @@ botty-shop where-used nose.sport@2 --as-of rally-v1
 ```
 
 ```text
-no released edition selects it
+CANDIDATE   STATUS  LEVEL  PATH   ITEM          SOURCE
+sport-nose  open    1      Front  nose.sport@2  parts/rally-v2.glb
 ```
 
-Rally v2 had not shipped when Rally v1 did. Recorded times never decrease along the log, so a time always names a prefix of it. In a ledger kept before the log, the `import` transaction holds every earlier record at once, so a reference that lands on it is refused with `predates-log`.
+When Rally v1 shipped, the sport nose was on `sport-nose`, a candidate still in review; Rally v2 had not shipped. Recorded times never decrease along the log, so a time always names a prefix of it. In a ledger kept before the log, the `import` transaction holds every earlier record at once, so a reference that lands on it is refused with `predates-log`.
 
 ## Signed transactions
 

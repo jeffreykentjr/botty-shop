@@ -13,7 +13,11 @@ impl Session {
 
     pub(super) fn related(&self, collection: &str, field: &str, value: &str) -> Result<Vec<Value>> {
         let mut rows = Vec::new();
-        for key in self.db.keys(collection)? {
+        let keys = match self.db.keys_where(collection, field, value)? {
+            Some(keys) => keys,
+            None => self.db.keys(collection)?,
+        };
+        for key in keys {
             let row = self.record(collection, &key)?;
             if row[field] == value {
                 rows.push(row);

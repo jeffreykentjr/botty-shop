@@ -21,6 +21,7 @@ fn status_rows<'a>(command: &str, value: &'a mut Value) -> Option<&'a mut Value>
         "show" if value["kind"] == "report" => "/report/findings",
         "coverage" => "/scopes",
         "impact" => "/loads",
+        "where-used" => "/uses",
         _ => return None,
     };
     value.pointer_mut(path)
@@ -83,7 +84,7 @@ pub fn select(command: &str, mut value: Value, pick: &Pick) -> anyhow::Result<Va
                 crate::refusal::refusal(
                     "unsupported-filter",
                     format!(
-                        "--status filters list, inspect-fit, show of a fit report, coverage, package-queue and impact, not {command}"
+                        "--status filters list, inspect-fit, show of a fit report, coverage, package-queue, impact and where-used, not {command}"
                     ),
                     json!({"option": "status", "command": command}),
                 )

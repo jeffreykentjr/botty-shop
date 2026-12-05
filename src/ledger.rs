@@ -14,6 +14,23 @@ use std::{
     time::Duration,
 };
 
+/// Indexed generated columns and the JSON field each reads.
+const INDEXED: [(&str, &str); 8] = [
+    ("f_candidate", "candidate"),
+    ("f_parent", "parent"),
+    ("f_scope", "scope"),
+    ("f_edition", "edition"),
+    ("f_request", "request"),
+    ("f_instance", "instance"),
+    ("f_load", "load"),
+    ("f_role", "role"),
+];
+
+/// Whether a connection is backed by a file rather than memory.
+fn path_exists(db: &Connection) -> bool {
+    db.path().is_some_and(|p| !p.is_empty())
+}
+
 /// The operation a write transaction performs, the channel it arrived on and
 /// the key that signs it.
 pub struct Writer {
@@ -104,6 +121,10 @@ impl Ledger {
             Connection::open_in_memory()?
         };
         db.busy_timeout(Duration::from_secs(30))?;
+        // Write-ahead logging lets reads run while a writer holds the lock.
+        if writing || path_exists(&db) {
+            db.pragma_update(None, "journal_mode", "WAL")?;
+        }
         // Every collection is write-once except the per-candidate review heads,
         // and a head may only advance to an event whose parent is the previous
         // head. The triggers refuse other edits, replacements and deletions at
@@ -170,6 +191,27 @@ impl Ledger {
             WHERE collection=NEW.collection AND key=NEW.key AND tx=NEW.tx)
             BEGIN SELECT RAISE(ABORT, 'append-only ledger: writes join the newest transaction'); END;",
         )?;
+        // Review fields that queries filter on, read from each record's JSON
+        // and indexed, so a lookup by candidate, parent or scope is an index
+        // seek. Values that are not JSON, such as review heads, give NULL.
+        for (column, _) in INDEXED {
+            let present: bool = db.query_row(
+                "SELECT COUNT(*) FROM pragma_table_xinfo('records') WHERE name = ?1",
+                [column],
+                |r| r.get(0),
+            )?;
+            if !present {
+                let field = column.trim_start_matches("f_");
+                db.execute_batch(&format!(
+                    "ALTER TABLE records ADD COLUMN {column} TEXT GENERATED ALWAYS AS
+                    (json_extract(CASE WHEN json_valid(CAST(value AS TEXT))
+                    THEN CAST(value AS TEXT) END, '$.{field}')) VIRTUAL;"
+                ))?;
+            }
+            db.execute_batch(&format!(
+                "CREATE INDEX IF NOT EXISTS records_{column} ON records (collection, {column});"
+            ))?;
+        }
         // A log from before signing gains the signer columns; its
         // transactions stay unsigned and `verify` names them.
         let signed: bool = db.query_row(
@@ -451,13 +493,28 @@ impl Ledger {
     /// at or before the horizon and, without one, logged records and those
     /// this transaction wrote. Before the ledger keeps a log, every record.
     fn listed(&self, collection: &str, prefix: Option<&str>) -> Result<Vec<(String, Option<i64>)>> {
-        let mut q = self.db.prepare(
+        self.listed_where(collection, prefix, None)
+    }
+
+    /// `listed`, optionally kept to records whose indexed column equals a value.
+    fn listed_where(
+        &self,
+        collection: &str,
+        prefix: Option<&str>,
+        matching: Option<(&str, &str)>,
+    ) -> Result<Vec<(String, Option<i64>)>> {
+        let (column, value) = matching.unwrap_or(("NULL", ""));
+        let mut q = self.db.prepare(&format!(
             "SELECT key, (SELECT MIN(tx) FROM writes w WHERE w.collection=r.collection
             AND w.key=r.key) FROM records r WHERE collection=?1
-            AND (?2 IS NULL OR (key >= ?2 AND key < ?2 || 'g')) ORDER BY key",
-        )?;
+            AND (?2 IS NULL OR (key >= ?2 AND key < ?2 || 'g'))
+            AND (?3 IS NULL OR {column}=?3) ORDER BY key"
+        ))?;
+        let value = matching.map(|_| value);
         let rows: Vec<(String, Option<i64>)> = q
-            .query_map(params![collection, prefix], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .query_map(params![collection, prefix, value], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?
             .collect::<rusqlite::Result<_>>()?;
         let pending = self.pending.borrow();
         let horizon = self.horizon.get();
@@ -473,6 +530,26 @@ impl Ledger {
                 }
             })
             .collect())
+    }
+
+    /// Keys of the records in a collection whose JSON field `field` equals
+    /// `value`, found through its index, under the same visibility as `keys`.
+    /// `None` when the field has no index.
+    pub fn keys_where(
+        &self,
+        collection: &str,
+        field: &str,
+        value: &str,
+    ) -> Result<Option<Vec<String>>> {
+        let Some((column, _)) = INDEXED.iter().find(|(_, f)| *f == field) else {
+            return Ok(None);
+        };
+        Ok(Some(
+            self.listed_where(collection, None, Some((column, value)))?
+                .into_iter()
+                .map(|(key, _)| key)
+                .collect(),
+        ))
     }
 
     pub fn keys(&self, collection: &str) -> Result<Vec<String>> {

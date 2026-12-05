@@ -134,11 +134,13 @@ botty-shop publish axle-rally rally-axle
 botty-shop where-used wheel.fl@1
 ```
 
-The last prints the full occurrence path:
+The last lists the wheel at each level, the axle assembly and then the wheel inside it, and the `sport` candidate, still in review, which carries the wheel at its old top-level position:
 
 ```text
-EDITION     PATH            SOURCE
-rally-axle  FrontAxle/Left  parts/rally-v1.glb
+CANDIDATE   STATUS    LEVEL  PATH            ITEM        SOURCE
+rally-axle  released  1      FrontAxle       axle@1      assembly
+rally-axle  released  2      FrontAxle/Left  wheel.fl@1  parts/rally-v1.glb
+sport       ready     1      WheelFL         wheel.fl@1  parts/rally-v1.glb
 ```
 
 `python3 tests/assemblies.py` builds a two-trim example with a raised wheel and an incompatible order.

@@ -2,6 +2,7 @@
 use super::*;
 
 const METHOD: &str = "chassis-cylinder-v2";
+const GAUGE: &[u8] = include_bytes!("../kit/inspection/metre.glb");
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -247,22 +248,7 @@ impl Session {
             }
             old
         } else {
-            let gauge = file_for_gauge()?;
-            let control = self.worker(json!({"measure":gauge.path()}), None)?;
-            let sizes: Map<Size> = serde_json::from_value(control["occurrences"].clone())?;
-            let measured = sizes.get("Gauge").context("Missing calibration gauge")?;
-            ensure!(
-                (measured.radius_m - 1.0).abs() < 1e-6
-                    && (measured.half_width_m - 1.0).abs() < 1e-6,
-                "Metre calibration failed"
-            );
-            let sha = bom["file"]["sha256"].as_str().context("Missing export")?;
-            let raw = self.worker(
-                json!({"measure":self.store().join("objects").join(sha)}),
-                None,
-            )?;
-            ensure!(raw["sha256"] == sha, "Measured export digest differs");
-            json!({"method":METHOD,"tool":tool,"source":candidate,"calibration":control,"geometry":raw,"signatures":bom["file"]["signatures"]})
+            self.measure(candidate)?
         };
         let sample_id = digest(&encoded(&sample)?);
         self.save("fit-samples", &sample_id, sample.clone())?;
@@ -300,8 +286,37 @@ impl Session {
     }
 }
 
+impl Session {
+    /// Calibrate against the metre gauge, then measure the candidate's GLB.
+    pub(super) fn measure(&self, candidate: &str) -> Result<Value> {
+        let bom = self.candidate(candidate)?;
+        let tool = digest(include_bytes!("../geometry/worker.mjs"));
+        let gauge = file_for_gauge()?;
+        let control = self.worker_as(
+            format!("gauge {}", digest(GAUGE)),
+            json!({"measure":gauge.path()}),
+            None,
+        )?;
+        let sizes: Map<Size> = serde_json::from_value(control["occurrences"].clone())?;
+        let measured = sizes.get("Gauge").context("Missing calibration gauge")?;
+        ensure!(
+            (measured.radius_m - 1.0).abs() < 1e-6 && (measured.half_width_m - 1.0).abs() < 1e-6,
+            "Metre calibration failed"
+        );
+        let sha = bom["file"]["sha256"].as_str().context("Missing export")?;
+        let raw = self.worker(
+            json!({"measure":self.store().join("objects").join(sha)}),
+            None,
+        )?;
+        ensure!(raw["sha256"] == sha, "Measured export digest differs");
+        Ok(
+            json!({"method":METHOD,"tool":tool,"source":candidate,"calibration":control,"geometry":raw,"signatures":bom["file"]["signatures"]}),
+        )
+    }
+}
+
 fn file_for_gauge() -> Result<tempfile::NamedTempFile> {
     let mut file = tempfile::NamedTempFile::new()?;
-    file.write_all(include_bytes!("../kit/inspection/metre.glb"))?;
+    file.write_all(GAUGE)?;
     Ok(file)
 }

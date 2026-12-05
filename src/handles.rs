@@ -4,7 +4,8 @@
 //! addressing is unchanged.
 //!
 //! - A candidate is named by an edition, a name given with `propose --name`,
-//!   a hex prefix of at least six characters, or its digest.
+//!   a hex prefix of at least six characters, its digest, or
+//!   `REQUEST:ALTERNATIVE`, the one candidate proposed for that alternative.
 //! - A review record is named by `CANDIDATE/LABEL` (a label given with
 //!   `evidence --label` or `decide --label`), `CANDIDATE/N` (its position in
 //!   the chain), `CANDIDATE:SCOPE` (the decision standing on that scope), a
@@ -205,6 +206,9 @@ impl Session {
                 }
             }
         }
+        if let Some((request, alternative)) = handle.split_once(':') {
+            return self.alternative_handle(handle, request, alternative);
+        }
         self.bound_later(handle)?;
         let mut known: Vec<String> = self.db.keys("editions")?;
         known.extend(self.all_names()?.into_iter().map(|(n, _)| n));
@@ -214,6 +218,45 @@ impl Session {
             &format!("Unknown candidate {handle}"),
             &known,
         ))
+    }
+
+    /// `REQUEST:ALTERNATIVE` as the one candidate proposed for that alternative.
+    fn alternative_handle(&self, handle: &str, request: &str, alternative: &str) -> Result<String> {
+        let Some(bytes) = self.db.get("requests", request)? else {
+            let known = self.db.keys("requests")?;
+            return Err(unknown(
+                handle,
+                "candidate",
+                &format!("No request {request}"),
+                &known,
+            ));
+        };
+        let row: Value = serde_json::from_slice(&bytes)?;
+        let offered: Vec<String> = row["alternatives"]
+            .as_array()
+            .map(|xs| {
+                xs.iter()
+                    .filter_map(|x| x.as_str().map(str::to_owned))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if !offered.iter().any(|x| x == alternative) {
+            return Err(unknown(
+                handle,
+                "candidate",
+                &format!("{request} offers no alternative {alternative}"),
+                &offered,
+            ));
+        }
+        self.proposal(request, alternative, "name one by its name or digest")?.ok_or_else(|| {
+            refusal(
+                "unknown-handle",
+                format!(
+                    "No candidate proposed for {handle}; propose one with --request {request} --alternative {alternative}"
+                ),
+                json!({"handle": handle, "kind": "candidate", "suggestions": []}),
+            )
+        })
     }
 
     /// Under a read horizon, refuse a name the ledger binds only after it.
@@ -264,7 +307,17 @@ impl Session {
     /// candidate the command already names, where a bare label or position
     /// resolves.
     pub(super) fn record_handle(&self, handle: &str, within: Option<&str>) -> Result<String> {
-        if let Some((candidate, scope)) = handle.split_once(':') {
+        // A label or position never holds `:`, so `REQUEST:ALTERNATIVE/LABEL`
+        // splits at the slash; `CANDIDATE:SCOPE` takes the last colon, so the
+        // candidate may itself be `REQUEST:ALTERNATIVE`.
+        if let Some((candidate, local)) = handle.rsplit_once('/')
+            && candidate.contains(':')
+            && slug_ok(local)
+        {
+            let candidate = self.candidate_handle(candidate)?;
+            return self.in_chain(&candidate, local, handle);
+        }
+        if let Some((candidate, scope)) = handle.rsplit_once(':') {
             let candidate = self.candidate_handle(candidate)?;
             return self.standing(&candidate, scope)?.ok_or_else(|| {
                 refusal(
@@ -780,7 +833,7 @@ impl Session {
                 let candidate = match candidate {
                     Some(h) => Some(self.candidate_handle(&h)?),
                     None if matches!(verdict, Verdict::Accept) => {
-                        self.proposal(&request, &alternative)?
+                        self.proposal(&request, &alternative, "name one with --candidate")?
                     }
                     None => None,
                 };
@@ -902,7 +955,7 @@ impl Session {
     /// The one candidate proposed for an alternative, which `resolve-request`
     /// accepts when no `--candidate` is given. Several proposals are refused
     /// so the maker picks one.
-    fn proposal(&self, request: &str, alternative: &str) -> Result<Option<String>> {
+    fn proposal(&self, request: &str, alternative: &str, hint: &str) -> Result<Option<String>> {
         let mut found = self.proposals(request, alternative)?;
         if found.len() <= 1 {
             return Ok(found.pop());
@@ -928,7 +981,7 @@ impl Session {
         Err(refusal(
             "ambiguous-handle",
             format!(
-                "{request} has {} candidates for {alternative}; name one with --candidate:\n{}",
+                "{request} has {} candidates for {alternative}; {hint}:\n{}",
                 found.len(),
                 lines.join("\n")
             ),

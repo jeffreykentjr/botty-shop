@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
-    cell::OnceCell,
+    cell::{OnceCell, RefCell},
     collections::{BTreeMap, BTreeSet},
     fs,
     io::Write,
@@ -212,7 +212,7 @@ pub enum Action {
     },
     /// Freeze the current candidate and review IDs for one named edition.
     Publish(Release),
-    /// List released occurrences selecting a particular part revision.
+    /// List released editions and candidates in review that carry a part or assembly revision, at every assembly level.
     WhereUsed {
         part: String,
         /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
@@ -767,6 +767,56 @@ impl Shop {
     /// Run one operation, keep the fields and rows `pick` selects, and render
     /// the human view if `human`.
     pub fn serve(&self, action: Action, pick: &view::Pick, human: bool) -> Result<Output> {
+        let prepared = self.prepare(&action);
+        self.serve_prepared(action, prepared, pick, human)
+    }
+    /// Compose and measure GLBs for `propose` and `inspect-fit` before the
+    /// write lock, so writers wait only for the ledger. Anything that fails
+    /// here runs again under the lock, which reports it.
+    pub fn prepare(&self, action: &Action) -> Prepared {
+        let wanted = match action {
+            Action::Propose(_) => true,
+            Action::InspectFit { reuse, .. } => reuse.is_none(),
+            _ => false,
+        };
+        if !wanted {
+            return Prepared::default();
+        }
+        let attempt = || -> Result<Prepared> {
+            let root = self.root.canonicalize()?;
+            let session = Session {
+                db: Ledger::open(&root.join(".botty-shop"), None)?,
+                root,
+                catalog: OnceCell::new(),
+                shown_cache: Default::default(),
+                adapter: Prepared::default(),
+            };
+            match session.canonicalize(serde_json::from_value(serde_json::to_value(action)?)?)? {
+                Action::Propose(s) => {
+                    session.assemble(s, false)?;
+                }
+                Action::InspectFit { candidate, .. } => {
+                    session.measure(&candidate)?;
+                }
+                _ => {}
+            }
+            let catalog = session.catalog_file().map(|b| digest(b));
+            let mut adapter = session.adapter;
+            adapter.catalog = catalog;
+            Ok(adapter)
+        };
+        attempt().unwrap_or_default()
+    }
+    /// Run one operation under the write lock, reusing what `prepare` composed
+    /// and measured. A catalog edit since then is refused, since the
+    /// prepared GLBs were built from the catalog as it was.
+    pub fn serve_prepared(
+        &self,
+        action: Action,
+        prepared: Prepared,
+        pick: &view::Pick,
+        human: bool,
+    ) -> Result<Output> {
         if matches!(action, Action::Init {}) {
             std::fs::create_dir_all(&self.root)?;
         }
@@ -814,7 +864,18 @@ impl Shop {
             db,
             catalog: OnceCell::new(),
             shown_cache: Default::default(),
+            adapter: prepared,
         };
+        if let Some(composed) = &session.adapter.catalog {
+            let now = session.catalog_file().map(|b| digest(b));
+            refuse_unless!(
+                now.as_ref() == Some(composed),
+                "catalog-changed",
+                json!({"composed_with": composed, "catalog": now}),
+                "botty.json changed while {} was building its GLB; run it again",
+                command
+            );
+        }
         // Refuse an untrusted signer before doing any work. A new project's
         // first signer is pinned by `init` or `trust`, and admitted when the
         // transaction commits. The file is read fresh here: the catalog a
@@ -856,6 +917,16 @@ struct Session {
     catalog: OnceCell<Option<Vec<u8>>>,
     /// Display handles found so far.
     shown_cache: handles::ShownCell,
+    /// Geometry adapter results, computed before the write lock or earlier
+    /// in this request.
+    adapter: Prepared,
+}
+/// Geometry adapter results computed before the write lock, keyed by the
+/// request each answers, and the digest of the catalog they were built from.
+#[derive(Default)]
+pub struct Prepared {
+    catalog: Option<String>,
+    outputs: RefCell<Map<(Value, Option<Vec<u8>>)>>,
 }
 impl Session {
     /// Store the catalog this request ran under, once per version, and
@@ -961,8 +1032,30 @@ impl Session {
             _ => Err(refused()),
         }
     }
+    /// Run the composer, or reuse its answer to the same request.
     fn worker(&self, request: Value, dest: Option<&Path>) -> Result<Value> {
-        self.compose_in(&self.root, COMPOSER, request, dest)
+        let key = format!(
+            "{}{}",
+            dest.is_some(),
+            String::from_utf8(encoded(&request)?)?
+        );
+        self.worker_as(key, request, dest)
+    }
+    /// `worker`, remembering the answer under `key`.
+    fn worker_as(&self, key: String, request: Value, dest: Option<&Path>) -> Result<Value> {
+        if let Some((value, bytes)) = self.adapter.outputs.borrow().get(&key) {
+            if let (Some(path), Some(bytes)) = (dest, bytes) {
+                fs::write(path, bytes)?;
+            }
+            return Ok(value.clone());
+        }
+        let value = self.compose_in(&self.root, COMPOSER, request, dest)?;
+        let bytes = dest.map(fs::read).transpose()?;
+        self.adapter
+            .outputs
+            .borrow_mut()
+            .insert(key, (value.clone(), bytes));
+        Ok(value)
     }
     /// Run a composer bundle on a request from inside `dir`, which every
     /// source path in the request is relative to.
@@ -1267,7 +1360,7 @@ impl Session {
                     &encoded(&provenance::build_record(&candidate)?)?,
                 )?;
             }
-            if self.events(&candidate)?.0.is_empty() {
+            if self.db.current("heads", &candidate)?.is_none() {
                 self.append(&candidate, json!({"type":"proposal"}))?;
             }
         }
@@ -1389,8 +1482,13 @@ impl Session {
         Ok((chain, all))
     }
     fn append(&self, id: &str, mut value: Value) -> Result<Value> {
-        let (chain, _) = self.events(id)?;
-        value["parent"] = json!(chain.last().cloned().unwrap_or_default());
+        // The head is the newest event; the triggers refuse a head that does
+        // not extend it.
+        let parent = match self.db.current("heads", id)? {
+            Some(bytes) => records::head(id, &bytes)?,
+            None => String::new(),
+        };
+        value["parent"] = json!(parent);
         value["candidate"] = json!(id);
         value["recorded_unix_ms"] = json!(now_ms()?);
         let bytes = encoded(&value)?;
@@ -2261,26 +2359,93 @@ impl Session {
         }
         Ok(None)
     }
+    /// Every released edition and every candidate still in review that
+    /// carries a part or assembly revision, with each assembly level it sits
+    /// under, outermost first.
     fn where_used(&self, part: &str) -> Result<Value> {
         let mut uses = Vec::new();
-        for edition in self.db.keys("editions")? {
+        let mut released = BTreeSet::new();
+        for edition in self.db.chronological("editions")? {
             let release = self.release(&edition)?;
-            if let Some(nested) = release.bom["assemblies"].as_object() {
-                for (role, id) in nested {
-                    if *id == part {
-                        uses.push(json!({"edition":edition,"kind":"assembly","role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release.candidate}));
-                    }
-                }
+            let carrier =
+                json!({"edition":edition,"candidate":release.candidate,"status":"released"});
+            released.insert(release.candidate.clone());
+            uses.extend(implode(&release.bom, part, &carrier)?);
+        }
+        for id in self.db.chronological("candidates")? {
+            if released.contains(&id) {
+                continue;
             }
-            for (role, selection) in release.bom["slots"]
-                .as_object()
-                .context("Invalid release")?
-            {
-                if selection["id"] == part {
-                    uses.push(json!({"edition":edition,"kind":"part","role":role,"path":role.split("__").collect::<Vec<_>>(),"candidate":release.candidate,"source":selection["part"]["source"]}));
-                }
+            let bom = self.candidate(&id)?;
+            let carrier = json!({"edition":null,"candidate":id,"status":"open"});
+            let rows = implode(&bom, part, &carrier)?;
+            if rows.is_empty() {
+                continue;
             }
+            let status = self.status_of(&id, &[])?;
+            if status == "rejected" {
+                continue;
+            }
+            uses.extend(rows.into_iter().map(|mut row| {
+                row["status"] = json!(status);
+                row
+            }));
         }
         Ok(json!({"part":part,"uses":uses}))
     }
+}
+
+/// The occurrences of `part` in one BOM, each preceded by the assemblies it
+/// sits in. A shared assembly level is listed once.
+fn implode(bom: &Value, part: &str, carrier: &Value) -> Result<Vec<Value>> {
+    let assemblies = bom["assemblies"].as_object().cloned().unwrap_or_default();
+    let slots = bom["slots"].as_object().context("Invalid BOM")?;
+    let mut found: Vec<(&str, &str)> = assemblies
+        .iter()
+        .filter(|(_, id)| **id == part)
+        .map(|(path, _)| (path.as_str(), "assembly"))
+        .chain(
+            slots
+                .iter()
+                .filter(|(_, s)| s["id"] == part)
+                .map(|(path, _)| (path.as_str(), "part")),
+        )
+        .collect();
+    found.sort();
+    let mut rows = Vec::new();
+    let mut listed = BTreeSet::new();
+    let row = |path: &str, kind: &str, item: &Value| {
+        let mut r = carrier.clone();
+        let segments: Vec<&str> = path.split("__").collect();
+        r["level"] = json!(segments.len());
+        r["path"] = json!(segments);
+        r["role"] = json!(path);
+        r["kind"] = json!(kind);
+        r["item"] = item.clone();
+        r["match"] = json!(item == part);
+        if kind == "part" {
+            r["source"] = slots[path]["part"]["source"].clone();
+        }
+        r
+    };
+    for (path, kind) in found {
+        let segments: Vec<&str> = path.split("__").collect();
+        for depth in 1..segments.len() {
+            let outer = segments[..depth].join("__");
+            if let Some(id) = assemblies.get(&outer)
+                && listed.insert(outer.clone())
+            {
+                rows.push(row(&outer, "assembly", id));
+            }
+        }
+        if listed.insert(path.to_owned()) {
+            let item = if kind == "part" {
+                slots[path]["id"].clone()
+            } else {
+                assemblies[path].clone()
+            };
+            rows.push(row(path, kind, &item));
+        }
+    }
+    Ok(rows)
 }
