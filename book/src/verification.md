@@ -2,11 +2,11 @@
 
 The release gate must never pass a candidate without live evidence for every required inspection. Botty Shop states that rule as a [TLA+](https://lamport.azurewebsites.net/tla/tla.html) model, `models/Release.tla`, and holds the service to it three ways:
 
-- **Verus proves the shipped rules.** The crate `crates/release` holds the withdrawal closure and the release gate, which the service calls for `publish`, `coverage`, `why` and `history`, and one transition per model action. Sail runs the proofs, and a build without the publish guard fails them.
+- **Verus proves the shipped rules.** The crate `crates/release` holds the withdrawal closure and the release gate, which the service calls for `publish`, `coverage`, `why`, `history` and `verify`, and one transition per model action. Sail runs the proofs, and a build without the publish guard fails them.
 - **Dive validates every recorded run.** Every six-event schedule through the proved transitions, and every review chain the [demo](demo.md) records in its ledger, is checked as a behavior of the model.
 - **The service refuses the model's counterexample.** With the guard weakened, the model fails on `Propose -> Publish`. A test replays that trace against the CLI, which refuses to publish.
 
-Kani checks the id resolution between the ledger and the proved functions. At runtime, typed preflight rejects a bad selection before anything is composed, and SQLite triggers keep the ledger append-only, as the proofs assume.
+Kani checks the id resolution between the ledger and the proved functions. At runtime, typed preflight rejects a bad selection before anything is composed, and SQLite triggers keep the ledger append-only, as the proofs assume. A hash-chained transaction log records what each write changed, so `verify` names any record edited behind the triggers and replays each release from its record.
 
 One script runs every formal check and refreshes `evidence/`:
 
@@ -15,8 +15,8 @@ python3 tools/verify.py
 ```
 
 ```text
-Verus crates/release: 57 verified, 0 errors, 57 SMT checks solved fresh
-Verus crates/release --features weak: 56 verified, 1 error, botty_release::review::Review::publish fails:
+Verus crates/release: 58 verified, 0 errors, 58 SMT checks solved fresh
+Verus crates/release --features weak: 57 verified, 1 error, botty_release::review::Review::publish fails:
   ensures out.0.view().safe()
   ensures out.1 == (self.view().proposed && self.view().frozen.decision == Disposition::Empty && self.view().allowed())
 TLA+ Release: holds, 580 distinct states, depth 11
@@ -125,7 +125,7 @@ test every_required_inspection_bites ... ok
 
 | Module | Contents |
 | --- | --- |
-| `support.rs` | `withdrawn`, the withdrawal closure, which follows withdrawals through observations interpreted from a withdrawn one, and `standing`, `covered` and `gate`, the release gate. Each states its exact result in `ensures`. Five theorems hold for chains of any length: appending records never revives a withdrawn one or restores a decision's support, withdrawing an observation never opens a closed gate, and the hypothetical withdrawal `why` uses only adds to the withdrawn set and equals appending a real one. |
+| `support.rs` | `withdrawn`, the withdrawal closure, which follows withdrawals through observations interpreted from a withdrawn one, and `standing`, `covered` and `gate`, the release gate. Each states its exact result in `ensures`. Six theorems hold for chains of any length: appending records never revives a withdrawn one or restores a decision's support, withdrawing an observation never opens a closed gate, the hypothetical withdrawal `why` uses only adds to the withdrawn set and equals appending a real one, and a release replays on the review it froze whatever is appended after it. |
 | `model.rs` | `Release.tla` as Verus specs: the seven variables, `Init`, each action, `Allowed` and `Safe`. |
 | `review.rs` | One candidate's review as the ledger keeps it, an append-ordered chain of records, with one transition per model action. `Review::view` maps a review to its model state. |
 
@@ -168,6 +168,24 @@ error: postcondition not satisfied
 552 | |                 && self.view().allowed()),
     | |_________________________________________^ failed this postcondition
 ```
+
+### Replaying a release
+
+`verify EDITION` recomputes a release from its record ([Release gating](release.md#replaying-the-release)). `release_replays` in `support.rs` is the theorem it rests on:
+
+```rust
+pub proof fn release_replays(s: Seq<Record>, t: Seq<Record>, decisions: Seq<Decision>, requirements: Seq<Requirement>)
+    ensures
+        dead_set((s + t).subrange(0, s.len() as int), None) == dead_set(s, None),
+        forall|k: int| 0 <= k < decisions.len() ==>
+            status(dead_set((s + t).subrange(0, s.len() as int), None), #[trigger] decisions[k])
+                == status(dead_set(s, None), decisions[k]),
+        is_open(dead_set((s + t).subrange(0, s.len() as int), None), decisions, requirements)
+            == is_open(dead_set(s, None), decisions, requirements),
+        forall|i: int| 0 <= i < s.len() && dead(s, None, i) ==> #[trigger] dead(s + t, None, i),
+```
+
+`s` is the review a release froze and `t` everything appended after it: evidence, decisions and withdrawals of records in `s`. On the first `s.len()` records of the longer chain, every decision keeps its frozen status and the gate opens exactly when it did, and every record withdrawn at release is still withdrawn in the full chain. Because the chain only grows, the proof is short: that prefix is `s` itself, and `append_never_revives` gives the last clause. `verify` checks the premises at run time: every record matches the digest its transaction logged, the record's `review_order` is a prefix of the current chain, and the gate runs under the frozen policy and concessions.
 
 ## Traces through the model
 
@@ -307,6 +325,8 @@ The CLI prints the report as JSON on stdout and as lines on stderr and exits 1; 
 
 Records live in one SQLite table, `records(collection, key, value)`, in `.botty-shop/ledger.sqlite`. Six triggers in `src/ledger.rs` make it append-only for any SQL client: three refuse updates, deletes and replaces outside `heads`; three govern each candidate's review head, the one movable pointer, which must start at the candidate's first event, can only advance to a child of the current head and can never be deleted or renamed.
 
+The [transaction log](model.md#the-transaction-log) beside it, `tx` and `writes`, has six more. Logged transactions and writes cannot be updated or deleted, a new transaction must take the next number and name the newest hash as its predecessor, and writes can only join the newest transaction.
+
 Rewriting the [release example](release.md) ledger with Python's `sqlite3`:
 
 ```text
@@ -320,21 +340,34 @@ DELETE FROM records WHERE collection='heads'
   -> append-only ledger: records cannot be deleted
 INSERT OR REPLACE INTO records SELECT * FROM records WHERE collection='events' LIMIT 1
   -> append-only ledger: records cannot be replaced
+UPDATE tx SET channel='mcp' WHERE seq=8
+  -> append-only ledger: transactions cannot be updated
+DELETE FROM tx WHERE seq=11
+  -> append-only ledger: transactions cannot be deleted
+INSERT INTO tx SELECT 12, prev, 'f' || hash, recorded_unix_ms, action, channel, catalog FROM tx WHERE seq=11
+  -> append-only ledger: a transaction extends the chain
+DELETE FROM writes WHERE tx=10
+  -> append-only ledger: writes cannot be deleted
+INSERT INTO writes SELECT 3, collection, key, sha256 FROM writes WHERE tx=10
+  -> append-only ledger: writes join the newest transaction
 ```
 
-Moving a head back past a withdrawal would hide it from the next `publish`. Records are content-addressed, so even with the triggers dropped, readers catch edits. After dropping the update trigger and blanking the dispositions in `rally-v1`:
+Moving a head back past a withdrawal would hide it from the next `publish`. With the triggers dropped, the log still catches edits: every read checks a record against the digest its transaction logged, and `verify` checks them all. After dropping the update trigger and blanking the dispositions in `rally-v1`:
 
 ```sh
 botty-shop history rally-v1
-botty-shop where-used nose.stock@1
+botty-shop verify
 ```
 
 ```text
-Error: Release record digest mismatch
-Error: Release record digest mismatch
+Error: Release record digest mismatch: editions rally-v1 differs from its logged digest
+Error: Verification found 1 problem
+  Record editions rally-v1 differs from its logged digest
 ```
 
-`ledger::raw_sql_cannot_rewrite_or_remove_records` covers each trigger; `tests/workflow.py` repeats both cases on a full project.
+`verify` also prints its report on stdout, with the record under `ledger.altered`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. The shop recreates any dropped trigger the next time it opens the ledger.
+
+`ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; `tests/workflow.py` repeats the refusals and the digest check on a full project, and `tests/ledger.py` tampers with a showcase ledger: an edited part binding, a deleted label, a forged release inserted outside the log and a rewritten transaction.
 
 ## Result files
 
@@ -342,7 +375,7 @@ Each formal run writes JSON to `evidence/` with the verdict, counts, runner and 
 
 | File | Contents |
 | --- | --- |
-| `verus.json` | the 57 verified items in `crates/release`, each function's verdict, the solver, source digests, the SMT checks Z3 solved in that run from an empty cache, and the weak build's failure on `Review::publish` |
+| `verus.json` | the 58 verified items in `crates/release`, each function's verdict, the solver, source digests, the SMT checks Z3 solved in that run from an empty cache, and the weak build's failure on `Review::publish` |
 | `release-model.json` | `Release.tla` guarded: holds, 580 distinct states |
 | `weakened-model.json` | `Release.tla` weakened: refuted, with the `Propose -> Publish` trace |
 | `publication-race.json` | `EditionRace.tla` guarded: holds, 64 distinct states |

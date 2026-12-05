@@ -60,15 +60,17 @@ botty-shop publish stock rally-v1
   "bom": { "file": { "validation": { "errors": 0, "warnings": 0, … }, … }, "slots": { … }, "trim": "rally", … },
   "candidate": "d390a5e707bd1ec950f1fbe496700eb6a5982ed5792d9e6d80dcf634325e4166",
   "dispositions": [
-    { "id": "c920fe5…", "scope": "WheelFL.fit", "status": "accept" },
-    { "id": "e3473cc…", "scope": "car.engine", "status": "accept" }
+    { "id": "4a94235…", "scope": "WheelFL.fit", "status": "accept" },
+    { "id": "3d4c467…", "scope": "car.engine", "status": "accept" }
   ],
   "edition": "rally-v1",
   "glb": ".botty-shop/exports/rally-v1.glb",
+  "ledger_root": "daade87…",
+  "ledger_seq": 7,
   "policy": { "required": ["WheelFL.fit", "car.engine"] },
   "published_unix_ms": …,
-  "receipt_id": "886178d…",
-  "review_order": ["e2bc20e…", "a59e6c4…", "c920fe5…", "1d92fff…", "0e4eeaa…", "e3473cc…"],
+  "receipt_id": "59343cf…",
+  "review_order": ["5bfe616…", "63703f3…", "4a94235…", "516494c…", "7fff194…", "3d4c467…"],
   "sha256": "54695b3588b4f71284e204ded200dbe5ad7e79be26d79e76223d7cefc65ac544"
 }
 ```
@@ -83,7 +85,7 @@ botty-shop publish stock rally-v1
 4. **Coverage.** Every required inspection needs an accept citing a live observation that meets the requirement. Gaps are the `Required inspections` in the error.
 5. **Bytes.** The stored GLB must match its digest, and any file at the export path must be identical.
 
-Checks 3 and 4 are one Rust function, `support::gate` in `crates/release`, shared by `publish`, `coverage` and `why` and proved with Verus in [Verification](verification.md).
+Checks 3 and 4 are one Rust function, `support::gate` in `crates/release`, shared by `publish`, `coverage`, `why` and `verify` and proved with Verus in [Verification](verification.md).
 
 ### Live evidence
 
@@ -147,7 +149,7 @@ botty-shop coverage review
 
 ## The release record
 
-Publication writes the release record, keyed by its digest (`receipt_id`), and binds the edition name to it. The record holds the candidate and resolved BOM (part bindings, source pins, validator report), the GLB path and SHA-256, the policy in force, `review_order` (every review event in append order) and `dispositions` (each standing decision's status). Targeted releases add the build, applied effectivity records (`orders`) and concessions.
+Publication writes the release record, keyed by its digest (`receipt_id`), and binds the edition name to it. The record holds the candidate and resolved BOM (part bindings, source pins, validator report), the GLB path and SHA-256, the policy in force, `review_order` (every review event in append order) and `dispositions` (each standing decision's status). `ledger_seq` and `ledger_root` name the last [logged transaction](model.md#the-transaction-log) before publication and its hash, which pins the whole ledger the gate read. Targeted releases add the build, applied effectivity records (`orders`) and concessions.
 
 Repeating a publication returns the same record and restores a deleted export byte for byte. Binding the name to anything else is refused. Back in `garage`:
 
@@ -158,7 +160,7 @@ botty-shop propose street --name street
 botty-shop publish street rally-v1
 ```
 
-The first prints the same record, `receipt_id` `886178d…`. The last:
+The first prints the same record, `receipt_id` `59343cf…`. The last:
 
 ```text
 Error: Edition is immutable
@@ -180,14 +182,14 @@ botty-shop why rally-v1 car.engine
   "decisions": [{
     "author": "reviewer",
     "cited": [
-      { "applicable": true, "dependents": [], "if_withdrawn": null, "live": false, "observation": "1d92fff…", "source": null },
+      { "applicable": true, "dependents": [], "if_withdrawn": null, "live": false, "observation": "516494c…", "source": null },
       { "applicable": true, "dependents": [],
         "if_withdrawn": {
-          "decisions": [{ "decision": "e3473cc…", "from": "accept", "scope": "car.engine", "to": "needs-review" }],
+          "decisions": [{ "decision": "3d4c467…", "from": "accept", "scope": "car.engine", "to": "needs-review" }],
           "editions": ["rally-v1"], "evidence_gate_open": false, "requirement_covered": false },
-        "live": true, "observation": "0e4eeaa…", "source": null }
+        "live": true, "observation": "7fff194…", "source": null }
     ],
-    "decision": "e3473cc…", "live_support": ["0e4eeaa…"], "status": "accept"
+    "decision": "3d4c467…", "live_support": ["7fff194…"], "status": "accept"
   }],
   "evidence_gate_open": true,
   "required": true,
@@ -207,15 +209,15 @@ botty-shop history rally-v1
   "at_release": {
     …
     "dispositions": [
-      { "id": "c920fe5…", "scope": "WheelFL.fit", "status": "accept" },
-      { "id": "e3473cc…", "scope": "car.engine", "status": "accept" }
+      { "id": "4a94235…", "scope": "WheelFL.fit", "status": "accept" },
+      { "id": "3d4c467…", "scope": "car.engine", "status": "accept" }
     ],
     …
   },
   …
   "current": [
-    { "id": "c920fe5…", "scope": "WheelFL.fit", "status": "accept" },
-    { "id": "e3473cc…", "scope": "car.engine", "status": "needs-review" }
+    { "id": "4a94235…", "scope": "WheelFL.fit", "status": "accept" },
+    { "id": "3d4c467…", "scope": "car.engine", "status": "needs-review" }
   ],
   …
 }
@@ -228,10 +230,68 @@ botty-shop publish stock rally-v1b
 ```
 
 ```text
-Error: Release blocked. Open inspection decisions ["e3473cc…"]. Required inspections ["car.engine"]
+Error: Release blocked. Open inspection decisions ["3d4c467…"]. Required inspections ["car.engine"]
 ```
 
 `rally-v1` keeps its record and bytes. The candidate ships again only after fresh evidence and a new decision.
+
+### Replaying the release
+
+`why --at-release` explains an edition as its release record froze it: the review up to publication, under the policy and concessions in force then.
+
+```sh
+botty-shop why rally-v1 car.engine --at-release
+```
+
+```json
+{
+  "at_release": { "edition": "rally-v1", "receipt_id": "59343cf…" },
+  "candidate": "d390a5e…",
+  "covered": true,
+  "decisions": [{
+    "author": "reviewer",
+    "cited": [
+      { "applicable": true, "dependents": [],
+        "if_withdrawn": { "decisions": [], "editions": [], "evidence_gate_open": true, "requirement_covered": true },
+        "live": true, "observation": "516494c…", "source": null },
+      { …, "live": true, "observation": "7fff194…", … }
+    ],
+    "decision": "3d4c467…", "live_support": ["516494c…", "7fff194…"], "status": "accept"
+  }],
+  "evidence_gate_open": true,
+  "required": true,
+  "requirement": "car.engine"
+}
+```
+
+At release both drive tests were live, and either alone kept the decision standing. `verify` replays the whole release from its record. It checks the BOM against the candidate and the GLB and export against their digest, cuts the review to the prefix the record froze, runs the gate on it under the frozen policy and concessions, and requires each decision to come out as recorded. It then reruns the effectivity and hold checks as of the transaction the record names:
+
+```sh
+botty-shop verify rally-v1
+```
+
+```json
+{
+  "ledger": { "altered": [], "chain": "intact", "head": "52f54f5…", "missing": [], "records": 35, "transactions": 11, "unstamped": [] },
+  "problems": [],
+  "release": {
+    "candidate": "d390a5e…",
+    "dispositions": [
+      { "at_release": "accept", "decision": "4a94235…", "replayed": "accept", "scope": "WheelFL.fit" },
+      { "at_release": "accept", "decision": "3d4c467…", "replayed": "accept", "scope": "car.engine" }
+    ],
+    "edition": "rally-v1",
+    "evidence_gate_open": true,
+    "holds": [],
+    "ledger_root": { "hash": "daade87…", "published_tx": 8, "seq": 7 },
+    "receipt_id": "59343cf…",
+    "review_records": 6
+  },
+  "verified": true
+}
+```
+
+Any difference fails the command: the CLI prints the report and exits 1 with one line per problem, and MCP returns it as `structuredContent` with `isError: true`. Without an edition, `verify` checks only the ledger. The Verus theorem [`release_replays`](verification.md#replaying-a-release) proves that records appended after publication cannot change that answer.
 
 ## Two publishers, one name
 

@@ -1,6 +1,6 @@
 # Five-minute demo
 
-One script runs the whole flow in a fresh directory: a Rally change order released through engine and fit inspections, then a supplier's oversized tires refused on the Panel Van before it ships on its stock tires. You then query the releases and drive the cars.
+One script runs the whole flow in a fresh directory: a Rally change order released through engine and fit inspections, then a supplier's oversized tires refused on the Panel Van before it ships on its stock tires. You then query the releases, replay one after its rules change, and drive the cars.
 
 ## Install
 
@@ -57,8 +57,8 @@ botty-shop history rally-v2
     },
     "candidate": "569217ffaa3b69116c157af05db4b005554d45d399e7c2dc2a82090cab7ea388",
     "dispositions": [
-      { "id": "4cd003d…", "scope": "car.engine", "status": "accept" },
-      { "id": "dc197cf…", "scope": "WheelFL.fit", "status": "accept" }
+      { "id": "48599c5…", "scope": "car.engine", "status": "accept" },
+      { "id": "815c69b…", "scope": "WheelFL.fit", "status": "accept" }
     ],
     "edition": "rally-v2",
     "glb": ".botty-shop/exports/rally-v2.glb",
@@ -126,14 +126,14 @@ botty-shop why rally-v2 WheelFL.fit
     "cited": [{
       "applicable": true, "dependents": [],
       "if_withdrawn": {
-        "decisions": [{ "decision": "dc197cf…", "from": "accept", "scope": "WheelFL.fit", "to": "needs-review" }],
+        "decisions": [{ "decision": "815c69b…", "from": "accept", "scope": "WheelFL.fit", "to": "needs-review" }],
         "editions": ["rally-v2"],
         "evidence_gate_open": false,
         "requirement_covered": false
       },
-      "live": true, "observation": "0fc2c53…", "source": null
+      "live": true, "observation": "adae541…", "source": null
     }],
-    "decision": "dc197cf…", "live_support": ["0fc2c53…"], "status": "accept"
+    "decision": "815c69b…", "live_support": ["adae541…"], "status": "accept"
   }],
   "evidence_gate_open": true,
   "required": true,
@@ -142,6 +142,109 @@ botty-shop why rally-v2 WheelFL.fit
 ```
 
 The accept rests on one live, `applicable` observation with no `dependents` (derived observations a withdrawal would also remove). Withdrawing it returns the decision to review, uncovers the requirement, closes the gate and flags released Rally v2. [Release gating](release.md) walks the gate by hand, including a post-release withdrawal.
+
+## Replay a release
+
+Rules and evidence keep changing after a release. In `botty.json`, require a side view under fit revision `fit-2`:
+
+```json
+"policy": {
+  "required": ["WheelFL.fit", "car.engine"],
+  "requirements": { "WheelFL.fit": { "revision": "fit-2", "camera": "side" } }
+}
+```
+
+Then withdraw the fit observation, which the showcase labeled `rally-v2-front`, and ask again:
+
+```sh
+botty-shop withdraw rally-v2 rally-v2-front "fit inspector" "Capture came from another car"
+botty-shop why rally-v2 WheelFL.fit
+```
+
+```json
+{
+  "candidate": "569217f…",
+  "covered": false,
+  "decisions": [{
+    "author": "showcase maker",
+    "cited": [{ "applicable": false, "dependents": [], "if_withdrawn": null, "live": false, "observation": "adae541…", "source": null }],
+    "decision": "815c69b…", "live_support": [], "status": "needs-review"
+  }],
+  "evidence_gate_open": false,
+  "required": true,
+  "requirement": "WheelFL.fit"
+}
+```
+
+The observation is withdrawn and no longer meets the requirement. `--at-release` answers under the policy, review and concessions the release record froze:
+
+```sh
+botty-shop why rally-v2 WheelFL.fit --at-release
+```
+
+```json
+{
+  "at_release": { "edition": "rally-v2", "receipt_id": "92e4ed0…" },
+  "candidate": "569217f…",
+  "covered": true,
+  "decisions": [{ …, "decision": "815c69b…", "live_support": ["adae541…"], "status": "accept" }],
+  "evidence_gate_open": true,
+  …
+}
+```
+
+That is the answer from before both changes. `verify` recomputes the release from its record and checks every record in the ledger against the transaction that wrote it:
+
+```sh
+botty-shop verify rally-v2
+```
+
+```json
+{
+  "ledger": { "altered": [], "chain": "intact", "head": "574f3dc…", "missing": [], "records": 65, "transactions": 23, "unstamped": [] },
+  "problems": [],
+  "release": {
+    …
+    "dispositions": [
+      { "at_release": "accept", "decision": "48599c5…", "replayed": "accept", "scope": "car.engine" },
+      { "at_release": "accept", "decision": "815c69b…", "replayed": "accept", "scope": "WheelFL.fit" }
+    ],
+    "edition": "rally-v2",
+    "evidence_gate_open": true,
+    "holds": [],
+    "ledger_root": { "hash": "e5494ce…", "published_tx": 22, "seq": 21 },
+    …
+  },
+  "verified": true
+}
+```
+
+The gate opens again on the frozen review, each decision replays as recorded, and the release record still names the transaction before its own. `log` shows what changed since:
+
+```sh
+botty-shop log --since rally-v2
+```
+
+```json
+[
+  {
+    "action": "withdraw",
+    "catalog": "205c344…",
+    "channel": "cli",
+    "hash": "574f3dc…",
+    "recorded_at": "2026-12-05T14:01:40.861Z",
+    "recorded_unix_ms": 1796479300861,
+    "tx": 23,
+    "writes": [
+      { "collection": "catalogs", "key": "205c344…" },
+      { "collection": "events", "key": "77f4a7a…" },
+      { "collection": "heads", "key": "569217f…" }
+    ]
+  }
+]
+```
+
+The withdrawal was the first transaction under the edited catalog, so it stored that catalog and logged its digest. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer byte for byte. [Core model](model.md#the-transaction-log) describes the log.
 
 ## Ask why the tire trial was refused
 
@@ -153,7 +256,7 @@ botty-shop publish oversize-trial trial-van
 ```
 
 ```text
-Error: Release blocked. Open inspection decisions ["425fa56…"]. Required inspections ["car.clearance"]
+Error: Release blocked. Open inspection decisions ["068ecfe…"]. Required inspections ["car.clearance"]
 ```
 
 The released van differs from the trial only in its tires:

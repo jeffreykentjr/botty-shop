@@ -11,7 +11,7 @@
 //!
 //! Every exec function here is proved to compute the spec function it names
 //! in its `ensures` clause, for every input. The service calls these
-//! functions for `publish`, `coverage`, `why` and `history`.
+//! functions for `publish`, `coverage`, `why`, `history` and `verify`.
 use vstd::prelude::*;
 
 verus! {
@@ -565,6 +565,38 @@ pub proof fn withdrawal_never_restores_support(s: Seq<Record>, t: Seq<Record>, d
             append_never_revives(s, t, None, c);
         }
         assert(live(dead_set(s, None), c));
+    }
+}
+
+/// What `verify` replays is what `publish` decided. On the first `s.len()`
+/// records of any longer chain `s + t`, the gate gives every decision the
+/// status it had on `s` and opens exactly when it opened on `s`, whatever
+/// `t` appends: new evidence, new decisions, or withdrawals of records in
+/// `s`. Every record withdrawn when the release froze `s` is still withdrawn.
+pub proof fn release_replays(
+    s: Seq<Record>,
+    t: Seq<Record>,
+    decisions: Seq<Decision>,
+    requirements: Seq<Requirement>,
+)
+    ensures
+        dead_set((s + t).subrange(0, s.len() as int), None) == dead_set(s, None),
+        forall|k: int|
+            0 <= k < decisions.len() ==> status(
+                dead_set((s + t).subrange(0, s.len() as int), None),
+                #[trigger] decisions[k],
+            ) == status(dead_set(s, None), decisions[k]),
+        is_open(dead_set((s + t).subrange(0, s.len() as int), None), decisions, requirements)
+            == is_open(dead_set(s, None), decisions, requirements),
+        forall|i: int| 0 <= i < s.len() && dead(s, None, i) ==> #[trigger] dead(s + t, None, i),
+{
+    assert((s + t).subrange(0, s.len() as int) =~= s);
+    assert forall|i: int| 0 <= i < s.len() && dead(s, None, i) implies #[trigger] dead(
+        s + t,
+        None,
+        i,
+    ) by {
+        append_never_revives(s, t, None, i);
     }
 }
 

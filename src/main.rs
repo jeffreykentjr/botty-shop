@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use botty_shop::{Action, PreflightReport, Shop};
+use botty_shop::{Action, Channel, PreflightReport, Shop, VerificationFailed};
 use clap::{Parser, Subcommand};
 use schemars::schema_for;
 use serde_json::{Value, json};
@@ -51,6 +51,16 @@ fn tools() -> Vec<Value> {
         .collect()
 }
 
+/// The structured report a failed operation carries, with its summary:
+/// preflight violations or the problems `verify` found.
+fn report(e: &anyhow::Error) -> Option<(Value, String)> {
+    if let Some(report) = e.downcast_ref::<PreflightReport>() {
+        return Some((serde_json::to_value(report).ok()?, report.to_string()));
+    }
+    e.downcast_ref::<VerificationFailed>()
+        .map(|failed| (failed.0.clone(), failed.to_string()))
+}
+
 fn rpc(shop: &Shop, msg: &Value) -> std::result::Result<Value, (i32, String)> {
     if msg["jsonrpc"] != "2.0" {
         return Err((-32600, "Expected JSON-RPC 2.0".into()));
@@ -86,8 +96,8 @@ fn rpc(shop: &Shop, msg: &Value) -> std::result::Result<Value, (i32, String)> {
                 Ok(data) => {
                     json!({"content":[{"type":"text","text":data.to_string()}],"structuredContent":data,"isError":false})
                 }
-                Err(e) => match e.downcast_ref::<PreflightReport>() {
-                    Some(report) => {
+                Err(e) => match report(&e) {
+                    Some((report, _)) => {
                         json!({"content":[{"type":"text","text":format!("{e:#}")}],"structuredContent":report,"isError":true})
                     }
                     None => {
@@ -123,7 +133,11 @@ fn serve(shop: &Shop) -> Result<()> {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let shop = Shop::open(&cli.project).context("Open project")?;
+    let channel = match cli.command {
+        Command::Mcp => Channel::Mcp,
+        Command::Shop(_) => Channel::Cli,
+    };
+    let shop = Shop::open(&cli.project, channel).context("Open project")?;
     match cli.command {
         Command::Mcp => serve(&shop),
         Command::Shop(action) => match shop.run(*action) {
@@ -131,11 +145,12 @@ fn main() -> Result<()> {
                 println!("{}", serde_json::to_string_pretty(&value)?);
                 Ok(())
             }
-            // Preflight violations go to stdout as data and to stderr for the maker.
-            Err(e) => match e.downcast_ref::<PreflightReport>() {
-                Some(report) => {
-                    println!("{}", serde_json::to_string_pretty(report)?);
-                    eprintln!("Error: {report}");
+            // Preflight violations and verification problems go to stdout as
+            // data and to stderr for the maker.
+            Err(e) => match report(&e) {
+                Some((report, summary)) => {
+                    println!("{}", serde_json::to_string_pretty(&report)?);
+                    eprintln!("Error: {summary}");
                     std::process::exit(1);
                 }
                 None => Err(e),

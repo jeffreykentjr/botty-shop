@@ -61,8 +61,28 @@ impl Session {
             Some((kind, _)) => {
                 anyhow::bail!("Label {reference} names {}, not {wanted}", noun(&kind))
             }
-            None => anyhow::bail!("No digest or label {reference} for {wanted}"),
+            None => {
+                self.bound_later(reference)?;
+                anyhow::bail!("No digest or label {reference} for {wanted}")
+            }
         }
+    }
+
+    /// Under a read horizon, refuse a name the ledger binds only after it.
+    fn bound_later(&self, reference: &str) -> Result<()> {
+        let Some(seq) = self.db.horizon() else {
+            return Ok(());
+        };
+        self.db.set_horizon(None);
+        let later = ["editions", "labels"].map(|c| self.db.get(c, reference).map(|r| r.is_some()));
+        self.db.set_horizon(Some(seq));
+        let [edition, label] = later;
+        ensure!(
+            !edition?,
+            "Edition {reference} was not published as of tx:{seq}"
+        );
+        ensure!(!label?, "Label {reference} was not bound as of tx:{seq}");
+        Ok(())
     }
 
     /// A candidate digest, edition name or candidate label, as a candidate digest.
@@ -102,6 +122,16 @@ impl Session {
         reference.map(|r| self.reference(kinds, &r)).transpose()
     }
 
+    /// An edition name as given, or the candidate a digest or label names.
+    /// `history` and `why` report on an edition through its release record.
+    fn shown(&self, reference: String) -> Result<String> {
+        if identifier(&reference).is_ok() || self.db.get("editions", &reference)?.is_some() {
+            Ok(reference)
+        } else {
+            self.reference(&["candidate"], &reference)
+        }
+    }
+
     /// Rewrite every reference in a request to the digest it names.
     pub(super) fn resolve(&self, action: Action) -> Result<Action> {
         use Action::*;
@@ -137,8 +167,9 @@ impl Session {
                 o.context.fit_report = self.optional(o.context.fit_report, REPORT)?;
                 Evidence(o)
             }
-            Coverage { candidate } => Coverage {
+            Coverage { candidate, as_of } => Coverage {
                 candidate: self.subject(&candidate)?,
+                as_of,
             },
             Decide(mut d) => {
                 d.candidate = self.subject(&d.candidate)?;
@@ -157,22 +188,20 @@ impl Session {
                 author,
                 reason,
             },
-            // History reports an edition's release record, so only labels are rewritten.
-            History { candidate } => History {
-                candidate: if identifier(&candidate).is_ok()
-                    || self.db.get("editions", &candidate)?.is_some()
-                {
-                    candidate
-                } else {
-                    self.reference(&["candidate"], &candidate)?
-                },
+            History { candidate, as_of } => History {
+                candidate: self.shown(candidate)?,
+                as_of,
             },
             Why {
                 candidate,
                 requirement,
+                at_release,
+                as_of,
             } => Why {
-                candidate: self.subject(&candidate)?,
+                candidate: self.shown(candidate)?,
                 requirement,
+                at_release,
+                as_of,
             },
             Trace {
                 candidate,
@@ -225,8 +254,9 @@ impl Session {
                 report: self.reference(REPORT, &report)?,
                 instruction,
             },
-            Holds { candidate } => Holds {
+            Holds { candidate, as_of } => Holds {
                 candidate: self.subject(&candidate)?,
+                as_of,
             },
             Schedule { mut order } => {
                 order.baseline = self.subject(&order.baseline)?;

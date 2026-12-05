@@ -1,0 +1,428 @@
+//! Replay a release from its record, read the ledger as it stood after an
+//! earlier transaction, and list and audit the transaction log.
+use super::*;
+
+impl Session {
+    /// The transaction an `--as-of` or `--since` reference names: an
+    /// edition's publication, `tx:N`, or the newest transaction recorded at
+    /// or before a UTC date or time. A date alone means midnight at its start.
+    pub(super) fn horizon(&self, reference: &str) -> Result<i64> {
+        if let Some(number) = reference.strip_prefix("tx:") {
+            let seq: i64 = number
+                .parse()
+                .with_context(|| format!("Invalid transaction {reference}"))?;
+            let (tip, _) = self.db.tip()?;
+            ensure!(
+                (0..=tip).contains(&seq),
+                "No transaction {seq}; the newest is tx:{tip}"
+            );
+            return Ok(seq);
+        }
+        if self.db.get("editions", reference)?.is_some() {
+            return self
+                .db
+                .written("editions", reference)?
+                .with_context(|| format!("Edition {reference} predates the transaction log"));
+        }
+        let instant = instant(reference).with_context(|| {
+            format!("Expected an edition, tx:N or a UTC date or time, not {reference}")
+        })?;
+        self.db.at_or_before(instant)
+    }
+
+    /// The policy, review and concessions a release record froze: the
+    /// candidate's review chain cut to the record's review order.
+    pub(super) fn frozen_review(
+        &self,
+        release: &Value,
+    ) -> Result<(ReleasePolicy, Value, Vec<Value>)> {
+        let policy =
+            serde_json::from_value(release["policy"].clone()).context("Invalid release policy")?;
+        let candidate = release["candidate"].as_str().context("Missing candidate")?;
+        let order: Vec<String> = serde_json::from_value(release["review_order"].clone())
+            .context("Missing frozen review order")?;
+        let bom = self.candidate(candidate)?;
+        let (chain, mut events) = self.events(candidate)?;
+        ensure!(
+            chain.starts_with(&order),
+            "Review chain diverges from its released baseline"
+        );
+        events.retain(|id, _| order.contains(id));
+        let h = self.review(candidate, bom, &order, &events)?;
+        let waivers = match &release["concessions"] {
+            Value::Null => Vec::new(),
+            granted => serde_json::from_value(granted.clone())?,
+        };
+        Ok((policy, h, waivers))
+    }
+
+    /// Recompute the log's hash chain and check every record against the
+    /// digest its transaction logged. Given an edition, also replay its
+    /// release from its record. Any problem fails the command with the report.
+    pub(super) fn verify(&self, edition: Option<&str>) -> Result<Value> {
+        let audit = self.db.audit()?;
+        let mut problems: Vec<String> = audit.broken.iter().cloned().collect();
+        for (collection, key) in &audit.altered {
+            problems.push(format!(
+                "Record {collection} {key} differs from its logged digest"
+            ));
+        }
+        for (collection, key) in &audit.missing {
+            problems.push(format!("Logged record {collection} {key} is missing"));
+        }
+        if audit.transactions == 0 && !audit.unstamped.is_empty() {
+            problems.push(format!(
+                "The ledger predates its transaction log; the next write logs its {} records as one import",
+                audit.unstamped.len()
+            ));
+        } else {
+            for (collection, key) in &audit.unstamped {
+                problems.push(format!(
+                    "Record {collection} {key} was written outside the transaction log"
+                ));
+            }
+        }
+        let rows = |rows: &[(String, String)]| -> Vec<Value> {
+            rows.iter()
+                .map(|(collection, key)| json!({"collection":collection,"key":key}))
+                .collect()
+        };
+        let mut report = json!({"ledger":{"transactions":audit.transactions,"head":audit.head,
+            "records":audit.records,"chain":audit.broken.as_deref().unwrap_or("intact"),
+            "unstamped":rows(&audit.unstamped),"altered":rows(&audit.altered),"missing":rows(&audit.missing)}});
+        if let Some(name) = edition {
+            report["release"] = self.replay(name, &mut problems)?;
+        }
+        report["verified"] = json!(problems.is_empty());
+        report["problems"] = json!(problems);
+        if report["verified"] == true {
+            Ok(report)
+        } else {
+            Err(VerificationFailed(report).into())
+        }
+    }
+
+    /// Replay one release from its record: the BOM and GLB digests, the
+    /// review prefix it froze, and the gate on that prefix under its own
+    /// policy and concessions, which must open with every decision as
+    /// recorded. A record that names its place in the log is also held to the
+    /// ledger as it stood then: the transaction before publication must have
+    /// the recorded hash, and the holds, concessions and effectivity records
+    /// in force must be the ones the record shows.
+    fn replay(&self, name: &str, problems: &mut Vec<String>) -> Result<Value> {
+        let bytes = self
+            .db
+            .get("editions", name)?
+            .with_context(|| format!("Unknown edition {name}"))?;
+        let release = self.frozen(name, serde_json::from_slice(&bytes)?)?;
+        let candidate = release["candidate"]
+            .as_str()
+            .context("Missing candidate")?
+            .to_owned();
+        let mut report =
+            json!({"edition":name,"receipt_id":release["receipt_id"],"candidate":candidate});
+        noted(problems, self.release_bytes(&release));
+        let Some((policy, h, waivers)) = noted(problems, self.frozen_review(&release)) else {
+            return Ok(report);
+        };
+        report["review_records"] = json!(h["order"].as_array().map_or(0, Vec::len));
+        if let Some(gate) = noted(problems, self.evidence_gate(&policy, &h, &waivers, None)) {
+            if !gate.open {
+                problems.push(format!(
+                    "The gate does not open on the frozen review: blocking {:?}, missing {:?}",
+                    gate.blocking, gate.missing
+                ));
+            }
+            let recorded: Vec<(String, String)> = release["dispositions"]
+                .as_array()
+                .context("Missing dispositions")?
+                .iter()
+                .map(|d| {
+                    (
+                        d["id"].as_str().unwrap_or("").to_owned(),
+                        d["status"].as_str().unwrap_or("").to_owned(),
+                    )
+                })
+                .collect();
+            let replayed: Vec<(String, String)> = gate
+                .statuses
+                .iter()
+                .filter_map(|(id, status)| {
+                    status.map(|s| (id.clone(), quality::status_name(s).to_owned()))
+                })
+                .collect();
+            let mut decisions: Vec<&String> = recorded.iter().map(|(id, _)| id).collect();
+            decisions.extend(
+                replayed
+                    .iter()
+                    .map(|(id, _)| id)
+                    .filter(|id| !recorded.iter().any(|(r, _)| r == *id)),
+            );
+            let status = |list: &[(String, String)], id: &str| {
+                list.iter().find(|(d, _)| d == id).map(|(_, s)| s.clone())
+            };
+            let mut rows = Vec::new();
+            for id in decisions {
+                let (then, now) = (status(&recorded, id), status(&replayed, id));
+                if then != now {
+                    problems.push(format!(
+                        "Decision {id} was {} at release and replays as {}",
+                        then.as_deref().unwrap_or("absent"),
+                        now.as_deref().unwrap_or("absent")
+                    ));
+                }
+                rows.push(json!({"decision":id,"scope":h["records"][id]["scope"],"at_release":then,"replayed":now}));
+            }
+            report["evidence_gate_open"] = json!(gate.open);
+            report["dispositions"] = json!(rows);
+        }
+        let Some(seq) = release["ledger_seq"].as_i64() else {
+            // Records published before the log keep only the checks above.
+            report["ledger_root"] = Value::Null;
+            return Ok(report);
+        };
+        let root = release["ledger_root"].as_str().unwrap_or_default();
+        let logged = match seq {
+            0 => Some(String::new()),
+            _ => self
+                .db
+                .transactions(seq - 1)?
+                .into_iter()
+                .find(|t| t.body.seq == seq)
+                .map(|t| t.hash),
+        };
+        if logged.as_deref() != Some(root) {
+            problems.push(format!("The ledger root differs from the hash of tx:{seq}"));
+        }
+        let published = self.db.written("editions", name)?;
+        if published != Some(seq + 1) {
+            problems.push(format!(
+                "Edition {name} was not written by tx:{}, the transaction after its ledger root",
+                seq + 1
+            ));
+        }
+        report["ledger_root"] = json!({"seq":seq,"hash":root,"published_tx":published});
+        self.db.set_horizon(Some(seq));
+        let held = self.at_publication(&release, &policy, &h, &waivers);
+        self.db.set_horizon(None);
+        if let Some((holds, found)) = noted(problems, held) {
+            problems.extend(found);
+            report["holds"] = json!(holds.iter().map(|d| &d["ncr"]).collect::<Vec<_>>());
+        }
+        Ok(report)
+    }
+
+    /// The candidate record is the BOM the release froze, and the stored GLB
+    /// and any export are the released bytes.
+    fn release_bytes(&self, release: &Value) -> Result<()> {
+        let candidate = release["candidate"].as_str().context("Missing candidate")?;
+        ensure!(
+            self.candidate(candidate)? == release["bom"],
+            "The release BOM differs from candidate {candidate}"
+        );
+        let sha = release["sha256"].as_str().context("Missing digest")?;
+        let stored = fs::read(self.store().join("objects").join(sha)).ok();
+        ensure!(
+            stored.is_some_and(|bytes| digest(&bytes) == sha),
+            "The stored GLB {sha} is missing or altered"
+        );
+        let export = release["glb"].as_str().context("Missing export path")?;
+        let path = self.root.join(export);
+        ensure!(
+            !path.exists() || digest(&fs::read(&path)?) == sha,
+            "{export} differs from the released GLB"
+        );
+        Ok(())
+    }
+
+    /// Holds, concessions and effectivity records at the read horizon,
+    /// against what the release record froze.
+    fn at_publication(
+        &self,
+        release: &Value,
+        policy: &ReleasePolicy,
+        h: &Value,
+        waivers: &[Value],
+    ) -> Result<(Vec<Value>, Vec<String>)> {
+        let candidate = release["candidate"].as_str().context("Missing candidate")?;
+        let target = release.get("target");
+        let mut problems = Vec::new();
+        if let Some(t) = target {
+            let (orders, conflicts) = self.check_orders(&release["bom"], t)?;
+            if !conflicts.is_empty() {
+                problems.push(format!(
+                    "Effectivity required a different selection at publication:\n{}",
+                    delivery::describe_conflicts(&conflicts)
+                ));
+            }
+            if json!(orders) != *release.get("orders").unwrap_or(&json!([])) {
+                problems.push(
+                    "The effectivity records in force at publication differ from the record".into(),
+                );
+            }
+        }
+        let holds = self.holds(candidate)?;
+        if self.effective_concessions(candidate, target, policy, h, &holds)? != waivers {
+            problems.push("The concessions in force at publication differ from the record".into());
+        }
+        let open: Vec<&str> = holds
+            .iter()
+            .filter(|d| !waivers.iter().any(|w| w["ncr"] == d["ncr"]))
+            .map(|d| d["ncr"].as_str().unwrap_or("?"))
+            .collect();
+        if !open.is_empty() {
+            problems.push(format!(
+                "Open nonconformances at publication: {}",
+                open.join(", ")
+            ));
+        }
+        Ok((holds, problems))
+    }
+
+    /// Logged transactions after `since`, oldest first.
+    pub(super) fn log(&self, since: Option<&str>) -> Result<Value> {
+        let after = since.map(|r| self.horizon(r)).transpose()?.unwrap_or(0);
+        let mut rows = Vec::new();
+        for t in self.db.transactions(after)? {
+            let b = t.body;
+            let writes: Vec<Value> = b
+                .writes
+                .iter()
+                .map(|w| json!({"collection":w.collection,"key":w.key}))
+                .collect();
+            rows.push(
+                json!({"tx":b.seq,"recorded_at":format_instant(b.recorded_unix_ms),
+                "recorded_unix_ms":b.recorded_unix_ms,"action":b.action,"channel":b.channel,
+                "catalog":b.catalog,"hash":t.hash,"writes":writes}),
+            );
+        }
+        Ok(json!(rows))
+    }
+}
+
+/// Keep a failed check as a problem and carry on.
+fn noted<T>(problems: &mut Vec<String>, result: Result<T>) -> Option<T> {
+    match result {
+        Ok(value) => Some(value),
+        Err(e) => {
+            problems.push(format!("{e:#}"));
+            None
+        }
+    }
+}
+
+/// Milliseconds since the Unix epoch for a UTC date (`2026-12-05`, at
+/// midnight) or time (`2026-12-05T14:30`, `…T14:30:05` or `…T14:30:05.250`),
+/// with or without a trailing `Z`.
+fn instant(text: &str) -> Option<i64> {
+    let number = |part: &str, width: usize| -> Option<i64> {
+        (part.len() == width && part.bytes().all(|c| c.is_ascii_digit()))
+            .then(|| part.parse().ok())
+            .flatten()
+    };
+    let text = text.strip_suffix('Z').unwrap_or(text);
+    let (date, time) = text.split_once('T').unwrap_or((text, ""));
+    let mut ymd = date.split('-');
+    let year = number(ymd.next()?, 4)?;
+    let month = number(ymd.next()?, 2)?;
+    let day = number(ymd.next()?, 2)?;
+    let days = days_from_civil(year, month, day);
+    if ymd.next().is_some()
+        || !(1..=12).contains(&month)
+        || civil_from_days(days) != (year, month, day)
+    {
+        return None;
+    }
+    let mut ms = 0;
+    if !time.is_empty() {
+        let (clock, fraction) = time.split_once('.').unwrap_or((time, ""));
+        let mut hms = clock.split(':');
+        let hour = number(hms.next()?, 2)?;
+        let minute = number(hms.next()?, 2)?;
+        let second = match hms.next() {
+            Some(s) => number(s, 2)?,
+            None if fraction.is_empty() => 0,
+            None => return None,
+        };
+        let milli = match fraction.len() {
+            0 => 0,
+            1..=3 => number(fraction, fraction.len())? * 10_i64.pow(3 - fraction.len() as u32),
+            _ => return None,
+        };
+        if hms.next().is_some() || hour > 23 || minute > 59 || second > 59 {
+            return None;
+        }
+        ms = ((hour * 60 + minute) * 60 + second) * 1000 + milli;
+    }
+    Some(days * 86_400_000 + ms)
+}
+
+/// A time as `2026-12-05T14:30:05.250Z`.
+fn format_instant(unix_ms: i64) -> String {
+    let (year, month, day) = civil_from_days(unix_ms.div_euclid(86_400_000));
+    let ms = unix_ms.rem_euclid(86_400_000);
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
+        ms / 3_600_000,
+        ms / 60_000 % 60,
+        ms / 1000 % 60,
+        ms % 1000
+    )
+}
+
+/// Days since 1970-01-01 in the proleptic Gregorian calendar, after Howard
+/// Hinnant's `days_from_civil`.
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let yoe = year - era * 400;
+    let doy = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// The date a day count names, after Howard Hinnant's `civil_from_days`.
+fn civil_from_days(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    (year, month, day)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dates_and_times_name_utc_instants() {
+        assert_eq!(instant("1970-01-01"), Some(0));
+        assert_eq!(instant("2026-12-05"), Some(1_796_428_800_000));
+        assert_eq!(instant("2026-12-05T14:30Z"), Some(1_796_481_000_000));
+        assert_eq!(instant("2026-12-05T14:30:05.25"), Some(1_796_481_005_250));
+        assert_eq!(instant("2024-02-29T23:59:59.999Z"), Some(1_709_251_199_999));
+        for bad in [
+            "2026-02-30",
+            "2026-13-01",
+            "26-12-05",
+            "2026-12-05T24:00",
+            "2026-12-05T14:30.5",
+            "rally-v2",
+            "tx:3",
+        ] {
+            assert_eq!(instant(bad), None, "{bad}");
+        }
+        for ms in [0, 1_796_481_005_250, 1_709_251_199_999] {
+            assert_eq!(instant(&format_instant(ms)), Some(ms));
+        }
+        assert_eq!(
+            format_instant(1_796_481_005_250),
+            "2026-12-05T14:30:05.250Z"
+        );
+    }
+}

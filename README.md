@@ -35,11 +35,11 @@ Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute de
 
 ## Verification
 
-[Verus](https://github.com/verus-lang/verus) proves the release rules the service ships. `crates/release` holds the withdrawal closure and the release gate that `publish`, `coverage`, `why` and `history` call, and one transition per action of the TLA+ model `models/Release.tla`, each proved to be that action and to keep the model's `Safe` invariant. [Sail](https://github.com/Chelis-Lang/sail) runs the proofs, and a build without the publish guard fails them.
+[Verus](https://github.com/verus-lang/verus) proves the release rules the service ships. `crates/release` holds the withdrawal closure and the release gate that `publish`, `coverage`, `why`, `history` and `verify` call, and one transition per action of the TLA+ model `models/Release.tla`, each proved to be that action and to keep the model's `Safe` invariant. [Sail](https://github.com/Chelis-Lang/sail) runs the proofs, and a build without the publish guard fails them.
 
 [Dive](https://github.com/Chelis-Lang/dive) validates every recorded run against the model: all 17,954 six-event schedules through the proved transitions, and the trace `botty-shop trace` exports from each ledger the demo writes. The model holds over 580 distinct states. With the guard weakened it fails in two steps, `Propose` then `Publish`, and a Rust test replays that counterexample against the CLI, which refuses it. A second model covers two writers racing for one edition.
 
-[Kani](https://github.com/model-checking/kani) checks the id resolution between the ledger and the proved functions. The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis), and SQLite triggers make the ledger append-only. `python3 tools/verify.py` reruns every formal check and refreshes `evidence/`.
+[Kani](https://github.com/model-checking/kani) checks the id resolution between the ledger and the proved functions. The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis), and SQLite triggers make the ledger append-only. Every write is logged in a hash-chained transaction log, so `botty-shop verify` names any record edited behind the triggers and replays a release from its record, and review and trace queries answer as of an earlier edition, transaction or time. `python3 tools/verify.py` reruns every formal check and refreshes `evidence/`.
 
 The [roadmap](ROADMAP.md) lists open ideas.
 

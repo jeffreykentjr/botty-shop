@@ -10,6 +10,7 @@ mod labels;
 mod ledger;
 mod preflight;
 mod quality;
+mod replay;
 mod supplier;
 mod trace;
 use ledger::Ledger;
@@ -20,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    cell::OnceCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     io::Write,
@@ -127,7 +129,12 @@ pub enum Action {
     /// Record an attributed observation for a candidate property.
     Evidence(Observation),
     /// Explain the live inspection grounds covering each current release requirement.
-    Coverage { candidate: String },
+    Coverage {
+        candidate: String,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
+    },
     /// Accept or reject a property, optionally citing independent observations.
     Decide(Decision),
     /// Withdraw an observation or ruling with its reason.
@@ -138,12 +145,24 @@ pub enum Action {
         reason: String,
     },
     /// Reopen the immutable baseline, candidate and review history.
-    History { candidate: String },
+    History {
+        candidate: String,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
+    },
     /// Explain one requirement on a candidate or edition: the live evidence behind
     /// each current decision and what withdrawing each cited observation would flip.
     Why {
         candidate: String,
         requirement: String,
+        /// Explain an edition as its release record froze it: the policy, review and concessions in force at publication.
+        #[arg(long)]
+        #[serde(default)]
+        at_release: bool,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
     },
     /// Export one requirement's review on a candidate or edition as a Dive
     /// trace over the variables of models/Release.tla.
@@ -154,7 +173,12 @@ pub enum Action {
     /// Freeze the current candidate and review IDs for one named edition.
     Publish(Release),
     /// List released occurrences selecting a particular part revision.
-    WhereUsed { part: String },
+    WhereUsed {
+        part: String,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
+    },
     /// Measure the candidate against a revisioned chassis plan.
     InspectFit {
         candidate: String,
@@ -196,7 +220,12 @@ pub enum Action {
         instruction: String,
     },
     /// List unresolved holds on a candidate and the baselines it descends from.
-    Holds { candidate: String },
+    Holds {
+        candidate: String,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
+    },
     /// Record an effectivity record: a selection change for a pack, platform and inclusive build range.
     Schedule {
         #[command(flatten)]
@@ -235,7 +264,12 @@ pub enum Action {
     /// Recover the installation sequence for a saved car.
     GarageHistory { instance: String },
     /// Trace a part revision through candidates, editions, loads and saved cars.
-    Impact { part: String },
+    Impact {
+        part: String,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
+    },
     /// Recover maker decisions for exactly one family, trim, or stage target.
     Handoff {
         #[arg(value_name = "TARGET")]
@@ -244,7 +278,12 @@ pub enum Action {
     /// Trace an observation forward through dependent decisions, releases and observed installations.
     TraceForward { observation: String },
     /// Trace a saved car back to the possible source editions and their supporting evidence.
-    TraceBack { instance: String },
+    TraceBack {
+        instance: String,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
+    },
     /// Record an artist brief and the alternatives under consideration.
     Request {
         name: String,
@@ -271,8 +310,41 @@ pub enum Action {
     RegisterLoad { event: String, directory: String },
     /// Inspect package loads for a released edition.
     Loads { edition: String },
+    /// Check the transaction log's hash chain and every record against its logged digest.
+    /// Given an edition, also replay its release from the release record.
+    Verify { edition: Option<String> },
+    /// List logged transactions with their time, command, channel, catalog and the records each wrote.
+    Log {
+        /// Only transactions after an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        since: Option<String>,
+    },
     /// Show machine-readable catalog and operation schemas.
     Schema {},
+}
+impl Action {
+    /// The command name, as the CLI and MCP spell it.
+    fn name(&self) -> String {
+        serde_json::to_value(self)
+            .ok()
+            .and_then(|v| v.as_object()?.keys().next().cloned())
+            .unwrap_or_default()
+    }
+
+    /// The transaction a read is held to.
+    fn as_of(&self) -> Option<&str> {
+        use Action::*;
+        match self {
+            Coverage { as_of, .. }
+            | History { as_of, .. }
+            | Why { as_of, .. }
+            | WhereUsed { as_of, .. }
+            | Holds { as_of, .. }
+            | Impact { as_of, .. }
+            | TraceBack { as_of, .. } => as_of.as_deref(),
+            _ => None,
+        }
+    }
 }
 #[derive(Debug, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -436,13 +508,49 @@ fn immutable(path: &Path, bytes: &[u8]) -> Result<()> {
     fs::File::open(parent)?.sync_all()?;
     Ok(())
 }
+/// Where a request arrived. Every logged transaction records it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Channel {
+    Cli,
+    Mcp,
+}
+impl Channel {
+    fn name(self) -> &'static str {
+        match self {
+            Channel::Cli => "cli",
+            Channel::Mcp => "mcp",
+        }
+    }
+}
+
+/// A failed `verify`: the report it found, listing each problem.
+#[derive(Debug)]
+pub struct VerificationFailed(pub Value);
+impl std::fmt::Display for VerificationFailed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let problems: Vec<&str> = self.0["problems"]
+            .as_array()
+            .map(|ps| ps.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        let plural = if problems.len() == 1 { "" } else { "s" };
+        write!(f, "Verification found {} problem{plural}", problems.len())?;
+        for problem in problems {
+            write!(f, "\n  {problem}")?;
+        }
+        Ok(())
+    }
+}
+impl std::error::Error for VerificationFailed {}
+
 pub struct Shop {
     root: PathBuf,
+    channel: Channel,
 }
 impl Shop {
-    pub fn open(root: &Path) -> Result<Self> {
+    pub fn open(root: &Path, channel: Channel) -> Result<Self> {
         Ok(Self {
             root: root.to_path_buf(),
+            channel,
         })
     }
     pub fn run(&self, action: Action) -> Result<Value> {
@@ -471,11 +579,19 @@ impl Shop {
                 | Action::Publish(_)
                 | Action::Init {}
         );
-        let db = Ledger::open(&root.join(".botty-shop"), write)?;
-        let session = Session { root, db };
+        let writer = write.then(|| ledger::Writer {
+            action: action.name(),
+            channel: self.channel.name(),
+        });
+        let db = Ledger::open(&root.join(".botty-shop"), writer)?;
+        let session = Session {
+            root,
+            db,
+            catalog: OnceCell::new(),
+        };
         let publish = matches!(action, Action::Publish(_));
         let value = session.execute(action)?;
-        session.db.commit()?;
+        session.commit()?;
         // The GLB export is a recoverable projection of a committed edition.
         if publish {
             session.export(&value)?;
@@ -486,8 +602,28 @@ impl Shop {
 struct Session {
     root: PathBuf,
     db: Ledger,
+    /// botty.json as this request first read it.
+    catalog: OnceCell<Option<Vec<u8>>>,
 }
 impl Session {
+    /// Store the catalog this request ran under, once per version, and
+    /// commit, logging the catalog's digest on the transaction.
+    fn commit(&self) -> Result<()> {
+        let mut catalog = None;
+        if self.db.writing()
+            && let Some(bytes) = self.catalog_file()
+        {
+            let sha = digest(bytes);
+            self.db.insert("catalogs", &sha, bytes)?;
+            catalog = Some(sha);
+        }
+        self.db.commit(catalog.as_deref())
+    }
+    fn catalog_file(&self) -> Option<&Vec<u8>> {
+        self.catalog
+            .get_or_init(|| fs::read(self.root.join("botty.json")).ok())
+            .as_ref()
+    }
     fn export(&self, receipt: &Value) -> Result<()> {
         let sha = receipt["sha256"].as_str().context("Missing digest")?;
         let bytes = fs::read(self.store().join("objects").join(sha))?;
@@ -533,14 +669,28 @@ impl Session {
         );
         Ok(serde_json::from_slice(&output.stdout)?)
     }
-    /// Read and validate the project catalog. Every command uses this one loader.
+    /// Read and validate the project catalog: the file as this request first
+    /// read it, or the version in force at the read horizon. Every command
+    /// uses this one loader.
     fn catalog(&self) -> Result<Catalog> {
-        let catalog: Catalog = serde_json::from_value(read_json(&self.root.join("botty.json"))?)
-            .map_err(|e| {
-                PreflightReport::from(PreflightError::InvalidCatalog {
-                    detail: e.to_string(),
-                })
-            })?;
+        let bytes = match self.db.horizon() {
+            Some(seq) => {
+                let sha = self
+                    .db
+                    .catalog_at(seq)?
+                    .with_context(|| format!("No catalog was recorded by tx:{seq}"))?;
+                self.db.require("catalogs", &sha)?
+            }
+            None => self.catalog_file().cloned().with_context(|| {
+                format!("Missing catalog {}", self.root.join("botty.json").display())
+            })?,
+        };
+        let value: Value = serde_json::from_slice(&bytes)?;
+        let catalog: Catalog = serde_json::from_value(value).map_err(|e| {
+            PreflightReport::from(PreflightError::InvalidCatalog {
+                detail: e.to_string(),
+            })
+        })?;
         if !matches!(catalog.schema_version, 1 | 2) {
             return Err(PreflightReport::from(PreflightError::UnsupportedSchema {
                 version: catalog.schema_version,
@@ -783,13 +933,16 @@ impl Session {
         Ok(receipt)
     }
     fn events(&self, id: &str) -> Result<(Vec<String>, Map<Value>)> {
-        let order = String::from_utf8(self.db.get("heads", id)?.unwrap_or_default())?;
+        let order = String::from_utf8(self.db.current("heads", id)?.unwrap_or_default())?;
         let mut chain = Vec::new();
         let mut all = Map::new();
         let mut next = order;
         while !next.is_empty() {
             identifier(&next)?;
-            let bytes = self.db.require("events", &next)?;
+            let bytes = self
+                .db
+                .current("events", &next)?
+                .with_context(|| format!("Missing events record {next}"))?;
             ensure!(
                 digest(&bytes) == next && !all.contains_key(&next),
                 "Invalid review chain"
@@ -814,6 +967,19 @@ impl Session {
             next = parent;
         }
         chain.reverse();
+        // Heads only move forward, so as of a past transaction the head is the
+        // newest event on the chain that had been written by then.
+        if self.db.horizon().is_some() {
+            let mut keep = 0;
+            for (i, event) in chain.iter().enumerate() {
+                if self.db.visible("events", event)? {
+                    keep = i + 1;
+                }
+            }
+            for later in chain.split_off(keep) {
+                all.remove(&later);
+            }
+        }
         Ok((chain, all))
     }
     fn append(&self, id: &str, mut value: Value) -> Result<Value> {
@@ -830,7 +996,12 @@ impl Session {
     fn history(&self, id: &str) -> Result<Value> {
         let bom = self.candidate(id)?;
         let (chain, events) = self.events(id)?;
-        let review = quality::ReviewChain::new(&events, &chain)?;
+        self.review(id, bom, &chain, &events)
+    }
+    /// A review summarized: the BOM, the chain in append order, its records,
+    /// each standing decision's status and the decisions that block release.
+    fn review(&self, id: &str, bom: Value, chain: &[String], events: &Map<Value>) -> Result<Value> {
+        let review = quality::ReviewChain::new(events, chain)?;
         let dead = review.dead(None);
         let mut checks = Vec::new();
         let mut blockers = Vec::new();
@@ -856,9 +1027,23 @@ impl Session {
     }
     fn execute(&self, action: Action) -> Result<Value> {
         use Action::*;
+        if let Why {
+            at_release: true,
+            as_of: Some(_),
+            ..
+        } = &action
+        {
+            anyhow::bail!("Use --at-release or --as-of, not both");
+        }
+        // Labels and edition names resolve as of the horizon too, so a name
+        // bound later is unknown there.
+        if let Some(reference) = action.as_of() {
+            let seq = self.horizon(reference)?;
+            self.db.set_horizon(Some(seq));
+        }
         match self.resolve(action)? {
             Init {} => self.init(),
-            Coverage { candidate } => {
+            Coverage { candidate, .. } => {
                 self.coverage(&self.catalog()?.policy, &self.history(&candidate)?)
             }
             InspectFit {
@@ -911,7 +1096,7 @@ impl Session {
                 report,
                 instruction,
             } => self.repair(&ncr, &report, &instruction),
-            Holds { candidate } => Ok(json!(self.holds(&candidate)?)),
+            Holds { candidate, .. } => Ok(json!(self.holds(&candidate)?)),
             FirstArticle { article } => self.first_article(article),
             Substitutes { candidate, role } => self.substitutes(&candidate, &role),
             Supersede {
@@ -943,10 +1128,10 @@ impl Session {
             } => self.queue_job(&name, &candidate, &pack, &platform, build),
             PackageQueue { order } => Ok(json!(self.package_queue(order.as_deref())?)),
             GarageHistory { instance } => Ok(json!(self.service_history(&instance)?)),
-            Impact { part } => self.impact(&part),
+            Impact { part, .. } => self.impact(&part),
             Handoff { scope } => self.handoff(&scope),
             TraceForward { observation } => self.trace_forward(&observation),
-            TraceBack { instance } => self.trace_back(&instance),
+            TraceBack { instance, .. } => self.trace_back(&instance),
             Schema {} => Ok(json!({"catalog":schema_for!(Catalog),"actions":schema_for!(Action)})),
             Inspect { file } => {
                 self.local(&file)?;
@@ -962,11 +1147,13 @@ impl Session {
             }
             Stage { candidate, output } => self.stage(&candidate, output.as_deref()),
             Compare { before, after } => self.compare(&before, &after),
-            History { candidate } => self.reopen(&candidate),
+            History { candidate, .. } => self.reopen(&candidate),
             Why {
                 candidate,
                 requirement,
-            } => self.why(&candidate, &requirement),
+                at_release,
+                ..
+            } => self.why(&candidate, &requirement, at_release),
             Trace {
                 candidate,
                 requirement,
@@ -999,7 +1186,9 @@ impl Session {
             } => self.withdraw(&candidate, &record, &author, &reason),
             Concession(grant) => self.concession(grant),
             Publish(release) => self.publish(release),
-            WhereUsed { part } => self.where_used(&part),
+            WhereUsed { part, .. } => self.where_used(&part),
+            Verify { edition } => self.verify(edition.as_deref()),
+            Log { since } => self.log(since.as_deref()),
         }
     }
     fn init(&self) -> Result<Value> {
@@ -1315,7 +1504,10 @@ impl Session {
                 "Conflicting export at {relative}"
             );
         }
-        let mut release = json!({"policy":catalog.policy,"published_unix_ms":now_ms()?,"edition":edition,"candidate":candidate,"glb":relative,"sha256":sha,"bom":h["bom"],"review_order":h["order"],"dispositions":h["current"]});
+        // The hash of the last transaction before this one binds the record to
+        // the whole log as it stood at publication.
+        let (ledger_seq, ledger_root) = self.db.tip()?;
+        let mut release = json!({"policy":catalog.policy,"published_unix_ms":now_ms()?,"edition":edition,"candidate":candidate,"glb":relative,"sha256":sha,"bom":h["bom"],"review_order":h["order"],"dispositions":h["current"],"ledger_seq":ledger_seq,"ledger_root":ledger_root});
         if let Some(t) = target {
             release["target"] = t;
         }

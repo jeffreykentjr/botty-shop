@@ -488,8 +488,10 @@ impl Session {
     /// Explain one requirement on a candidate: each current decision, the cited
     /// evidence still live, and what withdrawing each live citation would flip.
     /// The gate here is the evidence half of publication: standing decisions
-    /// and required inspections, before holds and concessions.
-    pub(super) fn why(&self, subject: &str, requirement: &str) -> Result<Value> {
+    /// and required inspections, before holds and concessions. At release, an
+    /// edition is explained as its release record froze it: under the policy
+    /// in force, over the review it saw, with its concessions as waivers.
+    pub(super) fn why(&self, subject: &str, requirement: &str, at_release: bool) -> Result<Value> {
         let edition = match self.db.get("editions", subject)? {
             Some(bytes) => Some(self.frozen(subject, serde_json::from_slice(&bytes)?)?),
             None => None,
@@ -499,12 +501,17 @@ impl Session {
             None => subject,
         };
         self.scope(candidate, requirement)?;
-        let policy = self.catalog()?.policy;
-        let h = self.history(candidate)?;
+        let (policy, h, waivers) = match &edition {
+            Some(release) if at_release => self.frozen_review(release)?,
+            None if at_release => {
+                anyhow::bail!("--at-release explains an edition, not a candidate")
+            }
+            _ => (self.catalog()?.policy, self.history(candidate)?, Vec::new()),
+        };
         let events: Map<Value> = serde_json::from_value(h["records"].clone())?;
         let chain: Vec<String> = serde_json::from_value(h["order"].clone())?;
         let review = ReviewChain::new(&events, &chain)?;
-        let now = self.evidence_gate(&policy, &h, &[], None)?;
+        let now = self.evidence_gate(&policy, &h, &waivers, None)?;
         let dead = review.dead(None);
         let covered = |gate: &EvidenceGate| gate.covered.get(requirement).copied().unwrap_or(false);
         let mut released = Vec::new();
@@ -531,7 +538,7 @@ impl Session {
                     .collect();
                 let mut flips = Value::Null;
                 if live {
-                    let after = self.evidence_gate(&policy, &h, &[], Some(c))?;
+                    let after = self.evidence_gate(&policy, &h, &waivers, Some(c))?;
                     let changed: Vec<_> = now
                         .statuses
                         .iter()
@@ -561,10 +568,15 @@ impl Session {
                 "live_support":d.cited.iter().filter(|c| review.live(&dead, c)).collect::<Vec<_>>(),
                 "cited":support}));
         }
-        Ok(json!({"candidate":candidate,"requirement":requirement,
+        let mut explained = json!({"candidate":candidate,"requirement":requirement,
             "required":gated(&policy).iter().any(|s| s == requirement),
             "covered":covered(&now),"evidence_gate_open":now.open,
-            "decisions":rows}))
+            "decisions":rows});
+        if let Some(release) = edition.filter(|_| at_release) {
+            explained["at_release"] =
+                json!({"edition":release["edition"],"receipt_id":release["receipt_id"]});
+        }
+        Ok(explained)
     }
 
     pub(super) fn open_ncr(

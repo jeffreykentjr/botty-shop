@@ -98,22 +98,22 @@ Per-occurrence signatures let `compare` report that only `part:Front` changed be
 
 ## The review chain
 
-Each candidate has an append-only chain of review events: proposal, observation, inspection decision (type `ruling`) and withdrawal. Each event names its parent and is identified by its content digest. Rally v2's chain from the demo (event IDs include the record time, so yours differ):
+Each candidate has an append-only chain of review events: proposal, observation, inspection decision (type `ruling`) and withdrawal. Each event names its parent and is identified by its content digest. Rally v2's chain from the demo as it stood at release (event IDs include the record time, so yours differ):
 
 ```sh
-botty-shop history rally-v2
+botty-shop history rally-v2 --as-of rally-v2
 ```
 
 ```json
 {
   …
-  "order": ["d7b39aa…", "dad8377…", "4cd003d…", "0fc2c53…", "dc197cf…"],
+  "order": ["e31f5d4…", "54cfb6c…", "48599c5…", "adae541…", "815c69b…"],
   "records": {
-    "0fc2c53…": { "parent": "4cd003d…", "scope": "WheelFL.fit", "type": "observation", … },
-    "4cd003d…": { "parent": "dad8377…", "scope": "car.engine", "type": "ruling", "verdict": "accept", … },
-    "d7b39aa…": { "parent": "", "type": "proposal", … },
-    "dad8377…": { "parent": "d7b39aa…", "scope": "car.engine", "type": "observation", … },
-    "dc197cf…": { "parent": "0fc2c53…", "scope": "WheelFL.fit", "type": "ruling", "verdict": "accept", … }
+    "48599c5…": { "parent": "54cfb6c…", "scope": "car.engine", "type": "ruling", "verdict": "accept", … },
+    "54cfb6c…": { "parent": "e31f5d4…", "scope": "car.engine", "type": "observation", … },
+    "815c69b…": { "parent": "adae541…", "scope": "WheelFL.fit", "type": "ruling", "verdict": "accept", … },
+    "adae541…": { "parent": "48599c5…", "scope": "WheelFL.fit", "type": "observation", … },
+    "e31f5d4…": { "parent": "", "type": "proposal", … }
   }
 }
 ```
@@ -134,8 +134,8 @@ botty-shop history rally-v2
   "method": "import and wheel motion",
   "note": "Both engines loaded the delivery and exercised four wheel bindings.",
   "observer": "engine rehearsal",
-  "parent": "d7b39aa2753fccc774dc42304a9d1d15ecc319ebc67ca52d28bda5f7ec37e1ef",
-  "recorded_unix_ms": 1796476125131,
+  "parent": "e31f5d48cad894796b10ecc51f4827610ff1bbc1f581bd53a467bddec9dd9524",
+  "recorded_unix_ms": 1796479293676,
   "scope": "car.engine",
   "type": "observation"
 }
@@ -147,7 +147,7 @@ A decision cites observations and stands while at least one is [live](release.md
 
 ## Editions and release records
 
-`publish CANDIDATE NAME` binds an edition name to a release record once. The record freezes the BOM, GLB digest, release policy, review order and every decision's disposition. The GLB is exported to `.botty-shop/exports/NAME.glb`.
+`publish CANDIDATE NAME` binds an edition name to a release record once. The record freezes the BOM, GLB digest, release policy, review order, every decision's disposition and the hash of the last [logged transaction](#the-transaction-log) before it. The GLB is exported to `.botty-shop/exports/NAME.glb`.
 
 Republishing the same candidate under the same name restores the export byte for byte; a different candidate under that name is refused. `history NAME` returns the frozen record under `at_release` beside the chain's current state, so an edition can show accept at release and `needs-review` today.
 
@@ -157,15 +157,15 @@ A project is a directory with `botty.json`, the source parts and a hidden `.bott
 
 | Path | Contents |
 | --- | --- |
-| `ledger.sqlite` | Every record, in one `records(collection, key, value)` table |
+| `ledger.sqlite` | Every record, in one `records(collection, key, value)` table, and the transaction log in `tx` and `writes` |
 | `objects/` | Candidate GLBs, named by SHA-256 |
 | `attachments/` | Evidence files, named by SHA-256 |
 | `inspection/` | GLBs materialized by `stage` |
 | `exports/` | Released GLBs by edition name |
 
-A fresh ledger has `candidates`, `events`, `heads`, `editions`, `releases`, `parts` and `part-interfaces`; `labels`, `requests`, `orders` (effectivity records), `nonconformances`, `loads` and `service-events` appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state.
+A fresh ledger has `catalogs`, `candidates`, `events`, `heads`, `editions`, `releases`, `parts` and `part-interfaces`; `labels`, `requests`, `orders` (effectivity records), `nonconformances`, `loads` and `service-events` appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state.
 
-The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Readers check every record against its digest, which catches edits made after dropping the triggers. [Verification](verification.md) tests both guards.
+The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Every read checks the record against the digest its transaction logged, which catches edits made after dropping the triggers. [Verification](verification.md#append-only-ledger) tests both guards.
 
 <a id="data-flow"></a>
 
@@ -174,3 +174,24 @@ The ledger is write-once. SQLite triggers refuse updates, replacements and delet
 Top row, authoring: the Rust resolver combines catalog, trim and change order, the Node worker composes the GLB and signatures, and `stage` hands the exact bytes to an engine. The staged GLB and inspection records land in the ledger, and `publish` reads requirements and live decisions inside the writer transaction before binding the edition. Bottom row: packaged builds and saved cars point back to the release they loaded ([As-built traceability](traceability.md)).
 
 To move a project, copy the whole directory, including `.botty-shop/`, after writers finish.
+
+## The transaction log
+
+Each write command that changes the ledger logs one numbered transaction: a row in `tx` with the previous transaction's hash, the time, the command, the channel (`cli` or `mcp`) and the catalog digest, and a row in `writes` with the SHA-256 of each record it wrote. A transaction's hash covers all of that, so the log is a hash chain from the first transaction to the newest. A command that writes nothing new logs nothing. A ledger made before the log existed logs all its records as one `import` transaction at its next write.
+
+Each logged transaction also stores the `botty.json` it ran under in `catalogs`, once per version, so an earlier answer is computed with the policy and parts of its time. `log` lists the transactions, and `log --since` those after a point; the [demo](demo.md#replay-a-release) shows one.
+
+Queries answer as of an earlier transaction with `--as-of` (`as_of` over MCP). `history`, `why`, `coverage`, `holds`, `where-used`, `impact` and `trace-back` take an edition (the transaction that published it), `tx:N`, or a UTC date or time such as `2026-12-05T14:30Z` (the newest transaction by then; a bare date means midnight at its start), and give the answer they gave when that transaction was the newest:
+
+```sh
+botty-shop where-used nose.sport@2 --as-of rally-v1
+```
+
+```json
+{
+  "part": "nose.sport@2",
+  "uses": []
+}
+```
+
+Rally v2 had not shipped when Rally v1 did.

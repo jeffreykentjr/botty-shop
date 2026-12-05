@@ -94,6 +94,10 @@ def run(project):
         )
 
     assert publish("preview4", "preview", 4)["concessions"][0]["ncr"] == "plus-size"
+    # verify replays the release with its concession waiving the rejection,
+    # against the holds in force at publication.
+    replayed = cli("verify", "preview4")["release"]
+    assert replayed["evidence_gate_open"] and replayed["holds"] == ["plus-size"]
     publish("preview6", "preview", 6, True)
     publish("retail4", "retail", 4, True)
     catalog["policy"]["requirements"] = {
@@ -166,6 +170,10 @@ def run(project):
     cli("publish", fixed, "night-recovered")
     assert cli("coverage", fixed)["scopes"][-1]["status"] == "covered"
     assert cli("history", "night-release")["at_release"]["edition"] == "night-release"
+    # Each edition still replays under the policy it was published with,
+    # though the policy and evidence changed afterward.
+    for edition in ("corrected", "preview4", "night-release", "night-recovered"):
+        assert cli("verify", edition)["verified"], edition
     print(
         "Nonconformance containment, repair, concession expiry and delegated independent coverage verified."
     )

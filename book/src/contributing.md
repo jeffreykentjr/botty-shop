@@ -25,12 +25,12 @@ cargo test --locked -p botty-release --features weak
 cargo build --locked
 python3 tools/club_racer.py
 python3 tools/inspect_deliveries.py
-for t in workflow assemblies fit quality publication_race handoff coachworks fleet_wheels; do
+for t in workflow assemblies fit quality ledger publication_race handoff coachworks fleet_wheels; do
   python3 tests/$t.py
 done
 ```
 
-`cargo test` covers preflight serialization, ledger triggers, the `botty-release` event schedules in both builds and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects:
+`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, the `botty-release` event schedules in both builds and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects:
 
 | Suite | What it exercises |
 | --- | --- |
@@ -38,6 +38,7 @@ done
 | `assemblies.py` | Nested mounts, revision binding, a local override and incompatible options |
 | `fit.py` | Fit measurement on rescaled wheel meshes, arch clearance at both sizes and a chassis datum |
 | `quality.py` | An NCR on the Panel Van's oversized tires and its repair, a scoped concession for the plus-size tires, and evidence withdrawal |
+| `ledger.py` | Release replay after a policy edit and a withdrawal, `--as-of` answers matching earlier ones across an NCR, a load and a withdrawal, the log over CLI and MCP, and tampering `verify` names |
 | `publication_race.py` | The weakened race counterexample replay and a CLI-against-MCP publication race |
 | `handoff.py` | Rebuilding a release from a handoff archive, with one source restricted |
 | `coachworks.py` | The optional parts shelf on nine cars, checked against exported vertices |

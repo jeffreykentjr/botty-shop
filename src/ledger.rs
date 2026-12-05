@@ -1,12 +1,81 @@
-//! The transaction is the visibility boundary for every shop operation.
+//! The transaction is the visibility boundary for every shop operation, and
+//! the ledger logs each one. A write transaction adds one numbered row to
+//! `tx`, hash-linked to the row before it, and lists the digest of every
+//! record it wrote in `writes`. Reads check records against those digests
+//! and can be held to what had been written by an earlier transaction.
+use super::{digest, encoded, now_ms};
 use anyhow::{Context, Result, ensure};
-use rusqlite::{Connection, OptionalExtension, params};
-use std::{path::Path, time::Duration};
-pub struct Ledger(Connection);
+use rusqlite::{Connection, OptionalExtension, params, types::ValueRef};
+use serde::Serialize;
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    path::Path,
+    time::Duration,
+};
+
+/// The operation a write transaction performs and the channel it arrived on.
+pub struct Writer {
+    pub action: String,
+    pub channel: &'static str,
+}
+
+pub struct Ledger {
+    db: Connection,
+    writer: Option<Writer>,
+    /// Records this transaction wrote, with the SHA-256 of each value.
+    pending: RefCell<BTreeMap<(String, String), String>>,
+    /// Reads see only records written by transactions up to this number.
+    horizon: Cell<Option<i64>>,
+}
+
+/// One logged transaction. Its hash is the SHA-256 of this struct encoded as
+/// the ledger encodes every record, so it covers the hash before it.
+#[derive(Clone, Serialize)]
+pub struct Transaction {
+    pub seq: i64,
+    pub prev: String,
+    pub recorded_unix_ms: i64,
+    pub action: String,
+    pub channel: String,
+    /// SHA-256 of the catalog in force, stored under `catalogs`.
+    pub catalog: Option<String>,
+    pub writes: Vec<Write>,
+}
+
+/// One record a transaction wrote and the SHA-256 of the value it wrote.
+#[derive(Clone, Serialize)]
+pub struct Write {
+    pub collection: String,
+    pub key: String,
+    pub sha256: String,
+}
+
+/// A logged transaction with its stored hash.
+pub struct Logged {
+    pub body: Transaction,
+    pub hash: String,
+}
+
+/// What `verify` finds when it recomputes the log against the records.
+pub struct Audit {
+    pub transactions: i64,
+    pub head: String,
+    pub records: usize,
+    /// The first place the hash chain fails to recompute.
+    pub broken: Option<String>,
+    /// Records no transaction logged.
+    pub unstamped: Vec<(String, String)>,
+    /// Records that differ from the digest their last transaction logged.
+    pub altered: Vec<(String, String)>,
+    /// Logged records that are no longer stored.
+    pub missing: Vec<(String, String)>,
+}
 
 impl Ledger {
-    pub fn open(dir: &Path, writing: bool) -> Result<Self> {
+    pub fn open(dir: &Path, writer: Option<Writer>) -> Result<Self> {
         let path = dir.join("ledger.sqlite");
+        let writing = writer.is_some();
         let db = if writing || path.exists() {
             if writing {
                 std::fs::create_dir_all(dir)?;
@@ -20,8 +89,8 @@ impl Ledger {
         // and a head may only advance to an event whose parent is the previous
         // head. The triggers refuse other edits, replacements and deletions at
         // write time from any SQL client that leaves the schema intact; readers
-        // check each content-addressed record against its digest, which catches
-        // edits made after dropping the triggers.
+        // check each record against the digest its transaction logged, which
+        // catches edits made after dropping the triggers.
         db.execute_batch(
             "CREATE TABLE IF NOT EXISTS records (
             collection TEXT NOT NULL, key TEXT NOT NULL, value BLOB NOT NULL,
@@ -54,56 +123,425 @@ impl Ledger {
             BEFORE DELETE ON records WHEN OLD.collection = 'heads'
             BEGIN SELECT RAISE(ABORT, 'append-only ledger: records cannot be deleted'); END;",
         )?;
+        // The log is append-only too, and a transaction can only extend the
+        // chain: its number follows the newest and it names the newest hash.
+        db.execute_batch(
+            "CREATE TABLE IF NOT EXISTS tx (seq INTEGER PRIMARY KEY, prev TEXT NOT NULL,
+            hash TEXT NOT NULL UNIQUE, recorded_unix_ms INTEGER NOT NULL, action TEXT NOT NULL,
+            channel TEXT NOT NULL, catalog TEXT) STRICT;
+            CREATE TABLE IF NOT EXISTS writes (tx INTEGER NOT NULL, collection TEXT NOT NULL,
+            key TEXT NOT NULL, sha256 TEXT NOT NULL, PRIMARY KEY (collection, key, tx))
+            STRICT, WITHOUT ROWID;
+            CREATE TRIGGER IF NOT EXISTS tx_append_only_update BEFORE UPDATE ON tx
+            BEGIN SELECT RAISE(ABORT, 'append-only ledger: transactions cannot be updated'); END;
+            CREATE TRIGGER IF NOT EXISTS tx_append_only_delete BEFORE DELETE ON tx
+            BEGIN SELECT RAISE(ABORT, 'append-only ledger: transactions cannot be deleted'); END;
+            CREATE TRIGGER IF NOT EXISTS tx_extends_chain BEFORE INSERT ON tx
+            WHEN NEW.seq IS NOT (SELECT COALESCE(MAX(seq), 0) + 1 FROM tx)
+            OR NEW.prev IS NOT COALESCE((SELECT hash FROM tx ORDER BY seq DESC LIMIT 1), '')
+            OR EXISTS (SELECT 1 FROM tx WHERE hash = NEW.hash)
+            BEGIN SELECT RAISE(ABORT, 'append-only ledger: a transaction extends the chain'); END;
+            CREATE TRIGGER IF NOT EXISTS writes_append_only_update BEFORE UPDATE ON writes
+            BEGIN SELECT RAISE(ABORT, 'append-only ledger: writes cannot be updated'); END;
+            CREATE TRIGGER IF NOT EXISTS writes_append_only_delete BEFORE DELETE ON writes
+            BEGIN SELECT RAISE(ABORT, 'append-only ledger: writes cannot be deleted'); END;
+            CREATE TRIGGER IF NOT EXISTS writes_join_newest BEFORE INSERT ON writes
+            WHEN NEW.tx IS NOT (SELECT MAX(seq) FROM tx) OR EXISTS (SELECT 1 FROM writes
+            WHERE collection=NEW.collection AND key=NEW.key AND tx=NEW.tx)
+            BEGIN SELECT RAISE(ABORT, 'append-only ledger: writes join the newest transaction'); END;",
+        )?;
         db.execute_batch(if writing { "BEGIN IMMEDIATE" } else { "BEGIN" })?;
-        Ok(Self(db))
+        let ledger = Self {
+            db,
+            writer,
+            pending: RefCell::default(),
+            horizon: Cell::new(None),
+        };
+        if writing {
+            ledger.import()?;
+        }
+        Ok(ledger)
     }
-    pub fn commit(&self) -> Result<()> {
-        Ok(self.0.execute_batch("COMMIT")?)
+
+    /// Log every record a ledger held before it kept a log, as one `import`
+    /// transaction at the start of the chain.
+    fn import(&self) -> Result<()> {
+        if self.tip()?.0 > 0 {
+            return Ok(());
+        }
+        let mut writes = Vec::new();
+        for (collection, key, value) in self.rows()? {
+            writes.push(Write {
+                collection,
+                key,
+                sha256: digest(&value),
+            });
+        }
+        if writes.is_empty() {
+            return Ok(());
+        }
+        self.seal("import", None, writes)
     }
-    pub fn get(&self, collection: &str, key: &str) -> Result<Option<Vec<u8>>> {
-        Ok(self
-            .0
+
+    fn seal(&self, action: &str, catalog: Option<&str>, writes: Vec<Write>) -> Result<()> {
+        let writer = self
+            .writer
+            .as_ref()
+            .context("Read-only transaction has writes")?;
+        let (last, prev) = self.tip()?;
+        let body = Transaction {
+            seq: last + 1,
+            prev,
+            recorded_unix_ms: now_ms()?.try_into()?,
+            action: action.into(),
+            channel: writer.channel.into(),
+            catalog: catalog.map(Into::into),
+            writes,
+        };
+        let hash = digest(&encoded(&body)?);
+        self.db.execute(
+            "INSERT INTO tx VALUES (?1,?2,?3,?4,?5,?6,?7)",
+            params![
+                body.seq,
+                body.prev,
+                hash,
+                body.recorded_unix_ms,
+                body.action,
+                body.channel,
+                body.catalog
+            ],
+        )?;
+        for w in &body.writes {
+            self.db.execute(
+                "INSERT INTO writes VALUES (?1,?2,?3,?4)",
+                params![body.seq, w.collection, w.key, w.sha256],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Log this transaction's writes, if it made any, under the catalog it
+    /// ran with, then commit.
+    pub fn commit(&self, catalog: Option<&str>) -> Result<()> {
+        let pending = std::mem::take(&mut *self.pending.borrow_mut());
+        if !pending.is_empty() {
+            let writes = pending
+                .into_iter()
+                .map(|((collection, key), sha256)| Write {
+                    collection,
+                    key,
+                    sha256,
+                })
+                .collect();
+            let action = self.writer.as_ref().map(|w| w.action.clone());
+            self.seal(&action.unwrap_or_default(), catalog, writes)?;
+        }
+        Ok(self.db.execute_batch("COMMIT")?)
+    }
+
+    pub fn writing(&self) -> bool {
+        self.writer.is_some()
+    }
+
+    /// Hold reads to what transactions up to `seq` had written.
+    pub fn set_horizon(&self, seq: Option<i64>) {
+        self.horizon.set(seq);
+    }
+
+    pub fn horizon(&self) -> Option<i64> {
+        self.horizon.get()
+    }
+
+    /// A record as stored now, whatever the horizon, after checking it
+    /// against the digest its newest transaction logged. A record no
+    /// transaction logged is returned as stored; `verify` reports it.
+    pub fn current(&self, collection: &str, key: &str) -> Result<Option<Vec<u8>>> {
+        let row: Option<(Vec<u8>, Option<String>)> = self
+            .db
             .query_row(
-                "SELECT value FROM records WHERE collection=?1 AND key=?2",
+                "SELECT value, (SELECT sha256 FROM writes w WHERE w.collection=r.collection
+                AND w.key=r.key ORDER BY tx DESC LIMIT 1) FROM records r
+                WHERE collection=?1 AND key=?2",
                 params![collection, key],
-                |r| r.get(0),
+                |r| Ok((bytes(r.get_ref(0)?), r.get(1)?)),
             )
-            .optional()?)
+            .optional()?;
+        let Some((value, logged)) = row else {
+            return Ok(None);
+        };
+        let pending = self
+            .pending
+            .borrow()
+            .get(&(collection.to_owned(), key.to_owned()))
+            .cloned();
+        if let Some(expected) = pending.or(logged) {
+            ensure!(
+                digest(&value) == expected,
+                "{} record digest mismatch: {collection} {key} differs from its logged digest",
+                noun(collection)
+            );
+        }
+        Ok(Some(value))
     }
+
+    /// Whether a transaction at or before the horizon wrote the record.
+    pub fn visible(&self, collection: &str, key: &str) -> Result<bool> {
+        let Some(horizon) = self.horizon.get() else {
+            return Ok(true);
+        };
+        Ok(self
+            .written(collection, key)?
+            .is_some_and(|seq| seq <= horizon))
+    }
+
+    /// The transaction that first wrote a record.
+    pub fn written(&self, collection: &str, key: &str) -> Result<Option<i64>> {
+        Ok(self.db.query_row(
+            "SELECT MIN(tx) FROM writes WHERE collection=?1 AND key=?2",
+            params![collection, key],
+            |r| r.get(0),
+        )?)
+    }
+
+    pub fn get(&self, collection: &str, key: &str) -> Result<Option<Vec<u8>>> {
+        // A head moves, so its value as of a past transaction comes from the
+        // review chain, which the session walks with `current`.
+        ensure!(
+            collection != "heads" || self.horizon.get().is_none(),
+            "Review heads as of a past transaction come from the review chain"
+        );
+        if !self.visible(collection, key)? {
+            return Ok(None);
+        }
+        self.current(collection, key)
+    }
+
     pub fn require(&self, collection: &str, key: &str) -> Result<Vec<u8>> {
         self.get(collection, key)?
             .with_context(|| format!("Missing {collection} record {key}"))
     }
+
     pub fn insert(&self, collection: &str, key: &str, bytes: &[u8]) -> Result<()> {
+        ensure!(
+            self.writing(),
+            "Read-only command tried to write {collection} {key}"
+        );
         if let Some(existing) = self.get(collection, key)? {
             ensure!(
                 existing == bytes,
                 "Immutable {collection} record {key} has different contents"
             );
         } else {
-            self.0.execute(
+            self.db.execute(
                 "INSERT INTO records VALUES (?1,?2,?3)",
                 params![collection, key, bytes],
             )?;
+            self.pending
+                .borrow_mut()
+                .insert((collection.into(), key.into()), digest(bytes));
         }
         Ok(())
     }
+
     /// Advance a candidate's review head to a newly appended event.
     pub fn set_head(&self, candidate: &str, id: &str) -> Result<()> {
-        let sql = if self.get("heads", candidate)?.is_some() {
+        ensure!(
+            self.writing(),
+            "Read-only command tried to move review head {candidate}"
+        );
+        let sql = if self.current("heads", candidate)?.is_some() {
             "UPDATE records SET value=?2 WHERE collection='heads' AND key=?1"
         } else {
             "INSERT INTO records VALUES ('heads',?1,?2)"
         };
-        self.0.execute(sql, params![candidate, id.as_bytes()])?;
+        self.db.execute(sql, params![candidate, id.as_bytes()])?;
+        self.pending
+            .borrow_mut()
+            .insert(("heads".into(), candidate.into()), digest(id.as_bytes()));
         Ok(())
     }
+
     pub fn keys(&self, collection: &str) -> Result<Vec<String>> {
+        let mut q = self.db.prepare(
+            "SELECT key FROM records r WHERE collection=?1 AND (?2 IS NULL OR
+            (SELECT MIN(tx) FROM writes w WHERE w.collection=r.collection AND w.key=r.key) <= ?2)
+            ORDER BY key",
+        )?;
+        Ok(
+            q.query_map(params![collection, self.horizon.get()], |row| row.get(0))?
+                .collect::<rusqlite::Result<_>>()?,
+        )
+    }
+
+    /// The newest transaction's number and hash: `(0, "")` before the first.
+    pub fn tip(&self) -> Result<(i64, String)> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT seq, hash FROM tx ORDER BY seq DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?
+            .unwrap_or((0, String::new())))
+    }
+
+    /// The newest transaction recorded at or before a time, or 0.
+    pub fn at_or_before(&self, unix_ms: i64) -> Result<i64> {
+        Ok(self.db.query_row(
+            "SELECT COALESCE(MAX(seq), 0) FROM tx WHERE recorded_unix_ms <= ?1",
+            [unix_ms],
+            |r| r.get(0),
+        )?)
+    }
+
+    /// The catalog in force at transaction `seq`: the one the newest
+    /// transaction up to it recorded.
+    pub fn catalog_at(&self, seq: i64) -> Result<Option<String>> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT catalog FROM tx WHERE seq <= ?1 AND catalog IS NOT NULL
+                ORDER BY seq DESC LIMIT 1",
+                [seq],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
+    /// Every transaction after `after`, in order, with the writes it logged.
+    pub fn transactions(&self, after: i64) -> Result<Vec<Logged>> {
+        let mut writes = BTreeMap::<i64, Vec<Write>>::new();
+        let mut q = self.db.prepare(
+            "SELECT tx, collection, key, sha256 FROM writes WHERE tx > ?1
+            ORDER BY tx, collection, key",
+        )?;
+        for row in q.query_map([after], |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                Write {
+                    collection: r.get(1)?,
+                    key: r.get(2)?,
+                    sha256: r.get(3)?,
+                },
+            ))
+        })? {
+            let (tx, write) = row?;
+            writes.entry(tx).or_default().push(write);
+        }
+        let mut q = self.db.prepare(
+            "SELECT seq, prev, hash, recorded_unix_ms, action, channel, catalog FROM tx
+            WHERE seq > ?1 ORDER BY seq",
+        )?;
+        let rows = q.query_map([after], |r| {
+            Ok(Logged {
+                body: Transaction {
+                    seq: r.get(0)?,
+                    prev: r.get(1)?,
+                    recorded_unix_ms: r.get(3)?,
+                    action: r.get(4)?,
+                    channel: r.get(5)?,
+                    catalog: r.get(6)?,
+                    writes: Vec::new(),
+                },
+                hash: r.get(2)?,
+            })
+        })?;
+        let mut logged = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+        for t in &mut logged {
+            t.body.writes = writes.remove(&t.body.seq).unwrap_or_default();
+        }
+        Ok(logged)
+    }
+
+    fn rows(&self) -> Result<Vec<(String, String, Vec<u8>)>> {
         let mut q = self
-            .0
-            .prepare("SELECT key FROM records WHERE collection=?1 ORDER BY key")?;
-        Ok(q.query_map([collection], |row| row.get(0))?
-            .collect::<rusqlite::Result<_>>()?)
+            .db
+            .prepare("SELECT collection, key, value FROM records ORDER BY collection, key")?;
+        Ok(
+            q.query_map([], |r| Ok((r.get(0)?, r.get(1)?, bytes(r.get_ref(2)?))))?
+                .collect::<rusqlite::Result<_>>()?,
+        )
+    }
+
+    /// Recompute the hash chain and check every stored record against the
+    /// digest its newest transaction logged.
+    pub fn audit(&self) -> Result<Audit> {
+        let log = self.transactions(0)?;
+        let mut broken = None;
+        let mut prev = String::new();
+        for (i, t) in log.iter().enumerate() {
+            let seq = t.body.seq;
+            let problem = if seq != i as i64 + 1 {
+                Some(format!("Transaction {seq} follows transaction {i}"))
+            } else if t.body.prev != prev {
+                Some(format!(
+                    "Transaction {seq} does not name the hash of transaction {i}"
+                ))
+            } else if digest(&encoded(&t.body)?) != t.hash {
+                Some(format!("Transaction {seq} differs from its hash"))
+            } else {
+                None
+            };
+            if problem.is_some() {
+                broken = problem;
+                break;
+            }
+            prev = t.hash.clone();
+        }
+        let orphan: Option<i64> = self.db.query_row(
+            "SELECT MIN(tx) FROM writes WHERE tx NOT IN (SELECT seq FROM tx)",
+            [],
+            |r| r.get(0),
+        )?;
+        if let (None, Some(seq)) = (&broken, orphan) {
+            broken = Some(format!(
+                "Writes name transaction {seq}, which is not logged"
+            ));
+        }
+        let mut logged = BTreeMap::new();
+        for t in &log {
+            for w in &t.body.writes {
+                logged.insert((w.collection.clone(), w.key.clone()), w.sha256.clone());
+            }
+        }
+        let rows = self.rows()?;
+        let mut audit = Audit {
+            transactions: log.len() as i64,
+            head: log.last().map(|t| t.hash.clone()).unwrap_or_default(),
+            records: rows.len(),
+            broken,
+            unstamped: Vec::new(),
+            altered: Vec::new(),
+            missing: Vec::new(),
+        };
+        for (collection, key, value) in rows {
+            match logged.remove(&(collection.clone(), key.clone())) {
+                None => audit.unstamped.push((collection, key)),
+                Some(sha) if sha != digest(&value) => audit.altered.push((collection, key)),
+                Some(_) => {}
+            }
+        }
+        audit.missing = logged.into_keys().collect();
+        Ok(audit)
+    }
+}
+
+/// A stored value's bytes; raw SQL can store text where the shop stores blobs.
+fn bytes(value: ValueRef) -> Vec<u8> {
+    match value {
+        ValueRef::Blob(b) | ValueRef::Text(b) => b.to_vec(),
+        _ => Vec::new(),
+    }
+}
+
+/// How a digest mismatch names the record.
+fn noun(collection: &str) -> &'static str {
+    match collection {
+        "editions" | "releases" => "Release",
+        "candidates" => "Candidate",
+        "events" | "heads" => "Review",
+        _ => "Ledger",
     }
 }
 
@@ -111,10 +549,17 @@ impl Ledger {
 mod tests {
     use super::*;
 
+    fn writer() -> Option<Writer> {
+        Some(Writer {
+            action: "test".into(),
+            channel: "cli",
+        })
+    }
+
     #[test]
     fn raw_sql_cannot_rewrite_or_remove_records() {
         let dir = tempfile::tempdir().unwrap();
-        let ledger = Ledger::open(dir.path(), true).unwrap();
+        let ledger = Ledger::open(dir.path(), writer()).unwrap();
         ledger.insert("editions", "street-v1", b"frozen").unwrap();
         let event = |parent: &str| format!(r#"{{"candidate":"abc","parent":"{parent}"}}"#);
         ledger
@@ -129,7 +574,7 @@ mod tests {
         assert!(ledger.set_head("abc", "second").is_err());
         ledger.set_head("abc", "first").unwrap();
         ledger.set_head("abc", "second").unwrap();
-        ledger.commit().unwrap();
+        ledger.commit(None).unwrap();
 
         let raw = Connection::open(dir.path().join("ledger.sqlite")).unwrap();
         for sql in [
@@ -153,8 +598,118 @@ mod tests {
                 .insert("editions", "street-v1", b"rewritten")
                 .is_err()
         );
-        let reader = Ledger::open(dir.path(), false).unwrap();
+        let reader = Ledger::open(dir.path(), None).unwrap();
         assert_eq!(reader.require("editions", "street-v1").unwrap(), b"frozen");
         assert_eq!(reader.require("heads", "abc").unwrap(), b"second");
+    }
+
+    /// Each write transaction becomes one logged transaction naming the hash
+    /// before it; reads can be held to an earlier one, and the audit names
+    /// raw-SQL inserts, edits and a rewritten log entry.
+    #[test]
+    fn transactions_form_a_hash_chain() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |records: &[(&str, &str)]| {
+            let ledger = Ledger::open(dir.path(), writer()).unwrap();
+            for (key, value) in records {
+                ledger.insert("parts", key, value.as_bytes()).unwrap();
+            }
+            ledger.commit(Some("catalog-digest")).unwrap();
+        };
+        write(&[("a@1", "one")]);
+        write(&[("b@1", "two"), ("c@1", "three")]);
+        write(&[("a@1", "one")]);
+
+        let reader = Ledger::open(dir.path(), None).unwrap();
+        let log = reader.transactions(0).unwrap();
+        assert_eq!(
+            log.len(),
+            2,
+            "a transaction that writes nothing is not logged"
+        );
+        assert_eq!(log[1].body.prev, log[0].hash);
+        assert_eq!(log[1].body.writes.len(), 2);
+        assert_eq!(
+            reader.catalog_at(2).unwrap().as_deref(),
+            Some("catalog-digest")
+        );
+        assert!(reader.insert("parts", "d@1", b"four").is_err());
+        let audit = reader.audit().unwrap();
+        assert!(audit.broken.is_none() && audit.unstamped.is_empty() && audit.altered.is_empty());
+
+        reader.set_horizon(Some(1));
+        assert_eq!(reader.keys("parts").unwrap(), ["a@1"]);
+        assert!(reader.get("parts", "b@1").unwrap().is_none());
+        reader.set_horizon(None);
+        drop(reader);
+
+        let raw = Connection::open(dir.path().join("ledger.sqlite")).unwrap();
+        for sql in [
+            "UPDATE tx SET action='forged'",
+            "DELETE FROM tx",
+            "INSERT OR REPLACE INTO tx SELECT * FROM tx WHERE seq=1",
+            "UPDATE writes SET sha256='00'",
+            "DELETE FROM writes",
+            "INSERT INTO writes VALUES (1,'parts','z@1','00')",
+        ] {
+            let err = raw.execute(sql, []).unwrap_err().to_string();
+            assert!(err.contains("append-only ledger"), "{sql}: {err}");
+        }
+        raw.execute_batch(
+            "INSERT INTO records VALUES ('parts','ghost@1',x'00');
+            DROP TRIGGER records_append_only_update;
+            UPDATE records SET value=CAST('uno' AS BLOB) WHERE key='a@1';
+            DROP TRIGGER tx_append_only_update;
+            UPDATE tx SET action='forged' WHERE seq=2;",
+        )
+        .unwrap();
+        let reader = Ledger::open(dir.path(), None).unwrap();
+        let audit = reader.audit().unwrap();
+        let named =
+            |rows: &[(String, String)]| rows.iter().map(|r| r.1.clone()).collect::<Vec<_>>();
+        assert_eq!(named(&audit.unstamped), ["ghost@1"]);
+        assert_eq!(named(&audit.altered), ["a@1"]);
+        assert_eq!(
+            audit.broken.as_deref(),
+            Some("Transaction 2 differs from its hash")
+        );
+        let err = reader.get("parts", "a@1").unwrap_err().to_string();
+        assert!(err.contains("differs from its logged digest"), "{err}");
+    }
+
+    /// A ledger written before the log existed stays readable, and its next
+    /// write logs every record it held as one `import` transaction first.
+    #[test]
+    fn a_ledger_from_before_the_log_is_imported() {
+        let dir = tempfile::tempdir().unwrap();
+        let raw = Connection::open(dir.path().join("ledger.sqlite")).unwrap();
+        raw.execute_batch(
+            "CREATE TABLE records (collection TEXT NOT NULL, key TEXT NOT NULL,
+            value BLOB NOT NULL, PRIMARY KEY (collection, key)) WITHOUT ROWID;
+            INSERT INTO records VALUES ('parts','a@1',CAST('one' AS BLOB)),
+            ('editions','street-v1',CAST('frozen' AS BLOB));",
+        )
+        .unwrap();
+        drop(raw);
+
+        let reader = Ledger::open(dir.path(), None).unwrap();
+        assert_eq!(reader.require("parts", "a@1").unwrap(), b"one");
+        let audit = reader.audit().unwrap();
+        assert_eq!((audit.transactions, audit.unstamped.len()), (0, 2));
+        drop(reader);
+
+        let ledger = Ledger::open(dir.path(), writer()).unwrap();
+        ledger.insert("parts", "b@1", b"two").unwrap();
+        ledger.commit(None).unwrap();
+        let log = ledger.transactions(0).unwrap();
+        let shape: Vec<_> = log
+            .iter()
+            .map(|t| (t.body.action.as_str(), t.body.writes.len()))
+            .collect();
+        assert_eq!(shape, [("import", 2), ("test", 1)]);
+        let audit = ledger.audit().unwrap();
+        assert!(audit.broken.is_none() && audit.unstamped.is_empty() && audit.altered.is_empty());
+        ledger.set_horizon(Some(1));
+        assert_eq!(ledger.keys("parts").unwrap(), ["a@1"]);
     }
 }

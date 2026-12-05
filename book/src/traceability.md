@@ -205,3 +205,5 @@ botty-shop trace-back tour
 `grounds` holds each release's review records. The first installation's observations attach `inspections/rally-v2-engines.json` and `inspections/godot-rally-v2.png`; the second's attach Rally v1's two files.
 
 The second installation traces to Rally v1 even though its package was built for Rally v2, and Rally v1's evidence is intact. Each attachment in the full response carries its SHA-256 for checking against what reviewers saw.
+
+`impact` and `trace-back` also take `--as-of`, like the review queries, and answer as they did at an earlier edition, transaction or time ([Core model](model.md#the-transaction-log)).
