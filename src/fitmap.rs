@@ -135,6 +135,9 @@ pub struct FitMap {
     orderable: String,
     fitting: String,
     base_fits: bool,
+    /// Whole-catalog preflight: trims that do not resolve and rules that can never fire.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    catalog: Vec<PreflightError>,
     findings: Vec<FitFinding>,
     options: Vec<OptionRow>,
     /// Catalog rules that would make every orderable car fit.
@@ -176,6 +179,64 @@ struct Space {
 }
 
 impl Session {
+    /// Checks over the whole catalog rather than one order: every trim resolves, and every
+    /// rule names positions and parts that exist with matching kinds, so none is inert.
+    fn catalog_checks(&self, catalog: &Catalog) -> Result<Vec<PreflightError>> {
+        let mut out = Vec::new();
+        for (name, trim) in &catalog.trims {
+            let mut selected = catalog.base.clone();
+            selected.extend(trim.select.clone());
+            let mut errors = Vec::new();
+            self.resolve_assembly(catalog, &selected, false, &mut errors)?;
+            for e in errors {
+                if !matches!(e, PreflightError::ExcludedOption { .. }) {
+                    out.push(PreflightError::TrimInvalid {
+                        trim: name.clone(),
+                        detail: e.to_string(),
+                    });
+                }
+            }
+        }
+        let mut errors = Vec::new();
+        let base = self.resolve_assembly(catalog, &catalog.base, false, &mut errors)?;
+        let mut kinds: Map<Kind> = catalog.slots.clone();
+        for (path, leaf) in &base.leaves {
+            kinds.insert(
+                path.clone(),
+                serde_json::from_value(leaf["part"]["kind"].clone())?,
+            );
+        }
+        for (path, id) in &base.assemblies {
+            if let Some(a) = catalog.assemblies.get(id) {
+                kinds.insert(path.clone(), a.kind.clone());
+            }
+        }
+        for (name, rule) in &catalog.rules {
+            for (role, id) in rule.when.iter().chain(&rule.requires).chain(&rule.excludes) {
+                let found = catalog
+                    .parts
+                    .get(id)
+                    .map(|p| &p.kind)
+                    .or_else(|| catalog.assemblies.get(id).map(|a| &a.kind));
+                let detail = match (kinds.get(role), found) {
+                    (None, _) => Some(format!("{role} is not a position in the base car")),
+                    (_, None) => Some(format!("{id} is not in the catalog")),
+                    (Some(k), Some(f)) if k != f => {
+                        Some(format!("{role} takes {}, {id} is {}", k.0, f.0))
+                    }
+                    _ => None,
+                };
+                if let Some(detail) = detail {
+                    out.push(PreflightError::InertRule {
+                        rule: name.clone(),
+                        detail,
+                    });
+                }
+            }
+        }
+        Ok(out)
+    }
+
     fn fit_space(&self, catalog: &Catalog, found: &mut Vec<FitFinding>) -> Result<Space> {
         let mut errors = Vec::new();
         let base = self.resolve_assembly(catalog, &catalog.base, false, &mut errors)?;
@@ -337,6 +398,7 @@ impl Session {
             fs::write(&path, [encoded(&catalog)?, b"\n".to_vec()].concat())?;
         }
         let catalog = self.catalog()?;
+        let checks = self.catalog_checks(&catalog)?;
         let mut findings = Vec::new();
         let space = self.fit_space(&catalog, &mut findings)?;
         let (facts, sha) = self.fit_facts(&catalog, &space)?;
@@ -356,6 +418,7 @@ impl Session {
             }
         }
         Ok(json!(FitMap {
+            catalog: checks,
             facts_sha256: sha,
             method: facts.method.clone(),
             ..map
@@ -881,6 +944,7 @@ fn evaluate(
         orderable: orderable.to_string(),
         fitting: fitting.to_string(),
         base_fits,
+        catalog: Vec::new(),
         findings,
         options,
         proposed_rules: proposed,

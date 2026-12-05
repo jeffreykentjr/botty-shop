@@ -93,6 +93,19 @@ with tempfile.TemporaryDirectory() as tmp:
     c.pop("rules")
     (p / "botty.json").write_text(json.dumps(c))
 
+    # A rule with a mistyped position would never fire; the catalog check says so.
+    c = json.loads((p / "botty.json").read_text())
+    c["rules"] = {"typo": {"when": {"Body": "body.panel-van@1"}, "excludes": {"WheelFL__Tyre": "tire.slick@1"}}}
+    (p / "botty.json").write_text(json.dumps(c))
+    inert = cli("fit-map")["catalog"]
+    assert [(v["code"], v["path"]) for v in inert] == [("inert-rule", "rules.typo")], inert
+    c.pop("rules")
+    c["trims"]["broken"] = {"select": {"Equipment__Front": "front.missing@1"}}
+    (p / "botty.json").write_text(json.dumps(c))
+    assert [v["code"] for v in cli("fit-map")["catalog"]] == ["trim-invalid"]
+    c["trims"].pop("broken")
+    (p / "botty.json").write_text(json.dumps(c))
+
     # Slowing the steering revives the released tire: the lock is what bites.
     c = json.loads((p / "botty.json").read_text())
     for slot in ("WheelFL", "WheelFR"):

@@ -101,6 +101,16 @@ pub enum PreflightError {
         selected: Option<String>,
         condition: String,
     },
+    /// A rule names a position or part that does not exist, so it can never fire.
+    InertRule {
+        rule: String,
+        detail: String,
+    },
+    /// A catalog trim does not resolve to a valid car.
+    TrimInvalid {
+        trim: String,
+        detail: String,
+    },
     /// A selection meets an option rule's condition and picks a choice it excludes.
     ExcludedOption {
         rule: String,
@@ -161,6 +171,8 @@ impl PreflightError {
             EmptyRule { .. } => "empty-rule",
             MissingRequired { .. } => "missing-required",
             ExcludedOption { .. } => "excluded-option",
+            InertRule { .. } => "inert-rule",
+            TrimInvalid { .. } => "trim-invalid",
             StalePin { .. } => "stale-pin",
             RevisionRebind { .. } => "revision-rebind",
             SourceRebind { .. } => "source-rebind",
@@ -194,7 +206,11 @@ impl PreflightError {
             UnknownRequest { request } | RequestBaseline { request } => {
                 format!("requests.{request}")
             }
-            EmptyRule { rule } | MissingRequired { rule, .. } | ExcludedOption { rule, .. } => {
+            TrimInvalid { trim, .. } => format!("trims.{trim}"),
+            EmptyRule { rule }
+            | MissingRequired { rule, .. }
+            | ExcludedOption { rule, .. }
+            | InertRule { rule, .. } => {
                 format!("rules.{rule}")
             }
             StalePin { file } => format!("pins.{file}"),
@@ -207,7 +223,10 @@ impl PreflightError {
     pub fn detail(&self) -> String {
         use PreflightError::*;
         match self {
-            InvalidCatalog { detail } | NonFinite { detail, .. } => detail.clone(),
+            InvalidCatalog { detail }
+            | NonFinite { detail, .. }
+            | InertRule { detail, .. }
+            | TrimInvalid { detail, .. } => detail.clone(),
             UnsupportedSchema { version } => format!("Unsupported catalog version {version}"),
             SchemaFeature { feature } => format!("{feature} require schema version 2"),
             NoMounts => "Declare at least one mount".into(),
