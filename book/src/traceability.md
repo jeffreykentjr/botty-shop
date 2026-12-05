@@ -170,12 +170,12 @@ botty-shop trace-back tour
 
 ```text
 tour/first: load tour-clean installed 9471898
-  rally-v2 (receipt a9b7377)
+  rally-v2 (receipt 06a16ac)
   REQUIREMENT  AT RELEASE  NOW           EVIDENCE
   car.engine   accept      accept        inspections/rally-v2-engines.json
   WheelFL.fit  accept      needs-review  inspections/godot-rally-v2.png
 tour/second: load tour-old installed 54695b3
-  rally-v1 (receipt 89a7605)
+  rally-v1 (receipt c00115e)
   REQUIREMENT  AT RELEASE  NOW     EVIDENCE
   car.engine   accept      accept  inspections/rally-v1-engines.json
   WheelFL.fit  accept      accept  inspections/godot-rally-v1.png

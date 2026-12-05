@@ -18,6 +18,9 @@ use std::{
 /// The role that may change the signers or the release policy.
 pub const RELEASE_MANAGER: &str = "release-manager";
 
+/// The commands that may change the signers or the release policy.
+pub const CATALOG_AUTHORITY: [&str; 3] = ["trust", "untrust", "policy"];
+
 /// One trusted signer as `botty.json` pins it under `signers`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -214,10 +217,12 @@ pub fn pinned(catalog: &Value) -> Result<Signers> {
 /// one in force before it, to `next`, the one it records. The signers in
 /// force are `prior`'s; a project's first signers pin themselves in `next`.
 /// Changing the signers or the release policy takes the release-manager
-/// role. Returns the signer's entry.
+/// role and one of the commands in [`CATALOG_AUTHORITY`], so a hand edit to
+/// either is never logged by an unrelated write. Returns the signer's entry.
 pub fn admit(
     prior: Option<&Value>,
     next: Option<&Value>,
+    action: &str,
     name: &str,
     public_key: &str,
 ) -> Result<Signer> {
@@ -250,6 +255,12 @@ pub fn admit(
     let changed = next.is_some()
         && (field(prior, "signers") != field(next, "signers")
             || field(prior, "policy") != field(next, "policy"));
+    refuse_unless!(
+        before.is_empty() || !changed || CATALOG_AUTHORITY.contains(&action),
+        "catalog-drift",
+        json!({"signer": name, "action": action, "allowed": CATALOG_AUTHORITY}),
+        "botty.json's signers or policy changed outside `trust`, `untrust` and `policy`; {action} does not log that change"
+    );
     refuse_unless!(
         before.is_empty() || !changed || entry.roles.contains(RELEASE_MANAGER),
         "lacks-authority",
@@ -301,9 +312,15 @@ mod tests {
                 .code
         };
         // The first signers pin themselves.
-        admit(None, Some(&first), "ana", &ana.public_key()).unwrap();
+        admit(None, Some(&first), "trust", "ana", &ana.public_key()).unwrap();
         assert_eq!(
-            code(admit(None, Some(&json!({})), "ana", &ana.public_key())),
+            code(admit(
+                None,
+                Some(&json!({})),
+                "init",
+                "ana",
+                &ana.public_key()
+            )),
             "no-signers"
         );
         // A signer added in the same transaction is not yet in force.
@@ -313,13 +330,25 @@ mod tests {
             &[],
         );
         assert_eq!(
-            code(admit(Some(&first), Some(&both), "lea", &lea.public_key())),
+            code(admit(
+                Some(&first),
+                Some(&both),
+                "trust",
+                "lea",
+                &lea.public_key()
+            )),
             "untrusted-signer"
         );
-        admit(Some(&first), Some(&both), "ana", &ana.public_key()).unwrap();
+        admit(Some(&first), Some(&both), "trust", "ana", &ana.public_key()).unwrap();
         // A key the catalog does not pin for the name is refused.
         assert_eq!(
-            code(admit(Some(&both), None, "lea", &ana.public_key())),
+            code(admit(
+                Some(&both),
+                None,
+                "evidence",
+                "lea",
+                &ana.public_key()
+            )),
             "untrusted-signer"
         );
         // Only a release manager changes the policy or the signers.
@@ -328,12 +357,39 @@ mod tests {
             code(admit(
                 Some(&both),
                 Some(&stricter),
+                "policy",
                 "lea",
                 &lea.public_key()
             )),
             "lacks-authority"
         );
-        admit(Some(&both), Some(&stricter), "ana", &ana.public_key()).unwrap();
-        admit(Some(&both), Some(&both), "lea", &lea.public_key()).unwrap();
+        admit(
+            Some(&both),
+            Some(&stricter),
+            "policy",
+            "ana",
+            &ana.public_key(),
+        )
+        .unwrap();
+        admit(
+            Some(&both),
+            Some(&both),
+            "evidence",
+            "lea",
+            &lea.public_key(),
+        )
+        .unwrap();
+        // A hand edit to the policy is not logged by an unrelated write, even
+        // a release manager's.
+        assert_eq!(
+            code(admit(
+                Some(&both),
+                Some(&stricter),
+                "propose",
+                "ana",
+                &ana.public_key()
+            )),
+            "catalog-drift"
+        );
     }
 }

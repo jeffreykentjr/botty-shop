@@ -1,6 +1,6 @@
 # Provenance
 
-From any saved car or released GLB, Botty Shop walks back to the exact source bytes the car was composed from. Every link names the key that signed it, every check runs offline on a copy of the project directory, and a release rebuilds byte for byte from what the ledger recorded.
+From any saved car or released GLB, Botty Shop walks back to the exact source bytes the car was composed from. Every link names its signer, the report lists each signer's public key, every check runs offline on a copy of the project directory, and a release rebuilds byte for byte from what the ledger recorded.
 
 The chain has seven links:
 
@@ -14,7 +14,7 @@ The chain has seven links:
 | Part revisions | The signer of the first proposal that used them | The part's binding to its source bytes |
 | Pinned source files | The signer whose transaction first recorded the catalog that pinned them | The files in the project |
 
-This chapter continues in the `trace` project from [As-built traceability](traceability.md).
+This chapter continues in the `trace` project from [As-built traceability](traceability.md). That project comes from its own showcase run, so its receipts and envelopes differ from the demo's.
 
 ## Signed package loads
 
@@ -45,7 +45,7 @@ LINK         RECORD                                                             
 save         tour/second, load tour-old                                             showcase maker    33  yes
 load         tour-old, requested.car 54695b3, bytes of rally-v1                     track packager    30  yes
 release      rally-v1, GLB 54695b3                                                  showcase maker    20  yes
-attestation  envelope 0b831c0                                                       showcase maker    21  yes
+attestation  envelope 8d76423                                                       showcase maker    21  yes
 decision     rally-v1/3 car.engine, accept at release, accept now                   showcase maker    16  yes
 decision     rally-v1/5 WheelFL.fit, accept at release, accept now                  showcase maker    19  yes
 observation  rally-v1/engine car.engine, inspections/rally-v1-engines.json 16e60b0  engine rehearsal  15  yes
@@ -58,12 +58,16 @@ part         wheel.rl@1 at WheelRL                                              
 part         wheel.rr@1 at WheelRR                                                  showcase maker    5   yes
 source       parts/rally-v1.glb 3c60f81                                             showcase maker    4   yes
 stale pack  tour-old was built for rally-v2 (9471898) and ran requested.car with the bytes of rally-v1 (54695b3)
+keys        engine rehearsal key 052a171
+            fit inspector key d01c8c7
+            showcase maker key 80e7f09
+            track packager key ecec9b7
 verified    yes
 ```
 
-The load was built for Rally v2 and ran Rally v1's bytes, so the chain continues through Rally v1's release, its decisions and evidence, to `parts/rally-v1.glb`, the one source file Rally v1 was composed from. The decision rows show each decision at release and now; `provenance rally-v2` shows `rally-v2/5` accepted at release and `needs-review` now, after the withdrawal in [As-built traceability](traceability.md#trace-an-observation-forward). A GLB file finds its release by digest, so `provenance .botty-shop/exports/rally-v2.glb` starts at Rally v2. `--json` returns every link with full digests and both signers of a load: the packager and the signer who registered it.
+The load was built for Rally v2 and ran Rally v1's bytes, so the chain continues through Rally v1's release, its decisions and evidence, to `parts/rally-v1.glb`, the one source file Rally v1 was composed from. The decision rows show each decision at release and now; `provenance rally-v2` shows `rally-v2/5` accepted at release and `needs-review` now, after the withdrawal in [As-built traceability](traceability.md#trace-an-observation-forward). A GLB file finds its release by digest, so `provenance .botty-shop/exports/rally-v2.glb` starts at Rally v2. `--json` returns every link with full digests and both signers of a load: the packager and the signer who registered it. `keys` gives the start of each signer's public key. `--trust` takes the public key the first transaction must carry, or the name of a local key, as `verify --trust` does, so a project rebuilt under other keys with the same signer names fails the verdict.
 
-A link fails when its record differs from the digest its transaction logged, when its transaction's signature or signer does not verify, when an attachment's bytes changed, or when a source file in the project no longer has its pinned digest. The last line gives the verdict and lists any problems.
+A link fails when its record differs from the digest its transaction logged, when its transaction's signature or signer does not verify, when an attachment's bytes changed, or when a source file in the project no longer has its pinned digest. The last line gives the verdict, `yes` or `no`, with any problems listed under it.
 
 ## Release attestations
 
@@ -77,7 +81,7 @@ botty-shop attest rally-v2
 attested   rally-v2 in .botty-shop/exports/rally-v2.intoto.jsonl
 subject    rally-v2.glb sha256 9471898
 predicate  SLSA provenance v1, 5 resolved dependencies, 8 byproducts
-signed     showcase maker, envelope 3eff48e
+signed     showcase maker, envelope 10f4514
 ```
 
 The statement is built from the ledger alone, so the same ledger always gives the same statement:
@@ -95,7 +99,7 @@ The envelope is kept in the ledger and written to `.botty-shop/exports/EDITION.i
 
 ## Verify and rebuild a release
 
-`verify EDITION` checks the attestation with the release replay: a release manager in force when it was recorded signed it, and its statement matches the one the ledger gives now. `--attestation FILE` checks a copy instead. `--rebuild` recomposes the GLB in a scratch directory from the pinned source files and the bundled composer, and requires the released bytes:
+`verify EDITION` checks the attestation with the release replay: a release manager in force when it was recorded signed it, its statement matches the one the ledger gives now, and the exported `.intoto.jsonl` beside the GLB is the ledger's copy byte for byte, as the exported GLB must be the released bytes. `--attestation FILE` checks another copy instead. `--rebuild` recomposes the GLB in a scratch directory from the pinned source files and the bundled composer, and requires the released bytes:
 
 ```sh
 botty-shop verify rally-v2 --rebuild
@@ -103,9 +107,11 @@ botty-shop verify rally-v2 --rebuild
 
 ```text
 ledger    34 transactions, hash chain intact, 69 records match their logged digests
-signed    engine rehearsal 3, fit inspector 4, showcase maker 27, each trusted when it signed
-release   rally-v2 replays from receipt a9b7377: 2 of 2 decisions match, gate open, 5 review records
-attested  by showcase maker, envelope 3eff48e, statement matches the ledger
+head      f0392d8d0e0e3603bcd2dcd1a64bc3ce997365e29ece2b26153a38d95555ffd5
+signed    engine rehearsal 3 (key 052a171), fit inspector 4 (key d01c8c7), showcase maker 27 (key 80e7f09), each trusted when it signed
+catalog   signers or policy changed at tx:1 (init), tx:2 (trust), tx:3 (trust), tx:4 (trust)
+release   rally-v2 replays from receipt 06a16ac: 2 of 2 decisions match, gate open, 5 review records
+attested  by showcase maker, envelope 10f4514, statement matches the ledger
 rebuilt   9471898 from 2 pinned source files with composer c54501a, byte-identical to the release
 verified  yes
 ```
@@ -126,11 +132,12 @@ Error: Verification found 1 problem
 
 ## Check an attestation without Botty Shop
 
-`tools/intoto_verify.py` checks an envelope with the in-toto project's own Python libraries: [securesystemslib](https://github.com/secure-systems-lab/securesystemslib) verifies the DSSE signature, and [in-toto-attestation](https://github.com/in-toto/attestation) parses the statement and its SLSA predicate against their published schemas. Give it the public key `botty.json` pins for the release manager:
+`tools/intoto_verify.py` checks an envelope with the in-toto project's own Python libraries: [securesystemslib](https://github.com/secure-systems-lab/securesystemslib) verifies the DSSE signature, and [in-toto-attestation](https://github.com/in-toto/attestation) parses the statement and its SLSA predicate against their published schemas. Give it the public key `botty.json` pins for the release manager, and the GLB with `--artifact` to require the subject's SHA-256 too:
 
 ```sh
 key=$(python3 -c 'import json; print(json.load(open("botty.json"))["signers"]["showcase maker"]["public_key"])')
-uv run -q ../tools/intoto_verify.py .botty-shop/exports/rally-v2.intoto.jsonl --key "$key"
+uv run -q ../tools/intoto_verify.py .botty-shop/exports/rally-v2.intoto.jsonl --key "$key" \
+  --artifact .botty-shop/exports/rally-v2.glb
 ```
 
 ```text
@@ -139,4 +146,4 @@ builder   https://github.com/jeffreykentjr/botty-shop
 inputs    5 resolved dependencies
 ```
 
-`tests/provenance.py` runs both verifiers on the real envelope, which both accept, and on tampered copies. A changed subject under the original signature fails both. A statement the release manager signed that the ledger does not support passes the signature check and fails `verify`, which names the field that differs.
+`tests/provenance.py` runs both verifiers on the real envelope, which both accept, and on tampered copies. A changed subject under the original signature fails both, and `intoto_verify.py` rejects the real envelope when `--artifact` names another release's GLB. A statement the release manager signed that the ledger does not support passes the signature check and fails `verify`, which names the field that differs.

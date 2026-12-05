@@ -359,6 +359,10 @@ pub enum Action {
         /// the local key with this name.
         #[arg(long)]
         trust: Option<String>,
+        /// Require the log to contain the transaction with this hash, such as the head an earlier
+        /// `verify` printed, so a log cut back to before it fails.
+        #[arg(long)]
+        head: Option<String>,
         /// Recompose the edition's GLB in a scratch directory from its pinned source files and
         /// require the released bytes.
         #[arg(long)]
@@ -379,6 +383,10 @@ pub enum Action {
     Provenance {
         #[arg(value_name = "SAVE|EDITION|GLB")]
         target: String,
+        /// Require the first transaction to be signed by this public key, or by the public key of
+        /// the local key with this name.
+        #[arg(long)]
+        trust: Option<String>,
     },
     /// Pin trusted signers in botty.json with their public keys and roles.
     Trust {
@@ -933,17 +941,20 @@ impl Session {
     /// commit, logging the catalog's digest on the transaction.
     fn commit(&self) -> Result<()> {
         let mut catalog = None;
+        let mut changed = false;
         if self.db.writing()
             && let Some(bytes) = self.catalog_file()
         {
             let sha = digest(bytes);
             self.db.insert("catalogs", &sha, bytes)?;
+            let (tip, _) = self.db.tip()?;
+            changed = tip > 0 && self.db.catalog_at(tip)?.as_deref() != Some(sha.as_str());
             catalog = Some(sha);
         }
-        if self.db.has_pending() {
+        if self.db.has_pending() || changed {
             self.authorize(self.catalog_file().map(Vec::as_slice))?;
         }
-        self.db.commit(catalog.as_deref())
+        self.db.commit_logging(catalog.as_deref(), changed)
     }
     /// Admit this transaction's signer under the signers in force before it,
     /// given the catalog it records.
@@ -953,7 +964,13 @@ impl Session {
         };
         let prior = self.catalog_before(self.db.tip()?.0 + 1)?;
         let next = next.map(serde_json::from_slice::<Value>).transpose()?;
-        signing::admit(prior.as_ref(), next.as_ref(), &key.name, &key.public_key())?;
+        signing::admit(
+            prior.as_ref(),
+            next.as_ref(),
+            self.db.action().unwrap_or_default(),
+            &key.name,
+            &key.public_key(),
+        )?;
         Ok(())
     }
     /// The catalog in force before transaction `seq`.
@@ -1451,10 +1468,15 @@ impl Session {
             if let Some(attachment) = event.observation().and_then(|o| o.attachment.as_ref()) {
                 let sha = &attachment.sha256;
                 identifier(sha)?;
-                let bytes = fs::read(self.store().join("attachments").join(sha))
-                    .context("Missing evidence attachment")?;
+                // `verify` and `provenance` report an altered attachment as a
+                // failed link instead of refusing to read the review.
+                let stored = fs::read(self.store().join("attachments").join(sha));
+                let bytes = match stored {
+                    Err(_) if self.db.auditing() => Vec::new(),
+                    other => other.context("Missing evidence attachment")?,
+                };
                 refuse_unless!(
-                    digest(&bytes) == *sha,
+                    self.db.auditing() || digest(&bytes) == *sha,
                     "digest-mismatch",
                     json!({"collection": "attachments", "key": sha}),
                     "Evidence attachment digest mismatch"
@@ -1706,18 +1728,20 @@ impl Session {
             Verify {
                 edition,
                 trust,
+                head,
                 rebuild,
                 composer,
                 attestation,
             } => self.verify(
                 edition.as_deref(),
                 trust.as_deref(),
+                head.as_deref(),
                 rebuild,
                 composer.as_deref(),
                 attestation.as_deref(),
             ),
             Attest { edition } => self.attest(&edition),
-            Provenance { target } => self.provenance(&target),
+            Provenance { target, trust } => self.provenance(&target, trust.as_deref()),
             Trust { names, key, role } => self.trust(&names, key.as_deref(), &role),
             Untrust { name } => self.untrust(&name),
             Log { since } => self.log(since.as_deref()),

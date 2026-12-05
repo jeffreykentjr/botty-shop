@@ -341,7 +341,7 @@ A failure carries the same `code` and details as `--json`. Each refusal has its 
 | `tools/fleet.py prepare CAR DIR` | Writes an editable project for one fleet car. |
 | `tools/coachworks.py prepare NAME DIR` | Writes an editable Coachworks project with its parts library. |
 | `tools/blender_order.py` | The Blender adapter: `checkout`, `submit` and `compare`. |
-| `tools/coachworks/arch_probe.py` | Checks a staged car's front-left tire against the body at 18° of lock in Blender and prints the intersections and the gap above the hub. `arch_plate.py` redraws the arch figure from it. |
+| `tools/coachworks/arch_probe.py` | Checks a staged car's front-left tire against the body at 18° of lock in Blender and prints the intersections and the clearance above the hub. `arch_plate.py` redraws the arch figure from it. |
 | `tools/club_racer.py` | Releases the second supplier's car and checks its embedded palette and hubs. |
 | `tools/inspect_deliveries.py` | Decodes delivered GLBs with the Python standard library and checks their parts and installed transforms. |
 | `tools/handoff.py` | Exports an edition's source closure and notices for supplier handoff, and restores it elsewhere. `--restricted-sources DIR` supplies studio-only files on restore. |

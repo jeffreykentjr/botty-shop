@@ -105,7 +105,7 @@ botty-shop history rally-v2 --as-of rally-v2
 ```
 
 ```text
-rally-v2 released records 1-5 (receipt 6f2e5a6)
+rally-v2 released records 1-5 (receipt 6e631bc)
 #  RECORD           TYPE         SCOPE        VERDICT  BY                STATE
 1  rally-v2/1       proposal
 2  rally-v2/engine  observation  car.engine            engine rehearsal  live
@@ -238,19 +238,19 @@ botty-shop trust inspector --role inspector
 ```
 
 ```text
-dbeeb0d217f4581334a20b7829a8a7f8cf5bc8559beba8c84d36326cea30e9af  inspector
+4388b62d985691c870cf2adc4cd96cd9fef28daf9b7d3d613ef9d181ab9c80c9  inspector
 
 SIGNER            PUBLIC KEY        ROLES
-engine rehearsal  3b8e331da0776fc7  inspector
-fit inspector     e09e3a140f54b345  inspector
-inspector         dbeeb0d217f45813  inspector
-showcase maker    163d72aa619009db  maker, release-manager
-track packager    cf9de2f1a303de5c  packager
+engine rehearsal  22b1e29bc2fb6425  inspector
+fit inspector     77c3419db5b1a635  inspector
+inspector         4388b62d985691c8  inspector
+showcase maker    affffb4919ed4da6  maker, release-manager
+track packager    94af5503478158c1  packager
 ```
 
 A command that records an author or observer (`evidence`, `decide`, `withdraw`, `resolve-request`, `schedule`, `concession` and `first-article`) signs with the key of that name, so the name on a record is the key that signed it. Other writes sign as `--signer NAME` or `BOTTY_SHOP_SIGNER`; an MCP server signs the same way, with the signer set when it starts.
 
-A write is admitted when its signer is pinned, with the same public key, in the catalog in force before it. A new project's first signer pins itself: `init` pins the key that ran it as release manager, and so does a `trust` on a catalog that pins nobody. Changing the signers or the release policy takes the `release-manager` role, a requirement's `approver_role` names the role a decision's signer must hold, and a concession names the role that may grant it. Signer changes are logged history, because each transaction records the catalog it ran under. The inspector cannot edit the policy:
+A write is admitted when its signer is pinned, with the same public key, in the catalog in force before it. A new project's first signer pins itself: `init` pins the key that ran it as release manager, and so does a `trust` on a catalog that pins nobody. Changing the signers or the release policy takes the `release-manager` role and one of `trust`, `untrust` or `policy`, a requirement's `approver_role` names the role a decision's signer must hold, and a concession names the role that may grant it. Signer changes are logged history, because each transaction records the catalog it ran under. A hand edit to the signers or the policy in `botty.json` is refused at the next write of any other command with `catalog-drift`, so it never enters the log unnoticed; edits to parts and trims are logged by the next write as before. The inspector cannot edit the policy:
 
 ```sh
 botty-shop --signer inspector policy --require car.paint
@@ -260,7 +260,7 @@ botty-shop --signer inspector policy --require car.paint
 Error: Changing the signers or the release policy takes the release-manager role, which inspector lacks
 ```
 
-Refusals carry codes: `unsigned-write` (no signer named), `unknown-key` (no local key of that name), `untrusted-signer`, `signer-mismatch` (`--signer` differs from the record's author), `lacks-authority`, `no-signers` and `keys-inside-project`.
+Refusals carry codes: `unsigned-write` (no signer named), `unknown-key` (no local key of that name), `untrusted-signer`, `signer-mismatch` (`--signer` differs from the record's author), `lacks-authority`, `catalog-drift`, `no-signers` and `keys-inside-project`.
 
 `verify` checks each transaction's signature, admits its signer under the signers in force at that transaction, and checks that every record's author or observer is its signer and every acceptance's signer holds the requirement's approver role. It reads only the project directory, so it runs on a copy. Anyone with the files can recompute hashes, but only a trusted key can sign them. `--trust` takes the public key the first transaction must carry, or the name of a local key, which anchors the chain to a key you hold:
 
@@ -270,9 +270,15 @@ botty-shop verify --trust "showcase maker"
 
 ```text
 ledger    31 transactions, hash chain intact, 66 records match their logged digests
-signed    engine rehearsal 3, fit inspector 4, showcase maker 24, each trusted when it signed
+head      8a03c7f644f9f9be6d7f33df26fb921f0dedaf296c12ee93c4e7453007f34f79
+signed    engine rehearsal 3 (key 22b1e29), fit inspector 4 (key 77c3419), showcase maker 24 (key affffb4), each trusted when it signed
+catalog   signers or policy changed at tx:1 (init), tx:2 (trust), tx:3 (trust), tx:4 (trust), tx:29 (policy), tx:31 (trust)
 verified  yes
 ```
+
+Each signer is shown with the start of its public key, so a project rebuilt under other keys with the same names reads differently, and `--trust` refuses it. The `catalog` line names every transaction that changed the signers or the policy.
+
+`head` is the hash of the newest transaction. Keep it, and a later `verify --head HASH` requires the log to still hold that transaction. Without it, transactions cut off the end of the log, such as a withdrawal or a release, go unnoticed. `log` prints the start of each transaction's hash.
 
 ## Append-only ledger
 
@@ -318,7 +324,7 @@ Error: Verification found 1 problem
   Record editions rally-v1 differs from its logged digest
 ```
 
-`verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. The shop recreates any dropped trigger the next time it opens the ledger.
+`verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. Transactions cut off the end of the log are caught with `--head` ([Signed transactions](#signed-transactions)). The shop recreates any dropped trigger the next time it opens the ledger.
 
 Recomputing digests and hashes after an edit does not get past `verify`, because every transaction carries its signer's signature over its hash and `verify` admits each signer under the signers `botty.json` trusted at that transaction ([Signed transactions](#signed-transactions)). `tests/signed_ledger.rs` tampers with copies of a signed project: a chain rebuilt with correct hashes and re-signed by an untrusted key, an observation edited with and without its digests and hashes rebuilt, and an acceptance written around the shop under a trusted key that lacks the requirement's approver role. `verify` rejects each and verifies the intact copy with `--trust`.
 

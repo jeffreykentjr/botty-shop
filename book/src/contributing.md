@@ -41,7 +41,7 @@ done
 | `quality.py` | An NCR on the Panel Van's oversized tires and its repair, a scoped concession for the plus-size tires, and evidence withdrawal |
 | `ledger.py` | Release replay after a policy edit and a withdrawal, `--as-of` answers matching earlier ones across an NCR, a load and a withdrawal, the log over CLI and MCP, `--as-of` refused inside an import, tampering that reads refuse and `verify` names, a forged release record that fails the replay, and every review record reading as its type and writing back to its bytes |
 | `provenance.py` | Release attestations checked by the in-toto project's Python libraries and by `verify`, with tampered envelopes; rebuilds with a changed source and a changed composer; unsigned, forged and unauthorized package loads; the stale-pack chain from a saved car. Needs uv. |
-| `publication_race.py` | The weakened race counterexample replay and a CLI-against-MCP publication race |
+| `publication_race.py` | A replay of the publication race and a CLI-against-MCP publication race |
 | `concurrency.py` | Eight proposals at once on one project, and queries answering while another writer holds the lock |
 | `handoff.py` | Rebuilding a release from a handoff archive, with one source restricted |
 | `coachworks.py` | The optional parts shelf on nine cars, checked against exported vertices |

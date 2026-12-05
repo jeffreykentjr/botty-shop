@@ -89,11 +89,14 @@ impl Session {
     /// signers in force at its transaction and every record against the
     /// digest its transaction logged. Given an edition, also replay its
     /// release from its record, check its attestation and, with `rebuild`,
-    /// recompose its GLB. Any problem fails the command with the report.
+    /// recompose its GLB. With `head`, the log must still hold the
+    /// transaction of that hash. Any problem fails the command with the
+    /// report.
     pub(super) fn verify(
         &self,
         edition: Option<&str>,
         trust: Option<&str>,
+        head: Option<&str>,
         rebuild: bool,
         composer: Option<&str>,
         attestation: Option<&str>,
@@ -113,6 +116,15 @@ impl Session {
         let check = self.ledger_check(trust)?;
         let audit = &check.audit;
         let mut problems = check.problems.clone();
+        if let Some(head) = head {
+            let logged = self.db.transactions(0)?.iter().any(|t| t.hash == head);
+            if !logged {
+                problems.push(format!(
+                    "No logged transaction has the hash {head}; the log ends at tx:{} {}",
+                    audit.transactions, audit.head
+                ));
+            }
+        }
         let signers = check.signed_by.clone();
         let rows = |rows: &[(String, String)]| -> Vec<Value> {
             rows.iter()
@@ -122,16 +134,11 @@ impl Session {
         let mut report = json!({"ledger":{"transactions":audit.transactions,"head":audit.head,
             "records":audit.records,"typed":check.typed,"chain":audit.broken.as_deref().unwrap_or("intact"),
             "unstamped":rows(&audit.unstamped),"altered":rows(&audit.altered),"missing":rows(&audit.missing),
-            "signed_by":signers}});
+            "signed_by":signers,"keys":check.keys,"catalog_changes":check.catalog_changes}});
         if let Some(name) = edition {
-            self.db.set_auditing(true);
-            let replayed = self.replay(name, &mut problems);
-            self.db.set_auditing(false);
-            report["release"] = replayed?;
-            self.db.set_auditing(true);
-            let attested = self.check_attestation(name, attestation, &mut problems);
-            self.db.set_auditing(false);
-            report["attestation"] = attested?;
+            report["release"] = self.audited(|| self.replay(name, &mut problems))?;
+            report["attestation"] =
+                self.audited(|| self.check_attestation(name, attestation, &mut problems))?;
             if rebuild {
                 report["rebuild"] = self.rebuild(name, composer, &mut problems)?;
             }
@@ -214,7 +221,7 @@ impl Session {
             return Ok(());
         };
         *counts.entry(name.clone()).or_default() += 1;
-        let signer = match signing::admit(before, next_or_later, name, key) {
+        let signer = match signing::admit(before, next_or_later, &t.body.action, name, key) {
             Ok(signer) => signer,
             Err(e) => {
                 problems.push(format!("Transaction {seq} ({}): {e}", t.body.action));
@@ -449,8 +456,31 @@ impl Session {
             .transpose()?
             .unwrap_or(0);
         let mut rows = Vec::new();
+        let field = |c: &Option<Value>, k: &str| {
+            c.as_ref()
+                .and_then(|c| c.get(k))
+                .cloned()
+                .unwrap_or_default()
+        };
+        let mut in_force = self.catalog_before(after + 1)?;
         for t in self.db.transactions(after)? {
             let b = t.body;
+            let mut changes = Vec::new();
+            if let Some(sha) = &b.catalog
+                && let Some(next) = self
+                    .db
+                    .current("catalogs", sha)
+                    .ok()
+                    .flatten()
+                    .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            {
+                let next = Some(next);
+                changes = ["signers", "policy"]
+                    .into_iter()
+                    .filter(|k| field(&in_force, k) != field(&next, k))
+                    .collect();
+                in_force = next;
+            }
             let mut writes = Vec::new();
             for w in &b.writes {
                 // A record changed outside the log is described by its code,
@@ -472,7 +502,7 @@ impl Session {
             rows.push(
                 json!({"tx":b.seq,"recorded_at":format_instant(b.recorded_unix_ms),
                 "recorded_unix_ms":b.recorded_unix_ms,"action":b.action,"channel":b.channel,
-                "catalog":b.catalog,"hash":t.hash,"signer":b.signer,"public_key":b.public_key,
+                "catalog":b.catalog,"changes":changes,"hash":t.hash,"signer":b.signer,"public_key":b.public_key,
                 "signature":t.signature,"writes":writes}),
             );
         }

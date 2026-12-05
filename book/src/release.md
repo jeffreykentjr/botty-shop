@@ -61,14 +61,14 @@ botty-shop decide stock car.engine reviewer accept "Drive test accepted" --suppo
 ```
 
 ```text
-203842c10a1b3abb60c34324165a2743e78c41a1f98b2740a817c4a986e5be73  reviewer
-7138e96b0c5c668c09183e274126d66e6db4be88aa40fc9107415a0828e29753  tester
+4c468d0cf2a9fa8e770708aa39611dea30cb7744af8881042e3777b8112a8c29  reviewer
+28713a13146f9c60c7f6957e1f83e53284eec2d922a13a24fd4f9521375af9ab  tester
 
 SIGNER          PUBLIC KEY        ROLES
-inspector       dbeeb0d217f45813  -
-reviewer        203842c10a1b3abb  -
-showcase maker  163d72aa619009db  release-manager
-tester          7138e96b0c5c668c  -
+inspector       f599588f08278557  -
+reviewer        4c468d0cf2a9fa8e  -
+showcase maker  0929500b761cd462  release-manager
+tester          28713a13146f9c60  -
 
 recorded stock/fit-view (#2): WheelFL.fit observation by inspector
 recorded stock/3 (#3): accept WheelFL.fit by reviewer, citing stock/fit-view
@@ -93,7 +93,7 @@ edition    rally-v1
 candidate  d390a5e, trim rally
 glb        .botty-shop/exports/rally-v1.glb
 sha256     54695b3
-receipt    8c6a0da after ledger tx 8
+receipt    6a9ec42 after ledger tx 8
 DECISION    SCOPE        STATUS
 rally-v1/3  WheelFL.fit  accept
 rally-v1/6  car.engine   accept
@@ -135,17 +135,17 @@ botty-shop trust dana --role fit-reviewer
 catalog  botty.json
 trims    street, rally
 
-0083e99f1b0c5792539dfd101fd307aee99768aea0443f2ec523fbc499406519  sam
-c30957b4cdb583e8b3dfc18fc301fc166b5c9d2722aaa5826294a530f5bf22c9  dana
+7bf478fb6aec52bc2cd21fe7f6467e2899b83065925021d58e6b666591500495  sam
+4c5aaf566a495a10a912c3db45c1aa02f5c409d95d846f7f9a7c6184a2920275  dana
 
 SIGNER          PUBLIC KEY        ROLES
-sam             0083e99f1b0c5792  -
-showcase maker  163d72aa619009db  release-manager
+sam             7bf478fb6aec52bc  -
+showcase maker  0929500b761cd462  release-manager
 
 SIGNER          PUBLIC KEY        ROLES
-dana            c30957b4cdb583e8  fit-reviewer
-sam             0083e99f1b0c5792  -
-showcase maker  163d72aa619009db  release-manager
+dana            4c5aaf566a495a10  fit-reviewer
+sam             7bf478fb6aec52bc  -
+showcase maker  0929500b761cd462  release-manager
 ```
 
 ```sh
@@ -206,7 +206,7 @@ botty-shop propose street --name street
 botty-shop publish street rally-v1
 ```
 
-The first prints the same record, receipt `9323ba2`. The last:
+The first prints the same record, receipt `6a9ec42`. The last:
 
 ```text
 Error: Edition rally-v1 is immutable: it releases d390a5e (stock), not ac97d9a (street)
@@ -249,8 +249,8 @@ flags rally-v1
 
 rally-v1   candidate d390a5e (trim rally)
 glb        .botty-shop/exports/rally-v1.glb  sha256 54695b3
-receipt    8c6a0da
-published  2026-12-05T20:53:24.604Z
+receipt    6a9ec42
+published  2026-12-05T22:34:41.683Z
 change     Stock rally build
 POSITION  PART          SOURCE
 Body      body.rally@1  parts/rally-v1.glb node Body
@@ -287,7 +287,7 @@ botty-shop why rally-v1 car.engine --at-release
 ```
 
 ```text
-car.engine on rally-v1: required, covered, evidence gate open; as released (receipt 8c6a0da)
+car.engine on rally-v1: required, covered, evidence gate open; as released (receipt 6a9ec42)
 rally-v1/6  accept by reviewer; 2 of 2 cited observations live
   note: Drive test accepted
   rally-v1/drive-1  live, applicable, no dependents
@@ -306,8 +306,10 @@ botty-shop verify rally-v1
 
 ```text
 ledger    12 transactions, hash chain intact, 35 records match their logged digests
-signed    inspector 3, reviewer 2, showcase maker 5, tester 2, each trusted when it signed
-release   rally-v1 replays from receipt 8c6a0da: 2 of 2 decisions match, gate open, 6 review records
+head      bfa41e9f3bfe73207a68ee50c19c09c49b27eec562cfe1668138142daf79e4bd
+signed    inspector 3 (key f599588), reviewer 2 (key 4c468d0), showcase maker 5 (key 0929500), tester 2 (key 28713a1), each trusted when it signed
+catalog   signers or policy changed at tx:1 (init), tx:3 (trust)
+release   rally-v1 replays from receipt 6a9ec42: 2 of 2 decisions match, gate open, 6 review records
 verified  yes
 ```
 
@@ -320,10 +322,10 @@ botty-shop log --since rally-v1
 ```
 
 ```text
-TX  TIME                      COMMAND   CHANNEL  SIGNER          RECORDS
-10  2026-12-05T20:53:25.065Z  propose   cli      showcase maker  candidate street, proposal street/1, name street, part body.street@1
-11  2026-12-05T20:53:25.073Z  withdraw  cli      inspector       withdrawal rally-v1/7 of rally-v1/drive-1
-12  2026-12-05T20:53:25.080Z  withdraw  cli      tester          withdrawal rally-v1/8 of rally-v1/drive-2
+TX  HASH     TIME                      COMMAND   CHANNEL  SIGNER          RECORDS
+10  9d17214  2026-12-05T22:34:42.332Z  propose   cli      showcase maker  candidate street, proposal street/1, name street, part body.street@1
+11  653d635  2026-12-05T22:34:42.353Z  withdraw  cli      inspector       withdrawal rally-v1/7 of rally-v1/drive-1
+12  bfa41e9  2026-12-05T22:34:42.374Z  withdraw  cli      tester          withdrawal rally-v1/8 of rally-v1/drive-2
 ```
 
 The refused publications wrote nothing and logged nothing. `why rally-v1 car.engine --as-of rally-v1` answers from the ledger as it stood at transaction 8, the publication.

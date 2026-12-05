@@ -934,11 +934,14 @@ fn policy(c: &Cells, v: &Value) -> String {
 
 fn log(c: &Cells, v: &Value) -> String {
     table_or(
-        &["TX", "TIME", "COMMAND", "CHANNEL", "SIGNER", "RECORDS"],
+        &[
+            "TX", "HASH", "TIME", "COMMAND", "CHANNEL", "SIGNER", "RECORDS",
+        ],
         rows(
             v,
             &[
                 &|t| t["tx"].to_string(),
+                &|t| c.short(&t["hash"]),
                 &|t| c.cell(&t["recorded_at"]),
                 &|t| c.cell(&t["action"]),
                 &|t| c.cell(&t["channel"]),
@@ -965,6 +968,10 @@ fn log(c: &Cells, v: &Value) -> String {
                         ),
                         n => said.push(format!("{n} parts")),
                     }
+                    let changed = list(c, &t["changes"]);
+                    if !changed.is_empty() {
+                        said.push(format!("{} changed", changed.join(" and ")));
+                    }
                     said.join(", ")
                 },
             ],
@@ -987,16 +994,29 @@ fn verify(c: &Cells, v: &Value) -> String {
             count(l["records"].as_u64().unwrap_or(0) as usize, "record")
         ),
     )];
+    facts.push(("head", s(&l["head"]).to_owned()));
     let signed: Vec<String> = l["signed_by"]
         .as_object()
         .into_iter()
         .flatten()
-        .map(|(name, n)| format!("{name} {n}"))
+        .map(|(name, n)| format!("{name} {n} ({})", key_ids(c, &l["keys"][name])))
         .collect();
     if !signed.is_empty() {
         facts.push((
             "signed",
             format!("{}, each trusted when it signed", signed.join(", ")),
+        ));
+    }
+    let changes: Vec<String> = l["catalog_changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|t| format!("tx:{} ({})", t["tx"], s(&t["action"])))
+        .collect();
+    if !changes.is_empty() {
+        facts.push((
+            "catalog",
+            format!("signers or policy changed at {}", changes.join(", ")),
         ));
     }
     let r = &v["release"];
@@ -1057,16 +1077,32 @@ fn verify(c: &Cells, v: &Value) -> String {
             ),
         ));
     }
-    let problems = list(c, &v["problems"]);
-    facts.push((
-        "verified",
-        if problems.is_empty() {
-            "yes".into()
-        } else {
-            problems.join("\n")
-        },
-    ));
+    facts.push(("verified", verdict(c, v)));
     pairs(&facts)
+}
+
+/// `yes`, or `no` followed by each problem on its own line.
+fn verdict(c: &Cells, v: &Value) -> String {
+    let problems = list(c, &v["problems"]);
+    if problems.is_empty() && v["verified"] != false {
+        "yes".into()
+    } else {
+        std::iter::once("no".to_owned())
+            .chain(problems)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+/// A signer's public keys, shortened.
+fn key_ids(c: &Cells, keys: &Value) -> String {
+    let keys: Vec<String> = keys
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|k| format!("key {}", c.short(k)))
+        .collect();
+    keys.join(", ")
 }
 
 fn attest(c: &Cells, v: &Value) -> String {
@@ -1234,15 +1270,16 @@ fn provenance(c: &Cells, v: &Value) -> String {
             yes(f),
         ]);
     }
-    let problems = list(c, &v["problems"]);
-    notes.push((
-        "verified",
-        if problems.is_empty() {
-            "yes".into()
-        } else {
-            problems.join("\n")
-        },
-    ));
+    let keys: Vec<String> = v["keys"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .map(|(name, k)| format!("{name} {}", key_ids(c, k)))
+        .collect();
+    if !keys.is_empty() {
+        notes.push(("keys", keys.join("\n")));
+    }
+    notes.push(("verified", verdict(c, v)));
     format!(
         "{}\n{}",
         table(&["LINK", "RECORD", "SIGNER", "TX", "VERIFIED"], &body),

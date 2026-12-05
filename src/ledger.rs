@@ -314,9 +314,17 @@ impl Ledger {
 
     /// Log this transaction's writes, if it made any, under the catalog it
     /// ran with, then commit.
+    #[cfg(test)]
     pub fn commit(&self, catalog: Option<&str>) -> Result<()> {
+        self.commit_logging(catalog, false)
+    }
+
+    /// Commit, logging a transaction even without writes when `catalog_changed`:
+    /// a catalog that returns to an earlier stored version writes no record,
+    /// and its change must still be logged.
+    pub fn commit_logging(&self, catalog: Option<&str>, catalog_changed: bool) -> Result<()> {
         let pending = std::mem::take(&mut *self.pending.borrow_mut());
-        if !pending.is_empty() {
+        if !pending.is_empty() || catalog_changed {
             let writes = pending
                 .into_iter()
                 .map(|((collection, key), sha256)| Write {
@@ -345,6 +353,11 @@ impl Ledger {
         self.writer.as_ref().map(|w| &w.key)
     }
 
+    /// The command this write transaction performs.
+    pub fn action(&self) -> Option<&str> {
+        self.writer.as_ref().map(|w| w.action.as_str())
+    }
+
     /// Hold reads to what transactions up to `seq` had written.
     pub fn set_horizon(&self, seq: Option<i64>) {
         self.horizon.set(seq);
@@ -355,6 +368,10 @@ impl Ledger {
     }
 
     /// Read records written outside the log too, for `verify` to report on.
+    pub fn auditing(&self) -> bool {
+        self.auditing.get()
+    }
+
     pub fn set_auditing(&self, on: bool) {
         self.auditing.set(on);
     }

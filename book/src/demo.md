@@ -26,19 +26,19 @@ Rejected the oversized tires on the Panel Van and released it on its stock tires
 
 The script:
 
-1. Creates signing keys for its three signers, `showcase maker`, `engine rehearsal` and `fit inspector`, in your keys directory (`~/.config/botty-shop/keys` unless `BOTTY_SHOP_KEYS` names another), and keeps any it finds there. Every write is signed by one of them.
-2. Installs the starter kit: three source GLBs, `street` and `rally` trims, and a policy requiring `WheelFL.fit` and `car.engine` inspections. It pins the three signers in `botty.json`: the maker as maker and release manager, the other two as inspectors.
+1. Creates signing keys for its four signers, `showcase maker`, `engine rehearsal`, `fit inspector` and `track packager`, in your keys directory (`~/.config/botty-shop/keys` unless `BOTTY_SHOP_KEYS` names another), and keeps any it finds there. Every write is signed by one of them.
+2. Installs the starter kit: three source GLBs, `street` and `rally` trims, and a policy requiring `WheelFL.fit` and `car.engine` inspections. It pins the four signers in `botty.json`: the maker as maker and release manager, the rehearsal and the fit inspector as inspectors, and the packager, who signs game package loads, as packager.
 3. Confirms preflight refuses a wheel in the `Front` slot (`kind-mismatch`).
 4. Proposes Street, stock Rally and Rally v2 with the supplier's revised nose, named `street`, `stock` and `sport-nose` so later commands can refer to them.
 5. Tries to publish Street before inspection; the release is refused.
 6. Records engine evidence from the Godot and Three.js captures in `evidence/inspections`, after confirming each capture matches the regenerated GLB, and measures each car against the Rally front fit plan.
-7. Records a decision per requirement and publishes Street v1, Rally v1 and Rally v2.
+7. Records a decision per requirement, publishes Street v1, Rally v1 and Rally v2, and attests each release with a signed in-toto statement ([Release attestations](provenance.md#release-attestations)).
 8. Prepares the Coachworks Panel Van in `my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels. Each tire overlaps its arch by 70 mm; the trial is rejected and refused at publication.
 9. Proposes the van again on its stock tires, measures 68 mm of clearance under every arch, accepts it and publishes `panel-van`.
 
-![The Panel Van's front-left arch at 18° of lock: the stock tire clears it by 68 mm, the oversized tire cuts 70 mm into it.](figures/arch-contact.png)
+![The Panel Van's front-left arch at 18° of lock: directly above the hub the stock tire clears it by 68 mm and the oversized tire cuts 70 mm into it.](figures/arch-contact.png)
 
-The oversized tire renders and turns in any engine. The clearance measurement on the composed GLB catches the overlap and the gate holds the trial.
+[Inspection and evidence](inspection.md#worked-example-tires-that-hit-the-arch) measures both tires and shows how the gate holds the trial.
 
 ## Ask what shipped
 
@@ -50,8 +50,8 @@ botty-shop show rally-v2
 ```text
 rally-v2   candidate 569217f (trim rally)
 glb        .botty-shop/exports/rally-v2.glb  sha256 9471898
-receipt    6f2e5a6
-published  2026-12-05T20:51:13.387Z
+receipt    6e631bc
+published  2026-12-05T22:34:00.476Z
 change     Fit the supplier's revised nose
            baseline rally-v1; preserves Body, WheelRR
 POSITION  PART          SOURCE
@@ -159,7 +159,7 @@ botty-shop why rally-v2 WheelFL.fit --at-release
 ```
 
 ```text
-WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 6f2e5a6)
+WheelFL.fit on rally-v2: required, covered, evidence gate open; as released (receipt 6e631bc)
 rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
   note: Front wheel fits.
   rally-v2/fit  live, applicable, no dependents
@@ -175,23 +175,25 @@ botty-shop verify rally-v2
 
 ```text
 ledger    30 transactions, hash chain intact, 65 records match their logged digests
-signed    engine rehearsal 3, fit inspector 4, showcase maker 23, each trusted when it signed
-release   rally-v2 replays from receipt 6f2e5a6: 2 of 2 decisions match, gate open, 5 review records
-attested  by showcase maker, envelope 5f37941, statement matches the ledger
+head      ad138bcabc301cde90a85399c48c49b6ea9188e72a8a9928da0baad2e13c05ee
+signed    engine rehearsal 3 (key 22b1e29), fit inspector 4 (key 77c3419), showcase maker 23 (key affffb4), each trusted when it signed
+catalog   signers or policy changed at tx:1 (init), tx:2 (trust), tx:3 (trust), tx:4 (trust), tx:29 (policy)
+release   rally-v2 replays from receipt 6e631bc: 2 of 2 decisions match, gate open, 5 review records
+attested  by showcase maker, envelope 26d200e, statement matches the ledger
 verified  yes
 ```
 
-The gate opens again on the frozen review and each decision replays as recorded. The showcase also attested the release, and the signed attestation still matches the ledger ([Provenance](provenance.md)). `log` shows what changed since:
+The gate opens again on the frozen review and each decision replays as recorded. `head` is the newest transaction's hash; `verify --head` with it later fails if the log was cut back ([Signed transactions](model.md#signed-transactions)). The showcase also attested the release, and the signed attestation still matches the ledger ([Provenance](provenance.md)). `log` shows what changed since:
 
 ```sh
 botty-shop log --since rally-v2
 ```
 
 ```text
-TX  TIME                      COMMAND   CHANNEL  SIGNER          RECORDS
-28  2026-12-05T20:51:13.392Z  attest    cli      showcase maker  attestation of rally-v2
-29  2026-12-05T20:51:14.635Z  policy    cli      showcase maker  catalog 7c2bc6b
-30  2026-12-05T20:51:14.640Z  withdraw  cli      fit inspector   withdrawal rally-v2/6 of rally-v2/fit
+TX  HASH     TIME                      COMMAND   CHANNEL  SIGNER          RECORDS
+28  80a3562  2026-12-05T22:34:00.497Z  attest    cli      showcase maker  attestation of rally-v2
+29  0e7c6ab  2026-12-05T22:34:02.822Z  policy    cli      showcase maker  catalog 35c336b, policy changed
+30  ad138bc  2026-12-05T22:34:02.848Z  withdraw  cli      fit inspector   withdrawal rally-v2/6 of rally-v2/fit
 ```
 
 The attestation followed the release, the policy edit stored the new catalog, and the withdrawal ran under it. Each transaction names its signer. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
@@ -307,7 +309,7 @@ botty-shop where-used cargo.extension-ladder@1
 
 ```text
 SIGNER          PUBLIC KEY        ROLES
-showcase maker  1f0d5c9369ea5e9e  release-manager
+showcase maker  affffb4919ed4da6  release-manager
 
 stored ladder (trim panel-van)
 candidate   ff484a0
@@ -322,7 +324,7 @@ edition    ladder-van
 candidate  ff484a0, trim panel-van
 glb        .botty-shop/exports/ladder-van.glb
 sha256     7a15c80
-receipt    0bcc0ca after ledger tx 2
+receipt    90dc0e3 after ledger tx 2
 no decisions
 
 CANDIDATE   STATUS    LEVEL  PATH             ITEM                      SOURCE

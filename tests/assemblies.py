@@ -28,11 +28,11 @@ def run(p):
         return {(v["code"], v["path"]) for v in cli(*args, fail="preflight")["violations"]}
 
     cli("init")
+    cli("policy", "--unrequire", "WheelFL.fit", "--unrequire", "car.engine")
     f = p / "botty.json"
     c = json.loads(f.read_text())
     c.update(
         schema_version=2,
-        policy={"required": []},
         assemblies={
             "axle@1": {
                 "kind": "axle",

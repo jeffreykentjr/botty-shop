@@ -9,8 +9,8 @@ Three jobs check that rule, one tool each:
 | Job | What it checks | Tool | Files | Receipt |
 | --- | --- | --- | --- | --- |
 | [Check the design](#check-the-design) | The rule, as a model, holds in every state the model can reach | [Dive](https://github.com/Chelis-Lang/dive) on [TLA+](https://lamport.azurewebsites.net/tla/tla.html) | `models/` | `evidence/verification/design.json` |
-| [Prove the code](#prove-the-code) | The Rust release check `publish` calls does what the model says | [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail) | `crates/release/src/` `support.rs`, `review.rs`, `model.rs` | `evidence/verification/code.json` |
-| [Check real runs](#check-real-runs) | What actually ran is a behavior the model allows | Dive | `crates/release/src/main.rs`, `trace.rs`, `src/trace.rs` | `evidence/verification/runs.json` |
+| [Prove the code](#prove-the-code) | The release check `publish` runs, `support::gate`, computes the rule, and the review transitions match the model | [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail) | `crates/release/src/support.rs`, `crates/release/src/review.rs`, `crates/release/src/model.rs` | `evidence/verification/code.json` |
+| [Check real runs](#check-real-runs) | What actually ran is a behavior the model allows | Dive | `crates/release/src/main.rs`, `crates/release/src/trace.rs`, `src/trace.rs` | `evidence/verification/runs.json` |
 
 One script runs all three and rewrites the receipts:
 
@@ -32,7 +32,7 @@ runs: recorded runs, validated against the TLA+ model by Dive
   receipt evidence/verification/runs.json
 ```
 
-`python3 tools/verify.py design` (or `code`, `runs`) runs one job, and `--help` lists them. Each receipt opens with a one-line `summary`, then the details: tool versions, input digests and the counts below. Each job also checks a copy of the rule with the publish guard removed and requires that copy to fail. [Building and contributing](contributing.md#formal-checks) covers installing the tools.
+`python3 tools/verify.py design` (or `code`, `runs`) runs one job, and `--help` lists them. Each receipt opens with a one-line `summary`, then the tool versions, input digests and details. [Building and contributing](contributing.md#formal-checks) covers installing the tools.
 
 ## Check the design
 
@@ -61,11 +61,11 @@ The depth of the complete state graph search is 11.
 Exit codes: tlc (process status 0)
 ```
 
-In `design.json`, `Release.reachable_states` is 580 and `EditionRace.reachable_states` is 64: the number of distinct states each model can reach. `depth`, 11 and 7, is the most actions any of those states takes to reach. `states_left_unexplored` is 0 for both, so the search finished and `Safe` holds in every one of those states. That completeness is what makes the count matter: the design is checked in every situation the model can describe.
+Dive finished the search, and the rule holds in every state the model can reach.
 
 ## Prove the code
 
-`crates/release` is the code the service runs. `support::gate` is the release check: `publish` calls it, and so do `coverage`, `why` and `verify`. `review.rs` holds one transition per model action over a candidate's review chain, and `model.rs` restates `Release.tla` in Verus so the proofs speak about the same actions and the same `Safe`. Verus proves, for every input:
+`crates/release` is the code the service runs. `publish` runs `support::gate`, the release check, and so do `coverage`, `why` and `verify`. `review.rs` holds the model's transitions over a candidate's review chain, one per model action; `botty-release explore` and `botty-shop trace` use them to generate and export the runs the third job checks. `model.rs` restates `Release.tla` in Verus so the proofs speak about the same actions and the same `Safe`. Verus proves, for every input:
 
 - each function in `support.rs` computes exactly the rule its contract states;
 - `Review::publish` publishes exactly when the model allows `Publish`, and the record it freezes satisfies `Safe`;
@@ -85,7 +85,7 @@ code: the Rust release check publish calls, proved by Verus through Sail
   receipt evidence/verification/code.json
 ```
 
-In `code.json`, `errors` is 0 and `functions_verified` is 51, with each function and its verdict listed under `functions`. `verus.verified`, 63, is Verus's own count: the checks Z3 solved across those functions, also kept as `smt_checks.solved`. Zero errors is the number that matters: every function in the crate, including the gate and `Review::publish`, is proved.
+Every function in the crate is proved, including the gate and `Review::publish`.
 
 ## Check real runs
 
@@ -93,7 +93,7 @@ The model and the proof describe the rule. This job checks that runs of the real
 
 It checks runs from two places:
 
-- **Every short schedule through the proved transitions.** `botty-release explore 6 DIR` (`crates/release/src/main.rs`) writes a trace for every sequence of up to six review events that the transitions in `review.rs` accept.
+- **Every short schedule through the transitions.** `botty-release explore 6 DIR` (`crates/release/src/main.rs`) writes a trace for every sequence of up to six review events that the transitions in `review.rs` accept.
 - **Every review the demo records.** `botty-shop trace` (`src/trace.rs`) exports one requirement's review from a project's ledger. `verify.py runs` runs the [demo](demo.md) in a fresh directory and validates each requirement on each candidate it recorded, plus two traces from `tests/release_guard.rs` that add superseded, reopened and withdrawn records.
 
 From the checkout:
@@ -123,7 +123,9 @@ dive validate-trace models/Release.tla --trace engine.json --claim behavior
 valid: the 5-state trace validates
 ```
 
-In `runs.json`, `schedules.runs` is 17954: every run of up to six events the proved transitions allow, and `schedules.valid` is 17954, so Dive accepts every one. `ledger.traces` lists the 10 recorded reviews with their actions, each `valid`. The number that matters is that valid equals runs in both: no run of the real code left the model.
+Dive accepts every recorded run.
+
+Each job also checks a copy of the rule with the publish guard removed and requires that copy to fail.
 
 ## Kani
 

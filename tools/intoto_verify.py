@@ -11,6 +11,7 @@ an independent second opinion on `botty-shop verify EDITION`.
 """
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -25,7 +26,7 @@ from securesystemslib.signer import SSlibKey
 SLSA = "https://slsa.dev/provenance/v1"
 
 
-def check(envelope_path, public_keys):
+def check(envelope_path, public_keys, artifact=None):
     envelope = Envelope.from_dict(json.loads(Path(envelope_path).read_text()))
     keys = [
         SSlibKey(keyid=key, keytype="ed25519", scheme="ed25519", keyval={"public": key})
@@ -42,7 +43,13 @@ def check(envelope_path, public_keys):
     json_format.ParseDict(
         json_format.MessageToDict(parsed.predicate), provenance_pb2.Provenance()
     )
-    return json.loads(envelope.payload)
+    payload = json.loads(envelope.payload)
+    if artifact is not None:
+        sha = hashlib.sha256(Path(artifact).read_bytes()).hexdigest()
+        subjects = [s["digest"].get("sha256") for s in payload["subject"]]
+        if sha not in subjects:
+            raise ValueError(f"{artifact} has sha256 {sha}, which no subject names")
+    return payload
 
 
 def main():
@@ -54,9 +61,12 @@ def main():
         required=True,
         help="a trusted Ed25519 public key in hex, as botty.json pins it",
     )
+    parser.add_argument(
+        "--artifact", help="the GLB the attestation should describe; its SHA-256 must match"
+    )
     options = parser.parse_args()
     try:
-        statement = check(options.envelope, options.key)
+        statement = check(options.envelope, options.key, options.artifact)
     except Exception as e:  # every failure is a rejection
         print(f"rejected: {type(e).__name__}: {e}")
         sys.exit(1)

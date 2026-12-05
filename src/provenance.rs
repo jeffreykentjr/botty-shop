@@ -139,6 +139,9 @@ pub(super) fn build_record(candidate: &str) -> Result<Value> {
         "node": String::from_utf8_lossy(&node.stdout).trim()}))
 }
 
+/// The public keys each signer signed with.
+pub(super) type SignerKeys = BTreeMap<String, BTreeSet<String>>;
+
 /// What `verify` finds in the log, kept per transaction for provenance.
 pub(super) struct LedgerCheck {
     pub audit: ledger::Audit,
@@ -151,6 +154,10 @@ pub(super) struct LedgerCheck {
     pub typed: usize,
     /// Each transaction's signer.
     pub signer: BTreeMap<i64, Option<String>>,
+    /// The public keys each signer signed with.
+    pub keys: SignerKeys,
+    /// Transactions that changed the signers or the release policy.
+    pub catalog_changes: Vec<Value>,
 }
 
 /// The first few paths where two JSON values differ.
@@ -190,6 +197,86 @@ fn differences(a: &Value, b: &Value, path: &str, out: &mut Vec<String>) {
 }
 
 impl Session {
+    /// Run `f` with the ledger in audit mode, so reads report records
+    /// written outside the log or altered attachments instead of refusing,
+    /// and restore the mode it had.
+    pub(super) fn audited<T>(&self, f: impl FnOnce() -> T) -> T {
+        let was = self.db.auditing();
+        self.db.set_auditing(true);
+        let out = f();
+        self.db.set_auditing(was);
+        out
+    }
+
+    /// Every evidence attachment an observation names is stored with the
+    /// bytes of its digest.
+    fn check_attachments(&self, problems: &mut Vec<String>) -> Result<()> {
+        let dir = self.store().join("attachments");
+        let mut named = BTreeSet::new();
+        for key in self.db.keys("events")? {
+            // A record that fails its own digest is reported by the audit.
+            let Some(bytes) = self.db.current("events", &key).ok().flatten() else {
+                continue;
+            };
+            if let Ok(Event::Observation(o)) = records::parse::<Event>("events", &key, &bytes)
+                && let Some(a) = o.attachment
+            {
+                named.insert(a.sha256);
+            }
+        }
+        for sha in named {
+            match fs::read(dir.join(&sha)) {
+                Err(_) => problems.push(format!("Evidence attachment {sha} is missing")),
+                Ok(bytes) if digest(&bytes) != sha => {
+                    problems.push(format!("Evidence attachment {sha} differs from its digest"))
+                }
+                Ok(_) => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// The keys each signer signed with, and the transactions that changed
+    /// the signers or the release policy, with the fields each changed.
+    fn signer_keys_and_changes(&self, log: &[ledger::Logged]) -> Result<(SignerKeys, Vec<Value>)> {
+        let mut keys = BTreeMap::<String, BTreeSet<String>>::new();
+        let mut changes = Vec::new();
+        let mut in_force: Option<Value> = None;
+        for t in log {
+            if let (Some(name), Some(key)) = (&t.body.signer, &t.body.public_key) {
+                keys.entry(name.clone()).or_default().insert(key.clone());
+            }
+            let Some(sha) = &t.body.catalog else {
+                continue;
+            };
+            let Some(next) = self
+                .db
+                .current("catalogs", sha)
+                .ok()
+                .flatten()
+                .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+            else {
+                continue;
+            };
+            let field = |c: &Option<Value>, k: &str| {
+                c.as_ref()
+                    .and_then(|c| c.get(k))
+                    .cloned()
+                    .unwrap_or_default()
+            };
+            let fields: Vec<&str> = ["signers", "policy"]
+                .into_iter()
+                .filter(|k| field(&in_force, k) != next.get(*k).cloned().unwrap_or_default())
+                .collect();
+            if !fields.is_empty() {
+                changes.push(json!({"tx": t.body.seq, "action": t.body.action,
+                    "signer": t.body.signer, "fields": fields}));
+            }
+            in_force = Some(next);
+        }
+        Ok((keys, changes))
+    }
+
     /// Check the log as `verify` does, keeping which transactions failed.
     pub(super) fn ledger_check(&self, trust: Option<&str>) -> Result<LedgerCheck> {
         let audit = self.db.audit()?;
@@ -216,14 +303,10 @@ impl Session {
             }
             other => other.map(str::to_owned),
         };
-        self.db.set_auditing(true);
-        let signed_by = self.check_signers(trust.as_deref(), &mut problems, &mut bad);
-        self.db.set_auditing(false);
-        let signed_by = signed_by?;
-        self.db.set_auditing(true);
-        let typed = records::check_all(&self.db, &mut problems);
-        self.db.set_auditing(false);
-        let typed = typed?;
+        let signed_by =
+            self.audited(|| self.check_signers(trust.as_deref(), &mut problems, &mut bad))?;
+        let typed = self.audited(|| records::check_all(&self.db, &mut problems))?;
+        self.audited(|| self.check_attachments(&mut problems))?;
         for (collection, key) in &audit.altered {
             problems.push(format!(
                 "Record {collection} {key} differs from its logged digest"
@@ -244,9 +327,9 @@ impl Session {
                 ));
             }
         }
-        let signer = self
-            .db
-            .transactions(0)?
+        let log = self.db.transactions(0)?;
+        let (keys, catalog_changes) = self.audited(|| self.signer_keys_and_changes(&log))?;
+        let signer = log
             .into_iter()
             .map(|t| (t.body.seq, t.body.signer))
             .collect();
@@ -257,6 +340,8 @@ impl Session {
             signed_by,
             typed,
             signer,
+            keys,
+            catalog_changes,
         })
     }
 
@@ -473,6 +558,16 @@ impl Session {
             (None, Some(_)) => self.db.require("attestations", edition)?,
             (None, None) => return Ok(Value::Null),
         };
+        // The exported file is the one an outside verifier reads, so it must
+        // be the ledger's copy byte for byte.
+        let export = format!(".botty-shop/exports/{edition}.intoto.jsonl");
+        let exported_differs = file.is_none()
+            && fs::read(self.root.join(&export)).is_ok_and(|exported| exported != bytes);
+        if exported_differs {
+            problems.push(format!(
+                "{export} differs from the attestation the ledger holds"
+            ));
+        }
         let seq = match recorded {
             Some(seq) => seq,
             None => self.db.tip()?.0,
@@ -499,7 +594,7 @@ impl Session {
         let mut differ = Vec::new();
         differences(&statement, &self.statement(edition)?, "", &mut differ);
         if differ.is_empty() {
-            report["verified"] = json!(true);
+            report["verified"] = json!(!exported_differs);
         } else {
             problems.push(format!(
                 "The attested statement differs from the ledger at {}",
@@ -601,8 +696,12 @@ impl Session {
     /// installation, package load, release and attestation, decisions,
     /// observations, part revisions and pinned source files, each with
     /// its signer and a verdict.
-    pub(super) fn provenance(&self, target: &str) -> Result<Value> {
-        let check = self.ledger_check(None)?;
+    pub(super) fn provenance(&self, target: &str, trust: Option<&str>) -> Result<Value> {
+        self.audited(|| self.provenance_of(target, trust))
+    }
+
+    fn provenance_of(&self, target: &str, trust: Option<&str>) -> Result<Value> {
+        let check = self.ledger_check(trust)?;
         let mut problems = check.problems.clone();
         let mut out = json!({"target": target, "save": null, "load": null, "glb": null});
         let edition = if self.db.get("editions", target)?.is_some() {
@@ -666,10 +765,7 @@ impl Session {
         let release = self.release(&edition)?;
         let candidate = release.candidate.clone();
         let mut replayed = Vec::new();
-        self.db.set_auditing(true);
-        let replay = self.replay(&edition, &mut replayed);
-        self.db.set_auditing(false);
-        replay?;
+        self.replay(&edition, &mut replayed)?;
         problems.extend(replayed.iter().cloned());
         let build: Value = self
             .db
@@ -734,10 +830,6 @@ impl Session {
             merge(&mut row, self.attribution(&check, "events", o)?);
             if row["attachment"]["verified"] == false {
                 row["verified"] = json!(false);
-                problems.push(format!(
-                    "The attachment of {} differs from its digest",
-                    self.display(o)
-                ));
             }
             observations.push(row);
         }
@@ -804,6 +896,35 @@ impl Session {
                         .flatten()
                         .all(|r| r["verified"] == true)
                 });
+        // The keys behind every signer named above, so a project rebuilt
+        // under other keys with the same names reads differently.
+        let mut named = BTreeSet::new();
+        for k in ["save", "load", "release", "attestation"] {
+            named.extend(out[k]["signer"].as_str().map(str::to_owned));
+            named.extend(out[k]["packager"].as_str().map(str::to_owned));
+        }
+        for k in ["decisions", "observations", "parts", "sources"] {
+            for r in out[k].as_array().into_iter().flatten() {
+                named.extend(r["signer"].as_str().map(str::to_owned));
+            }
+        }
+        // A packager signs load envelopes rather than transactions; its key is
+        // the one botty.json pins.
+        let pinned = self.signers_at(self.db.tip()?.0)?;
+        let keys: BTreeMap<&String, BTreeSet<String>> = named
+            .iter()
+            .map(|name| {
+                let keys = check.keys.get(name).cloned().unwrap_or_else(|| {
+                    pinned
+                        .get(name)
+                        .map(|s| s.public_key.clone())
+                        .into_iter()
+                        .collect()
+                });
+                (name, keys)
+            })
+            .collect();
+        out["keys"] = json!(keys);
         out["verified"] = json!(links_verified && problems.is_empty());
         out["problems"] = json!(problems);
         Ok(out)

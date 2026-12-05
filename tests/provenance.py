@@ -53,11 +53,11 @@ def sign(name, path, kind):
     ).stdout
 
 
-def independent(envelope, *public_keys):
+def independent(envelope, public_key, *options):
     """securesystemslib and in-toto-attestation, run by uv, on an envelope."""
     return subprocess.run(
-        ["uv", "run", "-q", str(ROOT / "tools/intoto_verify.py"), str(envelope)]
-        + [f for k in public_keys for f in ("--key", k)],
+        ["uv", "run", "-q", str(ROOT / "tools/intoto_verify.py"), str(envelope), "--key", public_key]
+        + list(options),
         capture_output=True,
         text=True,
     )
@@ -107,8 +107,23 @@ with tempfile.TemporaryDirectory() as tmp:
     accepted = independent(envelope, manager)
     assert accepted.returncode == 0, accepted.stdout + accepted.stderr
     assert "rally-v2.glb sha256 9471898" in accepted.stdout, accepted.stdout
+    # Given the GLB, the independent check also requires the subject's digest.
+    exports = project / ".botty-shop/exports"
+    for glb, code in (("rally-v2.glb", 0), ("rally-v1.glb", 1)):
+        checked = independent(envelope, manager, "--artifact", str(exports / glb))
+        assert checked.returncode == code, checked.stdout + checked.stderr
     report = cli("verify", "rally-v2")
     assert report["attestation"]["verified"] and report["attestation"]["signer"] == MAKER
+    # The exported envelope is the one outsiders read; it must be the ledger's copy.
+    held = envelope.read_bytes()
+    os.chmod(envelope, 0o644)
+    envelope.write_bytes((exports / "rally-v1.intoto.jsonl").read_bytes())
+    error = cli("verify", "rally-v2", fail="verification-failed")
+    assert error["problems"] == [
+        ".botty-shop/exports/rally-v2.intoto.jsonl differs from the attestation the ledger holds"
+    ], error
+    assert not cli("provenance", "rally-v2")["attestation"]["verified"]
+    envelope.write_bytes(held)
     statement = json.loads(base64.b64decode(json.loads(envelope.read_text())["payload"]))
     assert statement["predicateType"] == "https://slsa.dev/provenance/v1"
     assert statement["subject"][0]["digest"]["sha256"] == cli("history", "rally-v2")["at_release"]["sha256"]
@@ -200,7 +215,37 @@ with tempfile.TemporaryDirectory() as tmp:
     broken = cli("provenance", "tour")
     assert not broken["verified"] and broken["sources"][0]["state"] == "differs"
     source.write_bytes(original)
+    # A changed evidence attachment fails verify and its observation's link.
+    cited = next(o["attachment"]["sha256"] for o in chain["observations"] if o["attachment"])
+    attachment = project / ".botty-shop/attachments" / cited
+    held = attachment.read_bytes()
+    os.chmod(attachment, 0o644)
+    attachment.write_bytes(held + b"\0")
+    error = cli("verify", fail="verification-failed")
+    assert error["problems"] == [f"Evidence attachment {attachment.name} differs from its digest"], error
+    broken = cli("provenance", "tour")
+    assert not broken["verified"], broken
+    assert [o["verified"] for o in broken["observations"] if o["attachment"]["sha256"] == attachment.name] == [False]
+    attachment.write_bytes(held)
     # verify checks every load's packager signature too.
-    assert cli("verify")["verified"]
+    head = cli("verify")["ledger"]["head"]
+    # A head an earlier verify printed must still be in the log.
+    assert cli("verify", "--head", head)["verified"]
+    error = cli("verify", "--head", "0" * 64, fail="verification-failed")
+    assert error["problems"][0].startswith("No logged transaction has the hash"), error
+    # provenance --trust names the key the first transaction must carry.
+    chain = cli("provenance", "tour", "--trust", MAKER)
+    assert chain["verified"] and chain["keys"][MAKER] == [manager], chain
+    assert not cli("provenance", "tour", "--trust", "mallory")["verified"]
+    # A hand edit to the signers or policy is never logged by an unrelated write.
+    catalog_file = project / "botty.json"
+    held = catalog_file.read_bytes()
+    edited = json.loads(held)
+    edited["signers"]["mallory"]["roles"] = ["release-manager"]
+    catalog_file.write_text(json.dumps(edited))
+    cli("propose", "street", "--name", "street-again", fail="catalog-drift")
+    catalog_file.write_bytes(held)
+    changes = cli("verify")["ledger"]["catalog_changes"]
+    assert {c["action"] for c in changes} <= {"init", "trust", "untrust", "policy"}, changes
 
 print("provenance: attestations, rebuilds, signed loads and the chain check")
