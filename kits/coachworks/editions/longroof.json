@@ -8,7 +8,7 @@
       "WheelRR": "wheel.longroof-rr@1"
     },
     "file": {
-      "bytes": 208792,
+      "bytes": 208808,
       "dependencies": {
         "parts/axle-twin-wishbone.glb": "b0cef314647e4028141c0f01990a8907a72285d6b7a60154d1adba357c2d1f12",
         "parts/body-longroof.glb": "7b885f0d2f82ccae45b869de3c1390f47ba0afce72b85ea2c9b819ec11ba1e78",
@@ -29,11 +29,11 @@
         "tire.stagger-block@1": "f7a2decdd9a66a80d49a589bc1e0be6a8f5d013e6afaf78e5e217032e8943819",
         "wing.swan-neck@1": "bc06279d1b78c8905f12c041c4d9bca1f0ef8b148cf6a1b709c46351bd213cc3"
       },
-      "sha256": "4bcc9cfb2a06dfa21c2d82ba149b423a6485c448ea4cb6e6aa06f9d0152a0dcf",
+      "sha256": "490dd4a2201d5945d09460e53c785eab16e84d3b57ef7d3b84eeb89da0d210cd",
       "signatures": {
-        "export": "4bcc9cfb2a06dfa21c2d82ba149b423a6485c448ea4cb6e6aa06f9d0152a0dcf",
+        "export": "490dd4a2201d5945d09460e53c785eab16e84d3b57ef7d3b84eeb89da0d210cd",
         "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
-        "mount:Equipment__Cargo": "2f1fc00623abf05bc5fe4a8a2d1ec7b31d5a12a6a3c4bac433174e11b45af6ed",
+        "mount:Equipment__Cargo": "0f60617afb63cc6880a5d4988ab700c59582272c95e43e015cc52d046c29b764",
         "mount:Equipment__Front": "9ce4515f491930b295f49abbb596425cae6cd541e7bf5d04747c866e90bad946",
         "mount:Equipment__FrontAxle": "233d3b50d9a49aabb2bde771d14f3f37a495abfd3b230973aed36f0b6ac977a4",
         "mount:Equipment__Lamp": "52f9ba58a1e10441e8da8f0b3a8b08667a9a6d21ab50d928989f56e80a3bea70",
@@ -106,7 +106,7 @@
             "translation_m": [
               0.0,
               1.47,
-              0.45
+              0.44999999999999996
             ]
           }
         ],
@@ -480,17 +480,24 @@
       "preserve": []
     }
   },
-  "candidate": "afc36e6e9e9a9daa21df0cf631988e972c0e47ab90622f43989ff8db74e6814f",
+  "candidate": "4978cdb69e467f6f4a10629a3dc7f3f34bd42fb322d8b07fdaacf579bca78d51",
   "dispositions": [],
   "edition": "longroof",
   "glb": ".botty-shop/exports/longroof.glb",
+  "ledger_root": "90bb0a1e5f8df9bffeb092581613b1718de4a89ae30b690dee6a5aa2c95acf1f",
+  "ledger_seq": 2,
   "policy": {
-    "required": []
+    "required": [],
+    "roles": {
+      "maker": [
+        "release-manager"
+      ]
+    }
   },
-  "published_unix_ms": 1796424636677,
-  "receipt_id": "ad74fb241bcc51ae053c31dd1b9eb38d879019c3417f232089e7099c17f2cf63",
+  "published_unix_ms": 1796520845509,
+  "receipt_id": "895f2ad90d40768258dd3d4c67f0be654ddff840e6abcd187b0a1a963d7a8450",
   "review_order": [
-    "4dcbeadb9a7ae129e47667777094cb9d0a42ffd9db26c9de6e2d98ddba0e920b"
+    "bd602cebcd66c6f611e5ea55fc117fd4ad249cc215d9663f3046e41d1b1d3758"
   ],
-  "sha256": "4bcc9cfb2a06dfa21c2d82ba149b423a6485c448ea4cb6e6aa06f9d0152a0dcf"
+  "sha256": "490dd4a2201d5945d09460e53c785eab16e84d3b57ef7d3b84eeb89da0d210cd"
 }

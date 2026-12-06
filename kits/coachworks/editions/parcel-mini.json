@@ -8,7 +8,7 @@
       "WheelRR": "wheel.parcel-mini-rr@1"
     },
     "file": {
-      "bytes": 164400,
+      "bytes": 164412,
       "dependencies": {
         "parts/axle-trussed-beam.glb": "b82b2269cb1ec00231caf927b2fc30780df2109740e5a58e76469c269d7a7f3d",
         "parts/body-parcel-mini.glb": "329e01d7b15aa7662c103da206c144590687c1523b8e03d085ec359e0d4277f1",
@@ -29,14 +29,14 @@
         "tire.three-rib@1": "dff29d03f9b120c5e70aae57d7e97f2d19c7596b1703c57300c22c83b76579e6",
         "wing.stepped-tail@1": "e326debede19a3dadd5653cafd2438a3c92df1986fbcd7096067590753840c02"
       },
-      "sha256": "8cad206175be5f78d8a8c29c80ff9ab1a6585730b8c60dec0e7533b1b86d8d66",
+      "sha256": "a273a666cd2fc8f32b05b030ff40b2f2dd60efeccbf8004e68c409695335211f",
       "signatures": {
-        "export": "8cad206175be5f78d8a8c29c80ff9ab1a6585730b8c60dec0e7533b1b86d8d66",
+        "export": "a273a666cd2fc8f32b05b030ff40b2f2dd60efeccbf8004e68c409695335211f",
         "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
-        "mount:Equipment__Cargo": "88274bb7c67fdcf27b4f1bd22c2b65b964164798f76f511d6ebdf564680a07b0",
+        "mount:Equipment__Cargo": "e7c327c221ad370e70ca0ee8736d0efc8b3541e8a217b09c8dc1f04a7c12a3f4",
         "mount:Equipment__Front": "e274d3cc55a1a5a69930e3811d15d9f4384af28f0a5387382ef6982506953bb5",
         "mount:Equipment__FrontAxle": "f8b143bbe0c0004d8acaafe8224420702f1930233f25a5c9aa704ea01d616bf5",
-        "mount:Equipment__Lamp": "4eeaa3ae65765cf19d21c51e95811a9d3b4133bfff49b1ec17fdfeb75eecd98d",
+        "mount:Equipment__Lamp": "03445b8eeea7486260505cc378efea76677a8d58c34c2ecbf7c35254aa21daf9",
         "mount:Equipment__RearAxle": "a100e6de8520854e5c787e89b969ac270aada3859830ad4c98b59906fc8f6561",
         "mount:Equipment__Wing": "c19e970357ee030b56f22cab4c8adbc511b7b6b07d83950384cc7b2bea8a3542",
         "mount:WheelFL__Rim": "d163e1642d5cfbdea33dc1c2240fc70900c3145a1a75a29cd8a290d21e6f16ee",
@@ -106,7 +106,7 @@
             "translation_m": [
               0.0,
               1.76,
-              -0.09500000000000004
+              -0.09500000000000003
             ]
           }
         ],
@@ -187,7 +187,7 @@
             "translation_m": [
               0.0,
               0.91,
-              -1.12
+              -1.1199999999999999
             ]
           }
         ],
@@ -480,17 +480,24 @@
       "preserve": []
     }
   },
-  "candidate": "a072b23b6e8e4dbd6dbaca6da08ab7dc68eb0e89f435f08befb52f16acb670a5",
+  "candidate": "5bc2f7f5668e3de7dbefbf337f6403ec8d94e907fe4a353a2112c3490148b438",
   "dispositions": [],
   "edition": "parcel-mini",
   "glb": ".botty-shop/exports/parcel-mini.glb",
+  "ledger_root": "c02c5523c2bf97120dcd6369724af850eb179bb2294e810a0052a9fa74aacc5f",
+  "ledger_seq": 2,
   "policy": {
-    "required": []
+    "required": [],
+    "roles": {
+      "maker": [
+        "release-manager"
+      ]
+    }
   },
-  "published_unix_ms": 1796424635801,
-  "receipt_id": "ec600ac8e24417914342d20e63f1877cf3d77ac25d3f8080daddff318e45a5e7",
+  "published_unix_ms": 1796520844255,
+  "receipt_id": "ffa952468a3c742857b3ddb87407978cdbb3791d7f09de130115998276fa07a1",
   "review_order": [
-    "7bf4c0982d991a6ebe3ffbfdf8d9112db6b55a4509aeb4ea94903c040f1adc0a"
+    "23117c8b23d2a30acb2b770a8b814f355affd0acf184110393bb3e1d4a236343"
   ],
-  "sha256": "8cad206175be5f78d8a8c29c80ff9ab1a6585730b8c60dec0e7533b1b86d8d66"
+  "sha256": "a273a666cd2fc8f32b05b030ff40b2f2dd60efeccbf8004e68c409695335211f"
 }

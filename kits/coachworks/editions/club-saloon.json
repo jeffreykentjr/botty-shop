@@ -8,7 +8,7 @@
       "WheelRR": "wheel.club-saloon-rr@1"
     },
     "file": {
-      "bytes": 158612,
+      "bytes": 158628,
       "dependencies": {
         "parts/axle-wishbone.glb": "e5e9e558a2e994be49b43e29366c005b3f61e92d97027584f0c163610e6860ac",
         "parts/body-club-saloon.glb": "5f1b0d5a0bb88f02639727f775d549180954d35edff2e808015c4ad0e4a25940",
@@ -29,16 +29,16 @@
         "tire.block-trial@1": "5e6cf2c73dc65b4d338bad25c21eb1dd566f0ffeb02cbdef0d40efd7ac862c67",
         "wing.club-wing@1": "38b0c11f8f579bd4bc817861437b7ba532ab9a3b650a8416322218583d8d4330"
       },
-      "sha256": "33d80a58c3ca5e26098a1ef0721fb1114aa92659458397bcef94511f04d8200a",
+      "sha256": "9d1cec8071fced797d5cbd28e82e87fb6fc5202c53aba6d7f18ac162477b3a63",
       "signatures": {
-        "export": "33d80a58c3ca5e26098a1ef0721fb1114aa92659458397bcef94511f04d8200a",
+        "export": "9d1cec8071fced797d5cbd28e82e87fb6fc5202c53aba6d7f18ac162477b3a63",
         "mount:Body": "0f36cca62777641607fd679703c055e82783f96f03c682cafbc7404d49a5ba08",
         "mount:Equipment__Cargo": "9c0751c57aac8d071064641e935ce253d1113c8b9eeb649858ae6324d964cc45",
         "mount:Equipment__Front": "98d8db02c61c25c0b9cec5e6afee5265e3cf95b9c72558037790ab8a29599ffa",
         "mount:Equipment__FrontAxle": "fe57bda299e3b775901450b850387b71a6b1fb4c242d2a682e2c4434b5d4c067",
         "mount:Equipment__Lamp": "41d9a2656b42f27d5553fd072f00ec17ebb0b898421681316c36b6952cced26b",
         "mount:Equipment__RearAxle": "31dbeddb876b990b6050b291d1b1da0e12af6c51785b24780fafdee7e68467b9",
-        "mount:Equipment__Wing": "0a84a7222672ba26d64f5efcb262a0fe7ce22cfd743e84292610e62a9984fd3e",
+        "mount:Equipment__Wing": "abeef874d58f29d4f01476a0631807b6ed3830f3fb5627a1c1a3041ae771a5ff",
         "mount:WheelFL__Rim": "011ab1d4079c7bb19455697a2ea032d2e3eb79c9d0f839f053638d303d08ebd3",
         "mount:WheelFL__Tire": "011ab1d4079c7bb19455697a2ea032d2e3eb79c9d0f839f053638d303d08ebd3",
         "mount:WheelFR__Rim": "b34c22462ec59845e99f15320a5e1ebdcf3ade84e503066509bd31c480b35647",
@@ -241,7 +241,7 @@
             "translation_m": [
               0.0,
               0.91,
-              1.63
+              1.6300000000000001
             ]
           }
         ],
@@ -480,17 +480,24 @@
       "preserve": []
     }
   },
-  "candidate": "eb764daec9dc0c1e4d4f5c8a5918ef4b9ea0e99b97618966b144ba3f5801ccf8",
+  "candidate": "464ac050f705a1c94d8a7e1d817adf4e101d059955ee731694f626e15eb555ba",
   "dispositions": [],
   "edition": "club-saloon",
   "glb": ".botty-shop/exports/club-saloon.glb",
+  "ledger_root": "b73b70838964b5841cd102c8403e035fbb5bdf8c57fda24827625c81f2fbff5b",
+  "ledger_seq": 2,
   "policy": {
-    "required": []
+    "required": [],
+    "roles": {
+      "maker": [
+        "release-manager"
+      ]
+    }
   },
-  "published_unix_ms": 1796424636455,
-  "receipt_id": "caa9508910f0957159e220e9c0b6a238b19770015afa5b3a67e8280831d4d179",
+  "published_unix_ms": 1796520845194,
+  "receipt_id": "801464108b5ce9565c49b1bedbd4ea5cccac61519476c60c433aab232e79fd35",
   "review_order": [
-    "dced420e3660d056626de8f7a23c21f49096ad920f4544c2c247e70ff4f1b63e"
+    "87e481cd222b561026476321859de71a1044055c8251ed107b9a972b7453e6cf"
   ],
-  "sha256": "33d80a58c3ca5e26098a1ef0721fb1114aa92659458397bcef94511f04d8200a"
+  "sha256": "9d1cec8071fced797d5cbd28e82e87fb6fc5202c53aba6d7f18ac162477b3a63"
 }

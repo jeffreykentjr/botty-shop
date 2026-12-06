@@ -372,3 +372,20 @@ impl History {
         serde_json::to_value(self).unwrap_or(Value::Null)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// A typed 39e-23 becomes a candidate, the release freezes the candidate
+    /// as read, and verify compares the two as values.
+    #[test]
+    fn a_typed_float_survives_candidate_and_release() {
+        let typed: serde_json::Value =
+            serde_json::from_str(r#"{"x": 39e-23, "y": 0.19499999999999995}"#).unwrap();
+        let candidate: serde_json::Value =
+            serde_json::from_slice(&crate::encoded(&typed).unwrap()).unwrap();
+        let bom: serde_json::Value =
+            serde_json::from_slice(&crate::encoded(&candidate).unwrap()).unwrap();
+        assert_eq!(candidate, typed);
+        assert_eq!(bom, candidate);
+    }
+}
