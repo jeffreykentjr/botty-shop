@@ -261,6 +261,16 @@ pub fn admit(
         json!({"signer": name, "action": action, "allowed": CATALOG_AUTHORITY}),
         "botty.json's signers or policy changed outside `trust`, `untrust` and `policy`; {action} does not log that change"
     );
+    let keeps_a_release_manager = next
+        .map(pinned)
+        .transpose()?
+        .is_none_or(|after| after.values().any(|s| s.roles.contains(RELEASE_MANAGER)));
+    refuse_unless!(
+        before.is_empty() || keeps_a_release_manager,
+        "last-release-manager",
+        json!({"signer": name}),
+        "Once signers are pinned, botty.json must keep a signer with the {RELEASE_MANAGER} role"
+    );
     refuse_unless!(
         before.is_empty() || !changed || entry.roles.contains(RELEASE_MANAGER),
         "lacks-authority",
@@ -391,5 +401,22 @@ mod tests {
             )),
             "catalog-drift"
         );
+    }
+
+    /// A release manager logs a catalog with no signers through `policy`.
+    /// That transaction is refused, so the next writer cannot pin itself.
+    #[test]
+    fn emptying_the_signers_is_refused() {
+        let pinned = json!({"signers": {"ana": {"public_key": "k1", "roles": [RELEASE_MANAGER]}},
+            "policy": {"required": []}});
+        let emptied = json!({"policy": {"required": []}});
+        let err = admit(Some(&pinned), Some(&emptied), "policy", "ana", "k1").unwrap_err();
+        assert_eq!(
+            err.downcast_ref::<crate::refusal::Refusal>().unwrap().code,
+            "last-release-manager"
+        );
+        let no_manager = json!({"signers": {"ana": {"public_key": "k1", "roles": ["inspector"]}},
+            "policy": {"required": []}});
+        assert!(admit(Some(&pinned), Some(&no_manager), "trust", "ana", "k1").is_err());
     }
 }

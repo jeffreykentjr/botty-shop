@@ -543,6 +543,57 @@ fn unsigned_and_mismatched_writes_are_refused() {
     assert_eq!(code(&["untrust", "ana"]), "last-release-manager");
 }
 
+/// A release manager who hand-edits the signers out of botty.json cannot
+/// log that catalog with `policy`, and a log that records it anyway, signed
+/// around the shop with the release manager's own key, fails `verify`.
+#[test]
+fn a_catalog_without_a_release_manager_is_refused() {
+    let p = project();
+    let catalog_path = p.path.join("botty.json");
+    let pinned = std::fs::read(&catalog_path).unwrap();
+    let mut catalog: Value = serde_json::from_slice(&pinned).unwrap();
+    catalog.as_object_mut().unwrap().remove("signers");
+    std::fs::write(&catalog_path, serde_json::to_vec_pretty(&catalog).unwrap()).unwrap();
+    let refused = p.fail(&["policy", "--require", "car.paint"]);
+    assert_eq!(refused["code"], "last-release-manager", "{refused}");
+    std::fs::write(&catalog_path, &pinned).unwrap();
+
+    let copy = p.copy("emptied-signers");
+    let db = raw(&copy);
+    let bytes = serde_json::to_vec_pretty(&catalog).unwrap();
+    let digest = sha(&bytes);
+    let seq: i64 = db
+        .query_row("SELECT MAX(seq) + 1 FROM tx", [], |r| r.get(0))
+        .unwrap();
+    db.execute(
+        "INSERT INTO records VALUES ('catalogs', ?1, ?2)",
+        params![digest, bytes],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO tx (seq, prev, hash, recorded_unix_ms, action, channel, catalog)
+        VALUES (?1, '', 'pending', 4102444800000, 'policy', 'cli', ?2)",
+        params![seq, digest],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO writes VALUES (?1, 'catalogs', ?2, ?3)",
+        params![seq, digest, sha(&bytes)],
+    )
+    .unwrap();
+    rebuild(&db, seq, Some(("ana", &p.key("ana"))));
+    drop(db);
+    let (verified, report) = p.verify(&copy);
+    assert!(!verified);
+    assert!(
+        problems(&report).contains(&format!(
+            "Transaction {seq} (policy): Once signers are pinned, botty.json must keep a signer \
+            with the release-manager role"
+        )),
+        "{report}"
+    );
+}
+
 /// `car.paint` is required and has no rule. With the engine accepted, an
 /// acceptance of the paint that cites the engine observation, signed around
 /// the shop, leaves the gate closed on car.paint alone.
