@@ -466,7 +466,13 @@ impl Session {
             let author = events[r.id].by().unwrap_or("");
             let mut row = Vec::new();
             for c in &r.cited {
-                row.push(self.covered(policy, scope, author, &[c.to_string()], h)?);
+                // Evidence is an observation of the requirement the ruling
+                // answers, whether or not the policy adds a rule for it.
+                let observes = events
+                    .get(*c)
+                    .and_then(Event::observation)
+                    .is_some_and(|o| o.scope == **scope);
+                row.push(observes && self.covered(policy, scope, author, &[c.to_string()], h)?);
             }
             applicable.push(row);
         }
@@ -975,5 +981,87 @@ impl Session {
             }
         }
         Ok(active)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::records::{Observation, Ruling as RulingRecord};
+
+    fn observation(scope: &str) -> Event {
+        Event::Observation(Box::new(Observation {
+            candidate: "k".into(),
+            parent: String::new(),
+            recorded_unix_ms: 0,
+            scope: scope.into(),
+            observer: "u".into(),
+            depends_on: vec![],
+            method: "m".into(),
+            engine: None,
+            camera: None,
+            lighting: None,
+            note: String::new(),
+            attachment: None,
+            label: None,
+            requirement: None,
+            source_observation: None,
+            fit_report: None,
+            load_event: None,
+            review_ref: None,
+        }))
+    }
+
+    fn acceptance(scope: &str, support: &[&str]) -> Event {
+        Event::Ruling(RulingRecord {
+            candidate: "k".into(),
+            parent: String::new(),
+            recorded_unix_ms: 0,
+            scope: scope.into(),
+            author: "u".into(),
+            verdict: Verdict::Accept,
+            note: String::new(),
+            support: support.iter().map(|s| s.to_string()).collect(),
+            supersedes: None,
+            label: None,
+        })
+    }
+
+    /// `s` is required and has no rule, as `WheelFL.fit` and `car.engine`
+    /// are in kit/botty.json. Its only acceptance opens the gate when it
+    /// cites an observation of `s`, and never when it cites an observation
+    /// of another requirement or a ruling.
+    #[test]
+    fn a_requirement_without_a_rule_needs_its_own_observation() {
+        let dir = tempfile::tempdir().unwrap();
+        let session = Session {
+            root: dir.path().into(),
+            db: Ledger::open(dir.path(), None).unwrap(),
+            catalog: OnceCell::new(),
+            shown_cache: Default::default(),
+            adapter: Default::default(),
+        };
+        let mut policy = ReleasePolicy::default();
+        policy.required.insert("s".into());
+        let mut opened = Vec::new();
+        for cited in [observation("t"), acceptance("t", &[]), observation("s")] {
+            let order = vec!["a".to_owned(), "b".to_owned()];
+            let records: Map<Event> = [
+                ("a".to_owned(), cited),
+                ("b".to_owned(), acceptance("s", &["a"])),
+            ]
+            .into();
+            let history = History {
+                candidate: "k".into(),
+                bom: Value::Null,
+                order,
+                records,
+                current: vec![],
+                blockers: vec![],
+            };
+            let gate = session.evidence_gate(&policy, &history, &[], None).unwrap();
+            opened.push(gate.open);
+        }
+        assert_eq!(opened, [false, false, true]);
     }
 }

@@ -160,7 +160,7 @@ rule          publish needs a live accept decision on each requirement, citing a
 requirements  WheelFL.fit: approver_role fit-reviewer, camera side, independent yes, revision fit-2
 ```
 
-Other conditions are `lighting`, `fit_plan` (a measured fit report against a named plan) and `loaded` (an observation of packaged bytes). `independent` bars the observer from approving. `decide` enforces the same conditions as `publish`, so a non-conforming accept is refused at entry. `sam` records two views of the stock Rally:
+Other conditions are `lighting`, `fit_plan` (a measured fit report against a named plan) and `loaded` (an observation of packaged bytes). `independent` bars the observer from approving. Evidence for a requirement is always an observation of that requirement, with or without conditions, so an acceptance that cites another requirement's observation or a ruling covers nothing. `decide` enforces the same conditions as `publish`, so a non-conforming accept is refused at entry. `sam` records two views of the stock Rally:
 
 ```sh
 botty-shop propose rally --name review

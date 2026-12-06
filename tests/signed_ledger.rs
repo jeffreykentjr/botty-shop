@@ -393,33 +393,11 @@ fn changed_evidence_bytes_are_rejected() {
     );
 }
 
-#[test]
-fn a_decision_without_the_required_role_is_rejected() {
-    let p = project();
-    // At write time: dana is trusted but is no inspector.
-    let refused = p.fail(&[
-        "decide",
-        "street",
-        "car.engine",
-        "dana",
-        "accept",
-        "Loads",
-        "--support",
-        "run",
-    ]);
-    assert_eq!(refused["code"], "acceptance-lacks-evidence", "{refused}");
-    assert!(
-        refused["gaps"][0]
-            .as_str()
-            .unwrap()
-            .contains("dana lacks the inspector role"),
-        "{refused}"
-    );
-
-    // At verify time: the same acceptance written around the shop and signed
-    // with dana's own trusted key.
-    let copy = p.copy("forged-decision");
-    let db = raw(&copy);
+/// Append an acceptance of `scope` by `author`, citing the engine
+/// observation, written around the shop and signed with `key`. Returns its
+/// transaction.
+fn forge_acceptance(copy: &Path, scope: &str, author: &str, key: &SigningKey) -> i64 {
+    let db = raw(copy);
     let (candidate, head): (String, String) = db
         .query_row(
             "SELECT key, CAST(value AS TEXT) FROM records WHERE collection = 'heads'",
@@ -435,8 +413,8 @@ fn a_decision_without_the_required_role_is_rejected() {
             |r| r.get(0),
         )
         .unwrap();
-    let record = serde_json::to_vec_pretty(&json!({"type":"ruling","scope":"car.engine",
-        "author":"dana","verdict":"accept","note":"Loads","support":[support],"supersedes":null,
+    let record = serde_json::to_vec_pretty(&json!({"type":"ruling","scope":scope,
+        "author":author,"verdict":"accept","note":"Loads","support":[support],"supersedes":null,
         "parent":head,"candidate":candidate,"recorded_unix_ms":4102444800000u64}))
     .unwrap();
     let id = sha(&record);
@@ -474,8 +452,37 @@ fn a_decision_without_the_required_role_is_rejected() {
         )
         .unwrap();
     }
-    rebuild(&db, seq, Some(("dana", &p.key("dana"))));
-    drop(db);
+    rebuild(&db, seq, Some((author, key)));
+    seq
+}
+
+#[test]
+fn a_decision_without_the_required_role_is_rejected() {
+    let p = project();
+    // At write time: dana is trusted but is no inspector.
+    let refused = p.fail(&[
+        "decide",
+        "street",
+        "car.engine",
+        "dana",
+        "accept",
+        "Loads",
+        "--support",
+        "run",
+    ]);
+    assert_eq!(refused["code"], "acceptance-lacks-evidence", "{refused}");
+    assert!(
+        refused["gaps"][0]
+            .as_str()
+            .unwrap()
+            .contains("dana lacks the inspector role"),
+        "{refused}"
+    );
+
+    // At verify time: the same acceptance written around the shop and signed
+    // with dana's own trusted key.
+    let copy = p.copy("forged-decision");
+    let seq = forge_acceptance(&copy, "car.engine", "dana", &p.key("dana"));
     let (verified, report) = p.verify(&copy);
     assert!(!verified);
     assert_eq!(
@@ -534,4 +541,37 @@ fn unsigned_and_mismatched_writes_are_refused() {
         "lacks-authority"
     );
     assert_eq!(code(&["untrust", "ana"]), "last-release-manager");
+}
+
+/// `car.paint` is required and has no rule. With the engine accepted, an
+/// acceptance of the paint that cites the engine observation, signed around
+/// the shop, leaves the gate closed on car.paint alone.
+#[test]
+fn an_acceptance_citing_another_requirement_keeps_the_gate_closed() {
+    let p = project();
+    p.ok(&[
+        "policy",
+        "--require",
+        "car.paint",
+        "--unrequire",
+        "WheelFL.fit",
+    ]);
+    p.ok(&[
+        "decide",
+        "street",
+        "car.engine",
+        "lea",
+        "accept",
+        "Loads",
+        "--support",
+        "run",
+    ]);
+    let copy = p.copy("cross-cited");
+    forge_acceptance(&copy, "car.paint", "ana", &p.key("ana"));
+    let (verified, report) = p.verify(&copy);
+    assert!(verified, "{report}");
+    let out = p.run(&copy, &["publish", "street", "street-v1"]);
+    assert!(!out.status.success(), "publish opened the gate");
+    let refused: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(refused["missing"], json!(["car.paint"]), "{refused}");
 }
