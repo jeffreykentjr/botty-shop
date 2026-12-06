@@ -5,8 +5,8 @@ Botty Shop's formal work has three jobs, and each writes one receipt:
     design  TLA+ models of the release rule, checked by Dive
             -> evidence/verification/design.json
     code    the shipped Rust: Verus, through Sail, proves the release rule in
-            crates/release, and Kani checks the fit map's car counts and the
-            --as-of date parser
+            crates/release, and Kani, run with cargo kani, checks the fit
+            map's car counts and the --as-of date parser
             -> evidence/verification/code.json
     runs    recorded runs, validated against the TLA+ model by Dive
             -> evidence/verification/runs.json
@@ -377,10 +377,9 @@ WRAPPING = (
 )
 
 
-KANI_COMMANDS = {
-    "sail verify --backend kani": "sail verify --backend kani",
-    "cargo kani": "cargo kani --lib -p botty-shop",
-}
+KANI_COMMAND = "cargo kani --lib -p botty-shop"
+# The assertion the planted wrapping multiply must break.
+PLANTED_ASSERTION = "assertion failed: first.map(|h| h.0) == free.checked_mul(allowed)"
 
 
 def kani_env():
@@ -389,46 +388,25 @@ def kani_env():
     return env
 
 
-def kani_through_sail(project, harness):
-    """Sail's Kani backend, or None with the reason when Sail cannot start it."""
-    command = ["sail", "verify", "--backend", "kani", "--output", "json"]
-    command += ["--project", str(project)] + (["--harness", harness] if harness else [])
-    result = subprocess.run(command, cwd=project, env=kani_env(), text=True, capture_output=True)
-    if not result.stdout.strip():
-        found = re.search(r"SAIL\d+", result.stderr)
-        return None, found.group() if found else "no report"
-    doc = json.loads(result.stdout)
-    harnesses = {h["harness"]: h["outcome"] for h in doc.get("harnesses", [])}
-    return {"runner": "sail verify --backend kani", "harnesses": harnesses}, None
-
-
-def kani_direct(project, harness):
-    """Stock `cargo kani`, the fallback when Sail cannot start its driver."""
+def run_kani(project, harness=None):
+    """`cargo kani` on the crate's library, as each harness's status and its
+    failed checks."""
     export = WORK / f"kani-{project.name}.json"
     export.parent.mkdir(parents=True, exist_ok=True)
     export.unlink(missing_ok=True)
-    command = ["cargo", "kani", "--lib", "-p", "botty-shop", "-Z", "unstable-options"]
+    command = KANI_COMMAND.split() + ["-Z", "unstable-options"]
     command += ["--export-json", str(export), "--output-format", "terse", "-j"]
     command += ["--harness", harness] if harness else []
     result = subprocess.run(command, cwd=project, env=kani_env(), text=True, capture_output=True)
     assert export.exists(), f"cargo kani exited {result.returncode}:\n{result.stderr}"
     doc = json.loads(export.read_text())
-    harnesses = {
-        r["harness_id"]: "bounded_success" if r["status"] == "Success" else "counterexample"
+    return {
+        r["harness_id"]: {
+            "status": r["status"],
+            "failed": [c for c in r["checks"] if c["status"] == "Failure"],
+        }
         for r in doc["verification_results"]["results"]
     }
-    return {"runner": "cargo kani", "harnesses": harnesses}, doc["tools"]
-
-
-def run_kani(project, harness=None):
-    """Kani through Sail, falling back to `cargo kani` (Sail's Kani backend
-    cannot start inside some sandboxes). The result names its runner."""
-    result, failure = kani_through_sail(project, harness)
-    if result is not None:
-        return result
-    print(f"  Sail could not start Kani ({failure}); running cargo kani")
-    result, _ = kani_direct(project, harness)
-    return result
 
 
 def planted_wrap():
@@ -457,15 +435,24 @@ def arithmetic():
     )
     assert len(found) == len(HARNESSES), (found, list(HARNESSES))
     result = run_kani(ROOT)
-    assert sorted(result["harnesses"]) == sorted(HARNESSES), result
-    failed = {h: o for h, o in result["harnesses"].items() if o != "bounded_success"}
+    assert sorted(result) == sorted(HARNESSES), result
+    failed = {h: r for h, r in result.items() if r["status"] != "Success"}
     assert not failed, failed
     print(f"  arithmetic and parsing: all {len(HARNESSES)} Kani harnesses bounded_success")
     work = planted_wrap()
     harness = "fitmap::proofs::counts_refuse_rather_than_wrap"
     planted = run_kani(work, harness)
     shutil.rmtree(work)
-    assert planted["harnesses"] == {harness: "counterexample"}, planted
+    assert list(planted) == [harness] and planted[harness]["status"] == "Failure", planted
+    caught = [
+        c
+        for c in planted[harness]["failed"]
+        if c["function"] == harness
+        and c["category"] == "assertion"
+        and c["description"] == PLANTED_ASSERTION
+        and c["location"]["file"] == "src/fitmap.rs"
+    ]
+    assert caught, planted
     print("  arithmetic and parsing: Kani finds the planted wrapping multiply")
     tools = version("cargo", "kani", "--version").splitlines()
     return {
@@ -473,19 +460,19 @@ def arithmetic():
             "Kani checks the shipped Rust: the fit map's car counts are exact or "
             "refused, never wrapped, and the --as-of date parser never panics."
         ),
-        "runner": result["runner"],
+        "runner": "cargo kani",
         "tools": [t.removesuffix(" (cargo plugin)") for t in tools],
-        "command": KANI_COMMANDS[result["runner"]],
+        "command": KANI_COMMAND,
         "sources": digests([ROOT / "src" / "fitmap.rs", ROOT / "src" / "replay.rs"]),
         "harnesses": [
-            {"harness": h, "covers": HARNESSES[h], "outcome": result["harnesses"][h]}
+            {"harness": h, "covers": HARNESSES[h], "outcome": "bounded_success"}
             for h in sorted(HARNESSES)
         ],
         "planted_bug": {
             "bug": "the counts multiply with wrapping arithmetic",
             "harness": harness,
-            "runner": planted["runner"],
             "outcome": "counterexample",
+            "failed_check": caught[0]["description"],
         },
     }
 

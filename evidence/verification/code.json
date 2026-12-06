@@ -443,7 +443,7 @@
     ],
     "command": "cargo kani --lib -p botty-shop",
     "sources": {
-      "src/fitmap.rs": "f959c53efe99692b2c7cd8dc5e01a466d3ef39273f2d73740a0042f2173a6d0e",
+      "src/fitmap.rs": "1f3d1e05c66b5395e3ae30cd4bae245f6d9caf80d365fa2bfdd73fe86e6b8a15",
       "src/replay.rs": "5b9230dc64a1b20d2aafcf68483b773f46dec45a6ca726d71317f60d55cbea4f"
     },
     "harnesses": [
@@ -476,8 +476,8 @@
     "planted_bug": {
       "bug": "the counts multiply with wrapping arithmetic",
       "harness": "fitmap::proofs::counts_refuse_rather_than_wrap",
-      "runner": "cargo kani",
-      "outcome": "counterexample"
+      "outcome": "counterexample",
+      "failed_check": "assertion failed: first.map(|h| h.0) == free.checked_mul(allowed)"
     }
   }
 }

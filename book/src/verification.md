@@ -10,7 +10,7 @@ Three jobs check the shop. Dive checks the design and real runs. To prove the co
 | --- | --- | --- | --- | --- |
 | [Check the design](#check-the-design) | The rule, as a model, holds in every state the model can reach | [Dive](https://github.com/Chelis-Lang/dive) on [TLA+](https://lamport.azurewebsites.net/tla/tla.html) | `models/` | `evidence/verification/design.json` |
 | [Prove the code](#prove-the-code): the release rule | Id resolution and the release check `publish` runs compute the rule, and the review transitions match the model | [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail) | `crates/release/src/` | `evidence/verification/code.json` |
-| [Prove the code](#check-the-arithmetic): the arithmetic | The fit map's car counts are exact or refused, and the `--as-of` date parser never panics | [Kani](https://github.com/model-checking/kani), run through Sail | `src/fitmap.rs`, `src/replay.rs` | `evidence/verification/code.json` |
+| [Prove the code](#kani-counts-and-dates): counts and dates | The fit map's car counts are exact or refused, and the `--as-of` date parser never panics | [Kani](https://github.com/model-checking/kani), run with `cargo kani` | `src/fitmap.rs`, `src/replay.rs` | `evidence/verification/code.json` |
 | [Check real runs](#check-real-runs) | What actually ran is a behavior the model allows | Dive | `crates/release/src/main.rs`, `crates/release/src/trace.rs`, `src/trace.rs` | `evidence/verification/runs.json` |
 
 One script runs all three jobs and rewrites the receipts:
@@ -25,11 +25,9 @@ design: TLA+ models of the release rule, checked by Dive
   EditionRace: Safe holds in all 64 reachable states (depth 7)
   receipt evidence/verification/design.json
 code: Verus proves the release rule, Kani checks the counts and the date parser
-  Sail could not start Kani (SAIL6304); running cargo kani
   release rule: all 61 functions in crates/release verified, 0 errors
   release rule: Verus fails on each of 3 planted resolution bugs
   arithmetic and parsing: all 5 Kani harnesses bounded_success
-  Sail could not start Kani (SAIL6304); running cargo kani
   arithmetic and parsing: Kani finds the planted wrapping multiply
   receipt evidence/verification/code.json
 runs: recorded runs, validated against the TLA+ model by Dive
@@ -88,26 +86,24 @@ python3 tools/verify.py code
 
 ```text
 code: Verus proves the release rule, Kani checks the counts and the date parser
-  Sail could not start Kani (SAIL6304); running cargo kani
   release rule: all 61 functions in crates/release verified, 0 errors
   release rule: Verus fails on each of 3 planted resolution bugs
   arithmetic and parsing: all 5 Kani harnesses bounded_success
-  Sail could not start Kani (SAIL6304); running cargo kani
   arithmetic and parsing: Kani finds the planted wrapping multiply
   receipt evidence/verification/code.json
 ```
 
 Every function in the crate is proved, including id resolution, the gate and `Review::publish`.
 
-### Check the arithmetic
+### Kani: counts and dates
 
-The fit map counts cars in `u128`: about 5.6 × 10¹⁸ for the Panel Van, and a catalog can build far more. Kani checks that integer code as the service compiles it:
+The fit map counts cars in `u128`, and a catalog can build more cars than that holds. Kani checks that integer code as the service compiles it:
 
-- the car counts equal a car-by-car count for every pattern of orderable and fitting options over 2 and 3 assignments of the parts that reach a wheel, 2 spinning slots and 2 or 3 options each;
-- every count is exact or refused, never wrapped, for every `u128` number of ways to pick the parts nothing reaches;
+- the car counts match a car-by-car count on small catalog shapes, listed in the receipt;
+- every count is exact or refused, never wrapped;
 - `instant`, the `--as-of` date parser, never panics on any ASCII string of 10 bytes or any UTF-8 string of up to 8 bytes.
 
-The same job runs the harnesses in `src/fitmap.rs` and `src/replay.rs` through `sail verify --backend kani`, or `cargo kani` where Sail cannot start Kani, and requires a planted wrapping multiply to fail. Release builds also keep Rust's overflow checks on.
+The same job runs the harnesses in `src/fitmap.rs` and `src/replay.rs` with `cargo kani` and requires a planted wrapping multiply to fail. Release builds also keep Rust's overflow checks on.
 
 ## Check real runs
 
@@ -147,7 +143,7 @@ valid: the 5-state trace validates
 
 Dive accepts every recorded run.
 
-Each job also checks a copy of the rule with the publish guard removed and requires that copy to fail.
+Each job also requires a planted bug to fail.
 
 ## Related checks
 

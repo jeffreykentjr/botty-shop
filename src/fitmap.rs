@@ -1449,7 +1449,8 @@ mod proofs {
     /// ways to pick the free obstacles and every pattern over 3 slots of 2
     /// options, an assignment's orderable cars are that number times each
     /// slot's orderable options, refused only when the product passes u128,
-    /// and a second assignment adds to the total exactly.
+    /// and a second assignment adds to the total exactly, refused only when
+    /// the total passes u128.
     #[kani::proof]
     #[kani::unwind(5)]
     fn counts_refuse_rather_than_wrap() {
@@ -1464,8 +1465,10 @@ mod proofs {
         let first = counts.add(free, &slots);
         assert!(first.map(|h| h.0) == free.checked_mul(allowed));
         let second = counts.add(free, &slots);
-        if let (Some(a), Some(b)) = (first, second) {
-            assert!(counts.orderable == a.0 + b.0);
+        match (first, second) {
+            (Some(a), Some(b)) => assert!(counts.orderable == a.0 + b.0),
+            (Some(a), None) => assert!(a.0.checked_add(a.0).is_none()),
+            (None, second) => assert!(second.is_none()),
         }
     }
 }

@@ -541,6 +541,10 @@ fn unsigned_and_mismatched_writes_are_refused() {
         "lacks-authority"
     );
     assert_eq!(code(&["untrust", "ana"]), "last-release-manager");
+    assert_eq!(
+        code(&["trust", "ana", "--role", "inspector"]),
+        "last-release-manager"
+    );
 }
 
 /// A release manager who hand-edits the signers out of botty.json cannot
@@ -625,4 +629,94 @@ fn an_acceptance_citing_another_requirement_keeps_the_gate_closed() {
     assert!(!out.status.success(), "publish opened the gate");
     let refused: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(refused["missing"], json!(["car.paint"]), "{refused}");
+}
+
+/// The same cross-cited acceptance in a published edition. The copy
+/// publishes under a policy without car.paint, then its release record is
+/// rewritten to claim car.paint required and is signed again around the
+/// shop. `verify EDITION` replays the gate on the frozen review and finds it
+/// closed.
+#[test]
+fn a_release_resting_on_a_cross_cited_acceptance_fails_its_replay() {
+    let p = project();
+    p.ok(&[
+        "policy",
+        "--require",
+        "car.paint",
+        "--unrequire",
+        "WheelFL.fit",
+    ]);
+    p.ok(&[
+        "decide",
+        "street",
+        "car.engine",
+        "lea",
+        "accept",
+        "Loads",
+        "--support",
+        "run",
+    ]);
+    let copy = p.copy("cross-cited-edition");
+    let forged = forge_acceptance(&copy, "car.paint", "ana", &p.key("ana"));
+    for args in [
+        &["policy", "--unrequire", "car.paint"][..],
+        &["publish", "street", "street-v1"],
+    ] {
+        let out = p.run(&copy, args);
+        assert!(out.status.success(), "{args:?}");
+    }
+
+    let db = raw(&copy);
+    let (seq, bytes): (i64, Vec<u8>) = db
+        .query_row(
+            "SELECT w.tx, r.value FROM writes w JOIN records r
+            ON r.collection = w.collection AND r.key = w.key
+            WHERE w.collection = 'editions' AND w.key = 'street-v1'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert!(seq > forged);
+    let mut release: Value = serde_json::from_slice(&bytes).unwrap();
+    let old_receipt = release["receipt_id"].as_str().unwrap().to_owned();
+    release["policy"]["required"] = json!(["car.engine", "car.paint"]);
+    release.as_object_mut().unwrap().remove("receipt_id");
+    let receipt = serde_json::to_vec_pretty(&release).unwrap();
+    let receipt_id = sha(&receipt);
+    release["receipt_id"] = json!(receipt_id);
+    let edition = serde_json::to_vec_pretty(&release).unwrap();
+    db.execute(
+        "UPDATE records SET value = ?1 WHERE collection = 'editions' AND key = 'street-v1'",
+        params![edition],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE records SET key = ?1, value = ?2 WHERE collection = 'releases' AND key = ?3",
+        params![receipt_id, receipt, old_receipt],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE writes SET sha256 = ?2 WHERE tx = ?1 AND collection = 'editions'",
+        params![seq, sha(&edition)],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE writes SET key = ?2, sha256 = ?3 WHERE tx = ?1 AND collection = 'releases'",
+        params![seq, receipt_id, sha(&receipt)],
+    )
+    .unwrap();
+    rebuild(&db, seq, Some(("ana", &p.key("ana"))));
+    drop(db);
+
+    let ana = p.public_key("ana");
+    let out = p.run(&copy, &["verify", "street-v1", "--trust", &ana]);
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(!out.status.success(), "{report}");
+    let found = problems(&report);
+    assert!(
+        found.iter().any(|p| p.starts_with(
+            "The gate does not open on the frozen review: blocking [], missing [\"car.paint\"]"
+        )),
+        "{report}"
+    );
 }
