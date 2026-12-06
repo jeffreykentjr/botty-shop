@@ -1,24 +1,23 @@
 """Run Botty Shop's formal checks and refresh their receipts.
 
-Botty Shop verifies one release rule: nothing is released unless every
-requirement in its policy has accepted evidence that still stands. Three
-jobs check it, one tool each, and each job writes one receipt:
+Botty Shop's formal work has three jobs, and each writes one receipt:
 
     design  TLA+ models of the release rule, checked by Dive
             -> evidence/verification/design.json
-    code    the Rust release check `publish` calls, proved by Verus through Sail
+    code    the shipped Rust: Verus, through Sail, proves the release rule in
+            crates/release, and Kani checks the fit map's car counts and the
+            --as-of date parser
             -> evidence/verification/code.json
     runs    recorded runs, validated against the TLA+ model by Dive
             -> evidence/verification/runs.json
 
     python3 tools/verify.py              # all three jobs
     python3 tools/verify.py design code  # a subset
-    python3 tools/verify.py kani         # Kani on ledger id resolution
 
-Each job also checks a build of the rule without its publish guard and
-requires that build to fail. Receipts open with a one-line summary and keep
-verdicts, counts, tool versions and digests, with no machine-local paths.
-Build output and traces stay under target/.
+Each job also plants a known bug and requires its check to fail. Receipts
+open with a one-line summary and keep verdicts, counts, tool versions and
+digests, with no machine-local paths. Build output and traces stay under
+target/.
 """
 
 import argparse
@@ -250,16 +249,54 @@ def smt_checks(crate):
     return totals
 
 
-def code():
-    print("code: the Rust release check publish calls, proved by Verus through Sail")
-    cache, cleanup = fresh_sail_cache()
-    try:
-        code_with(cache)
-    finally:
-        cleanup()
+# The release rule's planted bugs: each is a plausible id-resolution mistake
+# in crates/release/src/resolve.rs that Verus must refuse to prove.
+RESOLUTION_BUGS = [
+    (
+        "a withdrawal does not reach observations derived from the withdrawn one",
+        "source: resolve(entries, e.source)",
+        "source: None",
+    ),
+    (
+        "a citation of an id outside the chain resolves to the first record",
+        "None => entries.len(),",
+        "None => 0,",
+    ),
+    (
+        "a supersession or withdrawal resolves to the record after the one it names",
+        "retracts: resolve(entries, e.retracts)",
+        "retracts: match resolve(entries, e.retracts) "
+        "{ Some(p) if p + 1 < entries.len() => Some(p + 1), _ => None }",
+    ),
+]
 
 
-def code_with(cache):
+def sail_verify_copy(cache, name, before, after):
+    """`sail verify` on a copy of the release crate with one planted bug."""
+    work = WORK / "planted" / name
+    shutil.rmtree(work, ignore_errors=True)
+    shutil.copytree(CRATE / "src", work / "src")
+    (work / "Cargo.toml").write_text((CRATE / "Cargo.toml").read_text() + "\n[workspace]\n")
+    shutil.copy(ROOT / "Cargo.lock", work / "Cargo.lock")
+    source = (work / "src" / "resolve.rs").read_text()
+    assert source.count(before) == 1, before
+    (work / "src" / "resolve.rs").write_text(source.replace(before, after))
+    result = subprocess.run(
+        ["sail", "verify", "--output", "json"],
+        cwd=work,
+        env=dict(os.environ, SAIL_MANAGED_FORCE="1", **cache),
+        text=True,
+        capture_output=True,
+    )
+    shutil.rmtree(work)
+    found = re.search(r"error: (\w[\w ]* not satisfied)", result.stderr)
+    assert result.returncode != 0 and found, f"Verus did not refuse: {before} -> {after}"
+    return found.group(1)
+
+
+def release_rule(cache):
+    """Verus, through Sail, on crates/release: every function verified, and
+    each planted bug refused."""
     doc, report, crate, stderr = sail_verify(cache)
     functions = [
         {k: f[k] for k in ("function", "fn_mode", "verdict", "evidence_tier")}
@@ -271,7 +308,7 @@ def code_with(cache):
     assert checks["solved"] > 0 and checks["served"] == 0, checks
     verus = crate["verus"]
     print(
-        f"  crates/release: all {len(functions)} functions verified, "
+        f"  release rule: all {len(functions)} functions in crates/release verified, "
         f"{verus['errors']} errors"
     )
     weak_doc, _, weak, weak_stderr = sail_verify(cache, "weak")
@@ -280,31 +317,200 @@ def code_with(cache):
     assert weak_doc["exit_code"] != 0 and not weak["verus"]["success"], weak_stderr
     assert failed == ["botty_release::review::Review::publish"], failed
     assert "out.0.view().safe()" in postconditions, (postconditions, weak_stderr)
+    planted = []
+    for n, (bug, before, after) in enumerate(RESOLUTION_BUGS):
+        error = sail_verify_copy(cache, f"resolve-{n}", before, after)
+        planted.append({"bug": bug, "verdict": "fails", "first_error": error})
+    print(f"  release rule: Verus fails on each of {len(planted)} planted resolution bugs")
+    return {
+        "summary": (
+            f"Verus proves all {len(functions)} functions with {verus['errors']} errors, "
+            "including id resolution, support::gate and Review::publish."
+        ),
+        "tool": f"sail {report['sail_version']}",
+        "command": "cd crates/release && sail verify",
+        "crate": "crates/release",
+        "functions_verified": len(functions),
+        "errors": verus["errors"],
+        "sources": sources(),
+        "solver": {k: report["solver"][k] for k in ("name", "version", "sha256")},
+        "verus": verus,
+        # Solved in this run: the cache starts empty.
+        "smt_checks": checks,
+        "functions": functions,
+        "without_guard": {
+            "command": "cd crates/release && sail verify --features weak",
+            "verus": weak["verus"],
+            "failed": failed,
+            "postconditions": postconditions,
+        },
+        "planted_bugs": planted,
+    }
+
+
+# What each Kani harness covers, in words.
+HARNESSES = {
+    "fitmap::proofs::counts_match_enumeration": (
+        "The car counts equal a car-by-car count for every pattern of orderable "
+        "and fitting options over 2 assignments of the parts that reach a wheel, "
+        "2 spinning slots of 2 options and 2 ways to pick the other parts."
+    ),
+    "fitmap::proofs::counts_match_enumeration_wide": (
+        "The same over 3 assignments and 2 slots of 3 options: every one of "
+        "2^36 patterns."
+    ),
+    "fitmap::proofs::counts_refuse_rather_than_wrap": (
+        "Every count is exact or refused, never wrapped: for every u128 number of "
+        "ways to pick the other parts and every pattern over 3 slots of 2 options."
+    ),
+    "replay::proofs::instant_is_total_on_ascii": (
+        "The --as-of parser never panics on any ASCII string of 10 bytes."
+    ),
+    "replay::proofs::instant_is_total_on_utf8": (
+        "The --as-of parser never panics on any UTF-8 string of up to 8 bytes."
+    ),
+}
+# The arithmetic's planted bug: the release-build wrapping multiply.
+WRAPPING = (
+    "used.try_fold(first, |p, (_, c)| p.checked_mul(*c))",
+    "Some(used.fold(first, |p, (_, c)| p.wrapping_mul(*c)))",
+)
+
+
+KANI_COMMANDS = {
+    "sail verify --backend kani": "sail verify --backend kani",
+    "cargo kani": "cargo kani --lib -p botty-shop",
+}
+
+
+def kani_env():
+    env = dict(os.environ, CARGO_INCREMENTAL="0")
+    env.pop("RUSTC_WRAPPER", None)
+    return env
+
+
+def kani_through_sail(project, harness):
+    """Sail's Kani backend, or None with the reason when Sail cannot start it."""
+    command = ["sail", "verify", "--backend", "kani", "--output", "json"]
+    command += ["--project", str(project)] + (["--harness", harness] if harness else [])
+    result = subprocess.run(command, cwd=project, env=kani_env(), text=True, capture_output=True)
+    if not result.stdout.strip():
+        found = re.search(r"SAIL\d+", result.stderr)
+        return None, found.group() if found else "no report"
+    doc = json.loads(result.stdout)
+    harnesses = {h["harness"]: h["outcome"] for h in doc.get("harnesses", [])}
+    return {"runner": "sail verify --backend kani", "harnesses": harnesses}, None
+
+
+def kani_direct(project, harness):
+    """Stock `cargo kani`, the fallback when Sail cannot start its driver."""
+    export = WORK / f"kani-{project.name}.json"
+    export.parent.mkdir(parents=True, exist_ok=True)
+    export.unlink(missing_ok=True)
+    command = ["cargo", "kani", "--lib", "-p", "botty-shop", "-Z", "unstable-options"]
+    command += ["--export-json", str(export), "--output-format", "terse", "-j"]
+    command += ["--harness", harness] if harness else []
+    result = subprocess.run(command, cwd=project, env=kani_env(), text=True, capture_output=True)
+    assert export.exists(), f"cargo kani exited {result.returncode}:\n{result.stderr}"
+    doc = json.loads(export.read_text())
+    harnesses = {
+        r["harness_id"]: "bounded_success" if r["status"] == "Success" else "counterexample"
+        for r in doc["verification_results"]["results"]
+    }
+    return {"runner": "cargo kani", "harnesses": harnesses}, doc["tools"]
+
+
+def run_kani(project, harness=None):
+    """Kani through Sail, falling back to `cargo kani` (Sail's Kani backend
+    cannot start inside some sandboxes). The result names its runner."""
+    result, failure = kani_through_sail(project, harness)
+    if result is not None:
+        return result
+    print(f"  Sail could not start Kani ({failure}); running cargo kani")
+    result, _ = kani_direct(project, harness)
+    return result
+
+
+def planted_wrap():
+    """A copy of the shop with the fit map's checked multiply turned back into
+    the wrapping one. Only src/fitmap.rs differs; the rest is linked."""
+    work = WORK / "planted" / "wrapping"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    shutil.copytree(ROOT / "src", work / "src")
+    for name in ("Cargo.toml", "Cargo.lock"):
+        shutil.copy(ROOT / name, work / name)
+    for name in ("crates", "geometry", "kit"):
+        (work / name).symlink_to(ROOT / name)
+    source = (work / "src" / "fitmap.rs").read_text()
+    assert source.count(WRAPPING[0]) == 1, WRAPPING[0]
+    (work / "src" / "fitmap.rs").write_text(source.replace(*WRAPPING))
+    return work
+
+
+def arithmetic():
+    """Kani on the shop's integer code: every harness bounded_success, and the
+    planted wrapping multiply caught."""
+    found = re.findall(
+        r"#\[kani::proof\]\s*(?:#\[[^\]]*\]\s*)*fn (\w+)",
+        "".join((ROOT / "src" / f).read_text() for f in ("fitmap.rs", "replay.rs")),
+    )
+    assert len(found) == len(HARNESSES), (found, list(HARNESSES))
+    result = run_kani(ROOT)
+    assert sorted(result["harnesses"]) == sorted(HARNESSES), result
+    failed = {h: o for h, o in result["harnesses"].items() if o != "bounded_success"}
+    assert not failed, failed
+    print(f"  arithmetic and parsing: all {len(HARNESSES)} Kani harnesses bounded_success")
+    work = planted_wrap()
+    harness = "fitmap::proofs::counts_refuse_rather_than_wrap"
+    planted = run_kani(work, harness)
+    shutil.rmtree(work)
+    assert planted["harnesses"] == {harness: "counterexample"}, planted
+    print("  arithmetic and parsing: Kani finds the planted wrapping multiply")
+    tools = version("cargo", "kani", "--version").splitlines()
+    return {
+        "summary": (
+            "Kani checks the shipped Rust: the fit map's car counts are exact or "
+            "refused, never wrapped, and the --as-of date parser never panics."
+        ),
+        "runner": result["runner"],
+        "tools": [t.removesuffix(" (cargo plugin)") for t in tools],
+        "command": KANI_COMMANDS[result["runner"]],
+        "sources": digests([ROOT / "src" / "fitmap.rs", ROOT / "src" / "replay.rs"]),
+        "harnesses": [
+            {"harness": h, "covers": HARNESSES[h], "outcome": result["harnesses"][h]}
+            for h in sorted(HARNESSES)
+        ],
+        "planted_bug": {
+            "bug": "the counts multiply with wrapping arithmetic",
+            "harness": harness,
+            "runner": planted["runner"],
+            "outcome": "counterexample",
+        },
+    }
+
+
+def code():
+    print("code: Verus proves the release rule, Kani checks the counts and the date parser")
+    cache, cleanup = fresh_sail_cache()
+    try:
+        with ThreadPoolExecutor(2) as pool:
+            kani = pool.submit(arithmetic)
+            verus = pool.submit(release_rule, cache)
+            rule, counts = verus.result(), kani.result()
+    finally:
+        cleanup()
     write(
         f"{RECEIPTS}/code.json",
         {
             "summary": (
-                f"Verus proves crates/release with {verus['errors']} errors: all "
-                f"{len(functions)} functions verified, including support::gate, the "
-                "release check publish calls, and Review::publish, which keeps Safe."
+                f"Verus proves the release rule in crates/release, all "
+                f"{rule['functions_verified']} functions with {rule['errors']} errors; "
+                f"Kani checks the car counts and the date parser, all "
+                f"{len(counts['harnesses'])} harnesses."
             ),
-            "tool": f"sail {report['sail_version']}",
-            "command": "cd crates/release && sail verify",
-            "crate": "crates/release",
-            "functions_verified": len(functions),
-            "errors": verus["errors"],
-            "sources": sources(),
-            "solver": {k: report["solver"][k] for k in ("name", "version", "sha256")},
-            "verus": verus,
-            # Solved in this run: the cache starts empty.
-            "smt_checks": checks,
-            "functions": functions,
-            "without_guard": {
-                "command": "cd crates/release && sail verify --features weak",
-                "verus": weak["verus"],
-                "failed": failed,
-                "postconditions": postconditions,
-            },
+            "release_rule": rule,
+            "arithmetic_and_parsing": counts,
         },
     )
 
@@ -548,208 +754,28 @@ def runs():
     )
 
 
-# Kani
-
-
-def harness_names():
-    """Every #[kani::proof] function in the id resolution."""
-    source = (CRATE / "src" / "resolve.rs").read_text()
-    names = re.findall(r"#\[kani::proof\]\s*(?:#\[[^\]]*\]\s*)*fn (\w+)", source)
-    return sorted("resolve::proofs::" + n for n in names)
-
-
-def kani_env():
-    env = dict(os.environ, CARGO_INCREMENTAL="0")
-    env.pop("RUSTC_WRAPPER", None)
-    return env
-
-
-def kani_through_sail():
-    result = subprocess.run(
-        ["sail", "verify", "--backend", "kani", "--output", "json"],
-        cwd=CRATE,
-        env=kani_env(),
-        text=True,
-        capture_output=True,
-    )
-    if not result.stdout.strip():
-        return None, result.stderr.strip()
-    doc = json.loads(result.stdout)
-    keep = (
-        "harness",
-        "outcome",
-        "native_status",
-        "native_exit_status",
-        "evidence_tier",
-        "check_counts",
-    )
-    return {
-        "runner": "sail verify --backend kani",
-        "sail": version("sail", "--version"),
-        "backend": doc.get("backend", "kani"),
-        "counts": doc.get("counts"),
-        "input_closure_authenticated": doc.get("input_closure_authenticated"),
-        "harnesses": [
-            {k: h[k] for k in keep if k in h} for h in doc.get("harnesses", [])
-        ],
-    }, None
-
-
-def kani_direct():
-    """Stock `cargo kani`, used when Sail cannot start its supervised driver."""
-    export = WORK / "kani-export.json"
-    export.parent.mkdir(parents=True, exist_ok=True)
-    # Never read a previous run's export.
-    export.unlink(missing_ok=True)
-    result = subprocess.run(
-        ["cargo", "kani", "-Z", "unstable-options", "--export-json", str(export)]
-        + ["--output-format", "terse", "-j"],
-        cwd=CRATE,
-        env=kani_env(),
-        text=True,
-        capture_output=True,
-    )
-    assert result.returncode == 0 and export.exists(), (
-        f"cargo kani exited {result.returncode}:\n{result.stderr or result.stdout}"
-    )
-    doc = json.loads(export.read_text())
-    properties = {
-        p["harness_id"]: p["property_details"] for p in doc["property_details"]
-    }
-    harnesses = []
-    for r in doc["verification_results"]["results"]:
-        p = properties[r["harness_id"]]
-        harnesses.append(
-            {
-                "harness": r["harness_id"],
-                "outcome": "bounded_success"
-                if r["status"] == "Success"
-                else "counterexample",
-                "native_status": r["status"],
-                "evidence_tier": "bounded",
-                "check_counts": {
-                    k: p[k] for k in ("total_properties", "passed", "failed", "unreachable")
-                },
-            }
-        )
-    counts = {"bounded_success": 0, "counterexample": 0}
-    for h in harnesses:
-        counts[h["outcome"]] += 1
-    return {
-        "runner": "cargo kani",
-        "tools": {k: doc["tools"][k] for k in ("kani", "cbmc")},
-        "backend": "kani",
-        "counts": counts,
-        "harnesses": sorted(harnesses, key=lambda h: h["harness"]),
-    }
-
-
-# Each mutant is a plausible resolution bug that one named harness must catch.
-MUTANTS = [
-    (
-        "a withdrawal does not reach observations derived from the withdrawn one",
-        "resolution_preserves_withdrawal",
-        "source: e.source.as_ref().and_then(|s| position(entries, s)),",
-        "source: None,",
-    ),
-    (
-        "a citation of an id outside the chain resolves to the first record",
-        "resolution_preserves_standing",
-        "position(entries, id).unwrap_or(entries.len())",
-        "position(entries, id).unwrap_or(0)",
-    ),
-    (
-        "a supersession or withdrawal resolves to the record after the one it names",
-        "resolution_preserves_withdrawal",
-        "retracts: e.retracts.as_ref().and_then(|r| position(entries, r)),",
-        "retracts: e.retracts.as_ref().and_then(|r| position(entries, r)).map(|p| p + 1),",
-    ),
-]
-
-
-def kani_mutants():
-    """Rerun each named harness on a mutated copy of the crate; each must fail."""
-    work = WORK / "mutant"
-    results = []
-    for name, harness, before, after in MUTANTS:
-        shutil.rmtree(work / "src", ignore_errors=True)
-        shutil.copytree(CRATE / "src", work / "src")
-        manifest = (CRATE / "Cargo.toml").read_text()
-        (work / "Cargo.toml").write_text(manifest + "\n[workspace]\n")
-        shutil.copy(ROOT / "Cargo.lock", work / "Cargo.lock")
-        source = (work / "src" / "resolve.rs").read_text()
-        assert source.count(before) == 1, name
-        (work / "src" / "resolve.rs").write_text(source.replace(before, after))
-        result = subprocess.run(
-            ["cargo", "kani", "--harness", "resolve::proofs::" + harness],
-            cwd=work,
-            env=kani_env(),
-            text=True,
-            capture_output=True,
-        )
-        refuted = "VERIFICATION:- FAILED" in result.stdout
-        assert refuted, f"{harness} did not catch mutant: {name}\n{result.stderr}"
-        results.append(
-            {
-                "mutant": name,
-                "harness": "resolve::proofs::" + harness,
-                "outcome": "counterexample",
-            }
-        )
-        print(f"Kani mutant '{name}': {harness} finds a counterexample")
-    return results
-
-
-def kani():
-    receipt, failure = kani_through_sail()
-    if receipt is None:
-        code = re.search(r"SAIL\d+", failure)
-        print(
-            f"Sail could not start Kani ({code.group() if code else 'no report'}); "
-            "running cargo kani."
-        )
-        receipt = kani_direct()
-    expected = harness_names()
-    found = sorted(h["harness"] for h in receipt["harnesses"])
-    assert found == expected, (found, expected)
-    failed = [h for h in receipt["harnesses"] if h["outcome"] != "bounded_success"]
-    assert not failed, failed
-    for h in receipt["harnesses"]:
-        checks = h.get("check_counts") or {}
-        print(
-            f"Kani {h['harness']}: {h['outcome']}"
-            + (f", {checks['passed']} checks" if "passed" in checks else "")
-        )
-    receipt["sources"] = sources()
-    receipt["mutants"] = kani_mutants()
-    write("kani.json", receipt)
-
-
 JOBS = {"design": design, "code": code, "runs": runs}
-STEPS = {**JOBS, "kani": kani}
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Verify the release rule: nothing is released unless every "
-        "requirement in its policy has accepted evidence that still stands.",
+        description="Run Botty Shop's formal checks: design, code and runs.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="jobs:\n"
         "  design  TLA+ models of the release rule, checked by Dive\n"
-        "  code    the Rust release check publish calls, proved by Verus through Sail\n"
-        "  runs    recorded runs, validated against the TLA+ model by Dive\n"
-        "  kani    Kani on ledger id resolution (separate from the three jobs)\n\n"
-        "With no job, runs design, code and runs. Receipts go to\n"
-        "evidence/verification/JOB.json; kani writes evidence/kani.json.",
+        "  code    Verus proves the release rule in crates/release; Kani checks\n"
+        "          the fit map's car counts and the --as-of date parser\n"
+        "  runs    recorded runs, validated against the TLA+ model by Dive\n\n"
+        "With no job, runs all three. Receipts go to evidence/verification/JOB.json.",
     )
-    parser.add_argument("jobs", nargs="*", metavar="job", help="design, code, runs or kani")
+    parser.add_argument("jobs", nargs="*", metavar="job", help="design, code or runs")
     chosen = parser.parse_args().jobs or list(JOBS)
-    unknown = sorted(set(chosen) - set(STEPS))
+    unknown = sorted(set(chosen) - set(JOBS))
     if unknown:
-        parser.error(f"unknown job {', '.join(unknown)}; choose from {', '.join(STEPS)}")
-    for name in STEPS:
+        parser.error(f"unknown job {', '.join(unknown)}; choose from {', '.join(JOBS)}")
+    for name in JOBS:
         if name in chosen:
-            STEPS[name]()
+            JOBS[name]()
 
 
 if __name__ == "__main__":

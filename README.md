@@ -41,13 +41,13 @@ Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute de
 
 ## Verification
 
-Botty Shop's formal work verifies one release rule: nothing is released unless every requirement in its policy has accepted evidence that still stands. Three jobs check it, one tool each:
+Botty Shop's formal work has three jobs:
 
-1. **Check the design.** [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models in `models/` in every state they can reach.
-2. **Prove the code.** [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail), proves `crates/release`: `support::gate`, the release check `publish` runs, and the review transitions that match the model.
+1. **Check the design.** [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models of the release rule in `models/` in every state they can reach. The rule: nothing is released unless every requirement in its policy has accepted evidence that still stands.
+2. **Prove the code,** with the tool that fits each shape of code. [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail), proves the release rule in `crates/release` for every length of history: id resolution, the gate `publish` runs and the review transitions. [Kani](https://github.com/model-checking/kani) checks the shop's integer code on the shipped Rust: the fit map's car counts are exact or refused, never wrapped, and the `--as-of` date parser never panics on its inputs.
 3. **Check real runs.** Dive validates recorded runs against the TLA+ model: every short schedule through the proved code and every review the demo records.
 
-`python3 tools/verify.py` runs the three jobs and writes one receipt per job to `evidence/verification/`. The [Verification](book/src/verification.md) chapter explains each job. [Kani](https://github.com/model-checking/kani) checks the id resolution in `crates/release/src/resolve.rs` as a separate step, `python3 tools/verify.py kani`.
+`python3 tools/verify.py` runs the three jobs and writes one receipt per job to `evidence/verification/`. The [Verification](book/src/verification.md) chapter explains each job.
 
 ## Record integrity
 

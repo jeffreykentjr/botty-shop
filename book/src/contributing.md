@@ -51,7 +51,7 @@ done
 
 ## Formal checks
 
-[Verification](verification.md) explains the three jobs. [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models and validates runs against them, [Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on `crates/release`, and [Kani](https://github.com/model-checking/kani) runs the separate `kani` step. Install them from crates.io:
+[Verification](verification.md) explains the three jobs. [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models and validates runs against them, and [Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on `crates/release` and [Kani](https://github.com/model-checking/kani) on the fit map and date parser. Install them from crates.io:
 
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --component rust-src
@@ -67,12 +67,11 @@ Then run the jobs:
 ```sh
 python3 tools/verify.py              # design, code and runs
 python3 tools/verify.py design       # one job
-python3 tools/verify.py kani         # Kani on ledger id resolution
 ```
 
-Each job rewrites its receipt in `evidence/verification/`, and `kani` rewrites `evidence/kani.json`. A full run of the three jobs takes about a minute and a half. It fails if a model's `Safe` is broken, a proof fails, a run is rejected, or the copy of the rule without the publish guard passes any of the three. Builds and traces stay under `target/`.
+Each job rewrites its receipt in `evidence/verification/`. A full run of the three jobs takes about 14 minutes, most of it Kani on the date parser. It fails if a model's `Safe` is broken, a proof or Kani check fails, a run is rejected, or a planted bug, such as the copy of the rule without the publish guard, passes. Builds and traces stay under `target/`.
 
-Run `verify.py` before merging changes to `crates/release`, `models/` or the service code that reads the review chain, and commit the refreshed receipts.
+Run `verify.py` before merging changes to `crates/release`, `models/`, the fit map's counting, the date parser or the service code that reads the review chain, and commit the refreshed receipts.
 
 ## Changing release semantics
 

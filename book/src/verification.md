@@ -1,18 +1,19 @@
 # Verification
 
-Botty Shop's formal work verifies one release rule:
+Botty Shop's formal work centers on one release rule:
 
 > Nothing is released unless every requirement in its policy has accepted evidence that still stands.
 
-Three jobs check that rule, one tool each:
+Three jobs check the shop. Dive checks the design and real runs. To prove the code, Verus proves the release rule for every length of history, and Kani checks that the shop's car counts are exact and never wrap and that its date parser never panics.
 
 | Job | What it checks | Tool | Files | Receipt |
 | --- | --- | --- | --- | --- |
 | [Check the design](#check-the-design) | The rule, as a model, holds in every state the model can reach | [Dive](https://github.com/Chelis-Lang/dive) on [TLA+](https://lamport.azurewebsites.net/tla/tla.html) | `models/` | `evidence/verification/design.json` |
-| [Prove the code](#prove-the-code) | The release check `publish` runs, `support::gate`, computes the rule, and the review transitions match the model | [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail) | `crates/release/src/support.rs`, `crates/release/src/review.rs`, `crates/release/src/model.rs` | `evidence/verification/code.json` |
+| [Prove the code](#prove-the-code): the release rule | Id resolution and the release check `publish` runs compute the rule, and the review transitions match the model | [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail) | `crates/release/src/` | `evidence/verification/code.json` |
+| [Prove the code](#check-the-arithmetic): the arithmetic | The fit map's car counts are exact or refused, and the `--as-of` date parser never panics | [Kani](https://github.com/model-checking/kani), run through Sail | `src/fitmap.rs`, `src/replay.rs` | `evidence/verification/code.json` |
 | [Check real runs](#check-real-runs) | What actually ran is a behavior the model allows | Dive | `crates/release/src/main.rs`, `crates/release/src/trace.rs`, `src/trace.rs` | `evidence/verification/runs.json` |
 
-One script runs all three and rewrites the receipts:
+One script runs all three jobs and rewrites the receipts:
 
 ```sh
 python3 tools/verify.py
@@ -23,8 +24,13 @@ design: TLA+ models of the release rule, checked by Dive
   Release: Safe holds in all 580 reachable states (depth 11)
   EditionRace: Safe holds in all 64 reachable states (depth 7)
   receipt evidence/verification/design.json
-code: the Rust release check publish calls, proved by Verus through Sail
-  crates/release: all 51 functions verified, 0 errors
+code: Verus proves the release rule, Kani checks the counts and the date parser
+  Sail could not start Kani (SAIL6304); running cargo kani
+  release rule: all 61 functions in crates/release verified, 0 errors
+  release rule: Verus fails on each of 3 planted resolution bugs
+  arithmetic and parsing: all 5 Kani harnesses bounded_success
+  Sail could not start Kani (SAIL6304); running cargo kani
+  arithmetic and parsing: Kani finds the planted wrapping multiply
   receipt evidence/verification/code.json
 runs: recorded runs, validated against the TLA+ model by Dive
   schedules: 17954 of 17954 runs of up to 6 events through the proved transitions valid
@@ -65,27 +71,43 @@ Dive finished the search, and the rule holds in every state the model can reach.
 
 ## Prove the code
 
-`crates/release` is the code the service runs. `publish` runs `support::gate`, the release check, and so do `coverage`, `why` and `verify`. `review.rs` holds the model's transitions over a candidate's review chain, one per model action; `botty-release explore` and `botty-shop trace` use them to generate and export the runs the third job checks. `model.rs` restates `Release.tla` in Verus so the proofs speak about the same actions and the same `Safe`. Verus proves, for every input:
+`crates/release` is the code the service runs. The ledger names records by digest, and `resolve.rs` maps those ids to chain positions before anything else reads them. `publish` runs `support::gate`, the release check, and so do `coverage`, `why` and `verify`. `review.rs` holds the model's transitions over a candidate's review chain, one per model action; `botty-release explore` and `botty-shop trace` use them to generate and export the runs the third job checks. `model.rs` restates `Release.tla` in Verus so the proofs speak about the same actions and the same `Safe`. Verus proves, for every input:
 
+- resolving ids and then running the withdrawal rule gives the rule stated over ids, for every chain whose ids are distinct, and a citation is live exactly when its record is;
 - each function in `support.rs` computes exactly the rule its contract states;
 - `Review::publish` publishes exactly when the model allows `Publish`, and the record it freezes satisfies `Safe`;
 - every other transition is the matching model action and keeps `Safe`.
 
 `replay`, the proved function `verify EDITION` runs, is covered the same way ([Replaying the release](release.md#replaying-the-release)). `cargo build` erases the proofs, so the service ships the same Rust Verus checked.
 
-`verify.py code` runs `sail verify` in `crates/release` from an empty Sail cache, so Z3 solves every check afresh:
+`verify.py code` runs `sail verify` in `crates/release` from an empty Sail cache, so Z3 solves every check afresh, then plants three resolution bugs and requires Verus to fail on each:
 
 ```sh
 python3 tools/verify.py code
 ```
 
 ```text
-code: the Rust release check publish calls, proved by Verus through Sail
-  crates/release: all 51 functions verified, 0 errors
+code: Verus proves the release rule, Kani checks the counts and the date parser
+  Sail could not start Kani (SAIL6304); running cargo kani
+  release rule: all 61 functions in crates/release verified, 0 errors
+  release rule: Verus fails on each of 3 planted resolution bugs
+  arithmetic and parsing: all 5 Kani harnesses bounded_success
+  Sail could not start Kani (SAIL6304); running cargo kani
+  arithmetic and parsing: Kani finds the planted wrapping multiply
   receipt evidence/verification/code.json
 ```
 
-Every function in the crate is proved, including the gate and `Review::publish`.
+Every function in the crate is proved, including id resolution, the gate and `Review::publish`.
+
+### Check the arithmetic
+
+The fit map counts cars in `u128`: about 5.6 × 10¹⁸ for the Panel Van, and a catalog can build far more. Kani checks that integer code as the service compiles it:
+
+- the car counts equal a car-by-car count for every pattern of orderable and fitting options over 2 and 3 assignments of the parts that reach a wheel, 2 spinning slots and 2 or 3 options each;
+- every count is exact or refused, never wrapped, for every `u128` number of ways to pick the parts nothing reaches;
+- `instant`, the `--as-of` date parser, never panics on any ASCII string of 10 bytes or any UTF-8 string of up to 8 bytes.
+
+The same job runs the harnesses in `src/fitmap.rs` and `src/replay.rs` through `sail verify --backend kani`, or `cargo kani` where Sail cannot start Kani, and requires a planted wrapping multiply to fail. Release builds also keep Rust's overflow checks on.
 
 ## Check real runs
 
@@ -126,10 +148,6 @@ valid: the 5-state trace validates
 Dive accepts every recorded run.
 
 Each job also checks a copy of the rule with the publish guard removed and requires that copy to fail.
-
-## Kani
-
-`python3 tools/verify.py kani` runs the Kani harnesses on `crates/release/src/resolve.rs`, which maps ledger ids to chain positions, and writes `evidence/kani.json`.
 
 ## Related checks
 

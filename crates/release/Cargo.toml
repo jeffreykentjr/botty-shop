@@ -19,4 +19,4 @@ weak = []
 verify = true
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_only)", "cfg(kani)"] }
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_only)"] }

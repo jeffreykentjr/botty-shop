@@ -347,5 +347,5 @@ A failure carries the same `code` and details as `--json`. Each refusal has its 
 | `tools/handoff.py` | Exports an edition's source closure and notices for supplier handoff, and restores it elsewhere. `--restricted-sources DIR` supplies studio-only files on restore. |
 | `tools/package_car.py` | Builds a Godot test-track pack, records the load and signs it as `--packager` or `BOTTY_SHOP_PACKAGER`. Requires Godot. |
 | `tools/intoto_verify.py` | Checks a release attestation with the in-toto project's Python libraries. Run with `uv run`. |
-| `tools/verify.py` | Runs the three verification jobs, `design`, `code` and `runs`, and the separate `kani` step. See [Verification](verification.md). |
+| `tools/verify.py` | Runs the three verification jobs, `design`, `code` and `runs`. See [Verification](verification.md). |
 | `tools/check_english.py` | Checks authored documentation for American spelling. Run with `uv run`. |

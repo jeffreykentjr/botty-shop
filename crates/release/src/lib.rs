@@ -5,14 +5,13 @@
 //! check it (`python3 tools/verify.py design|code|runs`), and this crate
 //! serves two of them.
 //!
-//! - Prove the code: Verus proves [`support`], the release check the
-//!   service's `publish` calls, and [`review`], one transition per action of
-//!   the TLA+ model that [`model`] restates.
+//! - Prove the code: Verus proves [`resolve`], which maps ledger ids to
+//!   chain positions, [`support`], the release check the service's `publish`
+//!   calls, and [`review`], one transition per action of the TLA+ model that
+//!   [`model`] restates. Kani checks the service's integer code in the root
+//!   crate as the other half of this job.
 //! - Check real runs: [`trace`] and the `botty-release` binary write runs as
 //!   Dive traces for validation against `models/Release.tla`.
-//!
-//! [`resolve`] maps ledger ids to chain positions; Kani checks it
-//! (`python3 tools/verify.py kani`).
 pub mod model;
 pub mod resolve;
 pub mod review;

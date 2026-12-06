@@ -36,7 +36,7 @@ pub struct ObservationContext {
 /// Review records with their references still given as ids: the record a
 /// withdrawal names or a ruling supersedes, and the observation a record was
 /// interpreted from.
-pub(super) fn entries<'a>(history: &'a Map<Event>, chain: &'a [String]) -> Vec<Entry<&'a str>> {
+pub(super) fn entries<'a>(history: &'a Map<Event>, chain: &'a [String]) -> Vec<Entry<'a>> {
     chain
         .iter()
         .map(|id| {
@@ -53,7 +53,7 @@ pub(super) fn entries<'a>(history: &'a Map<Event>, chain: &'a [String]) -> Vec<E
 /// IDs of withdrawn or superseded records, including observations interpreted
 /// from a withdrawn source, as the verified closure computes them.
 pub(super) fn withdrawn(history: &Map<Event>, chain: &[String]) -> BTreeSet<String> {
-    let dead = support::withdrawn(&resolve::chain(&entries(history, chain)), None);
+    let dead = resolve::withdrawn_by_id(&entries(history, chain), None);
     chain
         .iter()
         .zip(dead)
@@ -65,7 +65,7 @@ pub(super) fn withdrawn(history: &Map<Event>, chain: &[String]) -> BTreeSet<Stri
 /// IDs of `root` and every observation interpreted from it, in chain order.
 pub(super) fn derived(history: &Map<Event>, chain: &[String], root: &str) -> BTreeSet<String> {
     let entries = entries(history, chain);
-    let hit = match resolve::position(&entries, &root) {
+    let hit = match resolve::position(&entries, root) {
         Some(p) => support::derived(&resolve::chain(&entries), p),
         None => vec![false; chain.len()],
     };
@@ -98,7 +98,7 @@ pub(super) struct Ruling<'a> {
 /// One candidate's review chain resolved for the verified functions in
 /// `botty_release::support`, which take positions where the ledger has ids.
 pub(super) struct ReviewChain<'a> {
-    entries: Vec<Entry<&'a str>>,
+    entries: Vec<Entry<'a>>,
     records: Vec<Record>,
     /// Every ruling in chain order.
     pub rulings: Vec<Ruling<'a>>,
@@ -139,24 +139,23 @@ impl<'a> ReviewChain<'a> {
 
     /// The chain position a citation of `id` resolves to.
     pub(super) fn citation(&self, id: &str) -> usize {
-        resolve::citation(&self.entries, &id)
+        resolve::citation(&self.entries, id)
     }
 
     /// Withdrawn flags in chain order, after a hypothetical withdrawal of
     /// `root` if one is given.
     pub(super) fn dead(&self, root: Option<&str>) -> Vec<bool> {
-        let root = root.and_then(|r| resolve::position(&self.entries, &r));
-        support::withdrawn(&self.records, root)
+        resolve::withdrawn_by_id(&self.entries, root)
     }
 
     /// Whether the record `id` is in the chain and not withdrawn.
     pub(super) fn live(&self, dead: &[bool], id: &str) -> bool {
-        support::is_live(dead, self.citation(id))
+        resolve::cited_live(&self.entries, dead, id)
     }
 
     /// Records derived from `root`, in chain order.
     pub(super) fn derived(&self, root: &str) -> Vec<bool> {
-        match resolve::position(&self.entries, &root) {
+        match resolve::position(&self.entries, root) {
             Some(p) => support::derived(&self.records, p),
             None => vec![false; self.records.len()],
         }
