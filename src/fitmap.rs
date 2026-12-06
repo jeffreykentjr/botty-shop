@@ -615,11 +615,91 @@ struct Slot<'a> {
     /// Per option: (orderable here, clearance against the assignment).
     options: Vec<(bool, f64)>,
     allowed: u128,
-    fitting: u128,
     /// Best clearance among orderable options, and the option a witness uses.
     top: f64,
     pick: usize,
 }
+
+/// The number of ways to pick one option at each position, or None when it
+/// passes u128.
+fn combinations(sizes: impl IntoIterator<Item = usize>) -> Option<u128> {
+    let sizes: Vec<u128> = sizes.into_iter().map(|n| n as u128).collect();
+    product(1, &sizes, None)
+}
+
+/// `first` times every count except the one at `skip`: exact, or None when
+/// it passes u128. A zero count makes the product zero whatever else it holds.
+fn product(first: u128, counts: &[u128], skip: Option<usize>) -> Option<u128> {
+    let mut used = counts.iter().enumerate().filter(|(i, _)| Some(*i) != skip);
+    if first == 0 || used.clone().any(|(_, c)| *c == 0) {
+        return Some(0);
+    }
+    used.try_fold(first, |p, (_, c)| p.checked_mul(*c))
+}
+
+/// Car counts summed over the assignments of the obstacles that reach a
+/// wheel. Every product and sum is checked, so a count is exact or refused.
+struct Counts {
+    orderable: u128,
+    fitting: u128,
+    /// Per spinning slot and option: the orderable cars with that option, and
+    /// how many of them fit.
+    per_option: Vec<Vec<(u128, u128)>>,
+}
+
+impl Counts {
+    fn new(options: impl IntoIterator<Item = usize>) -> Counts {
+        Counts {
+            orderable: 0,
+            fitting: 0,
+            per_option: options.into_iter().map(|n| vec![(0, 0); n]).collect(),
+        }
+    }
+
+    /// Add one assignment's cars. `free` is the number of ways to pick the
+    /// obstacles nothing reaches; `slots[i][o]` says whether option `o` of
+    /// spinning slot `i` is orderable here and whether it clears. Returns the
+    /// assignment's orderable and fitting cars, or None past u128.
+    fn add(&mut self, free: u128, slots: &[Vec<(bool, bool)>]) -> Option<(u128, u128)> {
+        let allowed: Vec<u128> = slots
+            .iter()
+            .map(|s| s.iter().filter(|(ok, _)| *ok).count() as u128)
+            .collect();
+        let fitting: Vec<u128> = slots
+            .iter()
+            .map(|s| s.iter().filter(|(ok, fits)| *ok && *fits).count() as u128)
+            .collect();
+        let here = (
+            product(free, &allowed, None)?,
+            product(free, &fitting, None)?,
+        );
+        self.orderable = self.orderable.checked_add(here.0)?;
+        self.fitting = self.fitting.checked_add(here.1)?;
+        for (i, slot) in slots.iter().enumerate() {
+            if allowed[i] == 0 {
+                // No option here to credit, and the other slots' product can
+                // pass u128 even when this assignment orders no car.
+                continue;
+            }
+            // Both are at most here.0, since slot i has an orderable option.
+            let others = product(free, &allowed, Some(i))?;
+            let others_fitting = product(free, &fitting, Some(i))?;
+            for (o, (ok, fits)) in slot.iter().enumerate() {
+                if !*ok {
+                    continue;
+                }
+                let cell = &mut self.per_option[i][o];
+                cell.0 = cell.0.checked_add(others)?;
+                if *fits {
+                    cell.1 = cell.1.checked_add(others_fitting)?;
+                }
+            }
+        }
+        Some(here)
+    }
+}
+
+const TOO_MANY: &str = "The catalog builds more cars than the fit map can count";
 
 fn evaluate(
     motion: &Map<Motion>,
@@ -665,13 +745,15 @@ fn evaluate(
         .iter()
         .filter(|v| involved.contains(v.path.as_str()))
         .collect();
-    let free: u128 = space
-        .obstacles
-        .iter()
-        .filter(|v| !involved.contains(v.path.as_str()))
-        .map(|v| v.options.len() as u128)
-        .product();
-    let assignments: u128 = shared.iter().map(|v| v.options.len() as u128).product();
+    let free = combinations(
+        space
+            .obstacles
+            .iter()
+            .filter(|v| !involved.contains(v.path.as_str()))
+            .map(|v| v.options.len()),
+    )
+    .context(TOO_MANY)?;
+    let assignments = combinations(shared.iter().map(|v| v.options.len())).context(TOO_MANY)?;
     ensure!(
         assignments <= 1_000_000,
         "{assignments} combinations of parts reach the wheels; the fit map stops at a million"
@@ -700,8 +782,7 @@ fn evaluate(
         })
     };
 
-    let mut orderable: u128 = 0;
-    let mut fitting: u128 = 0;
+    let mut counts = Counts::new(spinning.iter().map(|(_, v)| v.options.len()));
     let mut opt_orderable: BTreeMap<(String, String), u128> = BTreeMap::new();
     let mut opt_cars: BTreeMap<(String, String), u128> = BTreeMap::new();
     let mut opt_best: BTreeMap<(String, String), (f64, Map<String>)> = BTreeMap::new();
@@ -749,26 +830,20 @@ fn evaluate(
                     hub,
                     var,
                     allowed: options.iter().filter(|(ok, _)| *ok).count() as u128,
-                    fitting: options.iter().filter(|(ok, c)| *ok && *c >= limit).count() as u128,
                     options,
                     top,
                     pick,
                 }
             })
             .collect();
-        let product = |f: &dyn Fn(&Slot) -> u128, skip: Option<usize>| -> u128 {
-            slots
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| Some(*i) != skip)
-                .map(|(_, s)| f(s))
-                .product::<u128>()
-                * free
-        };
-        let here_orderable = product(&|s| s.allowed, None);
-        let here_fitting = product(&|s| s.fitting, None);
-        orderable += here_orderable;
-        fitting += here_fitting;
+        let bits: Vec<Vec<(bool, bool)>> = slots
+            .iter()
+            .map(|s| {
+                let limit = motion[s.hub].min_clearance_m;
+                s.options.iter().map(|(ok, c)| (*ok, *c >= limit)).collect()
+            })
+            .collect();
+        let (here_orderable, here_fitting) = counts.add(free, &bits).context(TOO_MANY)?;
         let witness = |swap: Option<(usize, usize)>| -> Map<String> {
             let mut car: Map<String> = a.iter().map(|(p, c)| ((*p).into(), (*c).into())).collect();
             for (i, s) in slots.iter().enumerate() {
@@ -788,18 +863,18 @@ fn evaluate(
             }
             for (p, c) in &a {
                 let key: (String, String) = ((*p).into(), (*c).into());
-                *opt_orderable.entry(key.clone()).or_default() += here_orderable;
-                *opt_cars.entry(key.clone()).or_default() += here_fitting;
+                let ordered = opt_orderable.entry(key.clone()).or_default();
+                *ordered = ordered.checked_add(here_orderable).context(TOO_MANY)?;
+                let cars = opt_cars.entry(key.clone()).or_default();
+                *cars = cars.checked_add(here_fitting).context(TOO_MANY)?;
                 consider(key, bottleneck, &car);
             }
         }
         for (i, s) in slots.iter().enumerate() {
-            let limit = motion[s.hub].min_clearance_m;
-            let others_orderable = product(&|t| t.allowed, Some(i));
-            if others_orderable == 0 {
+            let others: Vec<u128> = slots.iter().map(|t| t.allowed).collect();
+            if product(free, &others, Some(i)) == Some(0) {
                 continue;
             }
-            let others_fitting = product(&|t| t.fitting, Some(i));
             let rest = slots
                 .iter()
                 .enumerate()
@@ -811,10 +886,6 @@ fn evaluate(
                     continue;
                 }
                 let key = (s.var.path.clone(), s.var.options[o].clone());
-                *opt_orderable.entry(key.clone()).or_default() += others_orderable;
-                if *c >= limit {
-                    *opt_cars.entry(key.clone()).or_default() += others_fitting;
-                }
                 consider(key, c.min(rest), &witness(Some((i, o))));
             }
         }
@@ -831,6 +902,18 @@ fn evaluate(
             break;
         }
     }
+
+    for (i, (_, var)) in spinning.iter().enumerate() {
+        for (o, part) in var.options.iter().enumerate() {
+            let (ordered, cars) = counts.per_option[i][o];
+            let key = (var.path.clone(), part.clone());
+            if ordered > 0 {
+                opt_orderable.insert(key.clone(), ordered);
+                opt_cars.insert(key, cars);
+            }
+        }
+    }
+    let (orderable, fitting) = (counts.orderable, counts.fitting);
 
     // The base car, geometrically.
     let base_a: BTreeMap<&str, &str> = shared
@@ -1190,5 +1273,199 @@ mod tests {
             duplicate_placements(&leaves),
             vec![("WheelRL__Rim".to_string(), "WheelFL__Rim".to_string())]
         );
+    }
+
+    /// One hub with a one-option tire, `free` obstacles nothing reaches and
+    /// `reached` obstacles the tire reaches, each with `n` options.
+    fn wide_catalog(free: usize, reached: usize, n: usize) -> Result<FitMap> {
+        let tire = var("H__T", 1);
+        let mut obstacles = Vec::new();
+        let mut clearances = Vec::new();
+        for i in 0..free {
+            obstacles.push(var(&format!("F{i}"), n));
+        }
+        for i in 0..reached {
+            let v = var(&format!("R{i}"), n);
+            clearances.push(Clearance {
+                spinning: tire.path.clone(),
+                part: tire.options[0].clone(),
+                obstacle: v.path.clone(),
+                against: v.options[0].clone(),
+                clearance_m: 0.05,
+                at: Pose {
+                    lateral_m: 0.0,
+                    steer_rad: 0.0,
+                    travel_m: 0.0,
+                    point_m: [0.0; 3],
+                },
+            });
+            obstacles.push(v);
+        }
+        let mut base = Map::new();
+        for v in obstacles.iter().chain([&tire]) {
+            base.insert(v.path.clone(), v.options[0].clone());
+        }
+        let mut spinning = Map::new();
+        spinning.insert("H".to_string(), vec![tire]);
+        let mut hubs = Map::new();
+        hubs.insert(
+            "H".to_string(),
+            HubFacts {
+                pivot_m: [0.0; 3],
+                clearances,
+            },
+        );
+        let mut motion = Map::new();
+        motion.insert(
+            "H".to_string(),
+            Motion {
+                steer_max_rad: 0.3,
+                travel_m: 0.0,
+                min_clearance_m: 0.0,
+                mates: BTreeSet::new(),
+                basis: "t".into(),
+            },
+        );
+        let space = Space {
+            base,
+            spinning,
+            obstacles,
+            leaves: Map::new(),
+        };
+        let facts = Facts {
+            method: Value::Null,
+            hubs,
+        };
+        evaluate(&motion, &space, &facts, &[], Vec::new())
+    }
+
+    /// 39 positions nothing reaches, with 10 parts each: 10^39 cars, more
+    /// than a u128 holds.
+    #[test]
+    fn cars_past_u128_are_refused() {
+        let err = wide_catalog(39, 0, 10).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "The catalog builds more cars than the fit map can count"
+        );
+    }
+
+    /// 32 positions the tire reaches, with 16 parts each: 16^32 = 2^128
+    /// combinations, refused before any is enumerated.
+    #[test]
+    fn combinations_past_u128_are_refused() {
+        let started = std::time::Instant::now();
+        let handle = std::thread::spawn(|| wide_catalog(0, 32, 16).map_err(|e| e.to_string()));
+        while !handle.is_finished() && started.elapsed().as_secs() < 10 {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        assert!(handle.is_finished(), "still enumerating after 10 s");
+        assert_eq!(
+            handle.join().unwrap().unwrap_err(),
+            "The catalog builds more cars than the fit map can count"
+        );
+    }
+
+    /// Kani's first counterexample to the checked count: an assignment with
+    /// a slot that has no orderable option orders no car, even when the
+    /// other slots' product passes u128.
+    #[test]
+    fn a_slot_with_no_orderable_option_counts_zero() {
+        let mut counts = Counts::new([2; 3]);
+        let none = vec![(false, false); 2];
+        let all = vec![(true, true); 2];
+        assert_eq!(
+            counts.add(u128::MAX / 2, &[none, all.clone(), all]),
+            Some((0, 0))
+        );
+    }
+}
+
+/// Kani checks the car counts on the shipped integer code. `python3
+/// tools/verify.py code` runs these harnesses.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// Feed `A` assignments of 2 spinning slots with `O` options each to
+    /// `Counts`, with `FREE` ways to pick the obstacles nothing reaches, and
+    /// compare every total with a car-by-car count.
+    fn matches_enumeration<const A: usize, const O: usize, const FREE: usize>() {
+        const S: usize = 2;
+        let bits: [[[(bool, bool); O]; S]; A] = kani::any();
+        let mut counts = Counts::new([O; S]);
+        let mut here = [(0u128, 0u128); A];
+        for a in 0..A {
+            let slots: Vec<Vec<(bool, bool)>> = bits[a].iter().map(|s| s.to_vec()).collect();
+            here[a] = counts.add(FREE as u128, &slots).unwrap();
+        }
+        let (mut orderable, mut fitting) = (0u32, 0u32);
+        let mut per = [[(0u32, 0u32); O]; S];
+        for a in 0..A {
+            let mut cars = (0u32, 0u32);
+            for c0 in 0..O {
+                for c1 in 0..O {
+                    for _ in 0..FREE {
+                        let ok = bits[a][0][c0].0 && bits[a][1][c1].0;
+                        let fits = ok && bits[a][0][c0].1 && bits[a][1][c1].1;
+                        orderable += ok as u32;
+                        fitting += fits as u32;
+                        cars.0 += ok as u32;
+                        cars.1 += fits as u32;
+                        per[0][c0].0 += ok as u32;
+                        per[0][c0].1 += fits as u32;
+                        per[1][c1].0 += ok as u32;
+                        per[1][c1].1 += fits as u32;
+                    }
+                }
+            }
+            assert!(here[a] == (cars.0 as u128, cars.1 as u128));
+        }
+        assert!(counts.orderable == orderable as u128 && counts.fitting == fitting as u128);
+        for i in 0..S {
+            for o in 0..O {
+                assert!(counts.per_option[i][o] == (per[i][o].0 as u128, per[i][o].1 as u128));
+            }
+        }
+    }
+
+    /// The counts equal a car-by-car count for every pattern of orderable
+    /// and fitting options over 2 assignments of the obstacles that reach a
+    /// wheel, 2 spinning slots of 2 options each and 2 ways to pick the rest.
+    #[kani::proof]
+    #[kani::unwind(3)]
+    fn counts_match_enumeration() {
+        matches_enumeration::<2, 2, 2>();
+    }
+
+    /// The same over 3 assignments and 2 slots of 3 options: 2^36 patterns.
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn counts_match_enumeration_wide() {
+        matches_enumeration::<3, 3, 1>();
+    }
+
+    /// A count is exact or refused, never wrapped. For every u128 number of
+    /// ways to pick the free obstacles and every pattern over 3 slots of 2
+    /// options, an assignment's orderable cars are that number times each
+    /// slot's orderable options, refused only when the product passes u128,
+    /// and a second assignment adds to the total exactly.
+    #[kani::proof]
+    #[kani::unwind(5)]
+    fn counts_refuse_rather_than_wrap() {
+        let free: u128 = kani::any();
+        let bits: [[(bool, bool); 2]; 3] = kani::any();
+        let slots: Vec<Vec<(bool, bool)>> = bits.iter().map(|s| s.to_vec()).collect();
+        let allowed: u128 = bits
+            .iter()
+            .map(|s| s.iter().filter(|(ok, _)| *ok).count() as u128)
+            .product();
+        let mut counts = Counts::new([2; 3]);
+        let first = counts.add(free, &slots);
+        assert!(first.map(|h| h.0) == free.checked_mul(allowed));
+        let second = counts.add(free, &slots);
+        if let (Some(a), Some(b)) = (first, second) {
+            assert!(counts.orderable == a.0 + b.0);
+        }
     }
 }

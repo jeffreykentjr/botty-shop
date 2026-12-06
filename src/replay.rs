@@ -726,3 +726,51 @@ mod tests {
         );
     }
 }
+
+/// Kani checks that the `--as-of` parser never panics. `python3
+/// tools/verify.py code` runs these harnesses.
+#[cfg(kani)]
+mod proofs {
+    use super::*;
+
+    /// No panic on any ASCII string of 10 bytes, the length of a date.
+    #[kani::proof]
+    #[kani::unwind(12)]
+    #[kani::stub(core::slice::memchr::memchr, naive_memchr)]
+    fn instant_is_total_on_ascii() {
+        let bytes: [u8; 10] = kani::any();
+        for b in &bytes {
+            kani::assume(b.is_ascii());
+        }
+        // SAFETY: every byte is ASCII, so the bytes are UTF-8.
+        let _ = instant(unsafe { std::str::from_utf8_unchecked(&bytes) });
+    }
+
+    /// No panic on any UTF-8 string of up to 8 bytes, multibyte characters
+    /// included.
+    #[kani::proof]
+    #[kani::unwind(10)]
+    #[kani::stub(core::slice::memchr::memchr, naive_memchr)]
+    fn instant_is_total_on_utf8() {
+        let bytes: [u8; 8] = kani::any();
+        let len: usize = kani::any_where(|l: &usize| *l <= 8);
+        let text = std::str::from_utf8(&bytes[..len]);
+        kani::assume(text.is_ok());
+        let _ = instant(text.unwrap());
+    }
+
+    /// Byte-at-a-time `memchr`, equivalent to the standard library's
+    /// word-at-a-time search, which CBMC cannot finish on symbolic text.
+    /// Only the stub attributes call it.
+    #[allow(dead_code)]
+    fn naive_memchr(x: u8, text: &[u8]) -> Option<usize> {
+        let mut i = 0;
+        while i < text.len() {
+            if text[i] == x {
+                return Some(i);
+            }
+            i += 1;
+        }
+        None
+    }
+}
