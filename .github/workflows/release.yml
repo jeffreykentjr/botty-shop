@@ -14,7 +14,7 @@ jobs:
   checks:
     # Tag only a commit whose push to main already passed check.yml; the release reuses that run.
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 2
     permissions:
       actions: read
     steps:
@@ -30,6 +30,7 @@ jobs:
 
   version:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -48,6 +49,7 @@ jobs:
 
   licenses:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@v4
       - name: Install cargo-about
@@ -74,7 +76,7 @@ jobs:
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-22.04-arm
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
       ARCHIVE: botty-shop-${{ needs.version.outputs.version }}-${{ matrix.target }}
     steps:
@@ -126,6 +128,7 @@ jobs:
   release:
     needs: [version, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     permissions:
       contents: write
     steps:
