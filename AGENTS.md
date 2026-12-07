@@ -8,4 +8,4 @@ Document maker-facing changes in the book in the same change. Run each documente
 
 Keep build output under `target/`, keep new assets and notices redistributable, and leave AI attribution trailers out of commit messages.
 
-To release, push the version bump to `main`, wait for Shop checks to pass on that commit, then push the `vX.Y.Z` tag. `release.yml` refuses a commit whose push to `main` has not passed and does not rerun the checks.
+To release, run `python3 tools/check.py --only fitmap --full` (CI maps a short parts shelf), push the version bump to `main`, wait for Shop checks to pass on that commit, then push the `vX.Y.Z` tag. `release.yml` refuses a commit whose push to `main` has not passed and does not rerun the checks.

@@ -20,6 +20,7 @@ python3 tools/check.py                    # every check, in order, then a summar
 python3 tools/check.py --fast             # leave out the slow suites
 python3 tools/check.py --only fmt,clippy  # named checks; --list prints them
 python3 tools/check.py --require-engines  # fail, rather than skip, without Godot or Blender
+python3 tools/check.py --only fitmap --full  # the fit map over every Coachworks part
 ```
 
 The runner covers spelling (`uv run tools/check_english.py` and its tests), documentation prose (`python3 tools/check_prose.py` and its tests), `cargo fmt --check`, clippy with `-D warnings`, `cargo test` in both builds of `botty-release`, `club_racer.py`, `inspect_deliveries.py`, every suite below, the generated [CLI reference](cli.md), `mdbook build book` with a local link check, the receipt digests (`python3 tools/verify.py --check-digests`), the package contents, a byte-for-byte rebuild of the geometry bundles, and the headless web demo checks. CI runs the same runner without engines. Without Godot, `supplier.py` runs against [`tools/stub_godot.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/stub_godot.py), which checks the staged car's body and wheels but drives nothing; `packages.py` and `blender_order.py` print `SKIP`.
@@ -40,7 +41,7 @@ The runner covers spelling (`uv run tools/check_english.py` and its tests), docu
 | `handoff.py` | Rebuilding a release from a handoff archive, with one source restricted |
 | `coachworks.py` | The optional parts shelf on nine cars, checked against exported vertices |
 | `fleet_wheels.py` | Two supplier wheel sets on every fleet body, with each installed hub remeasured |
-| `fitmap.py` | The catalog fit map: every orderable car, its clashes, and the placement check |
+| `fitmap.py` | The catalog fit map on the Panel Van: every orderable car, its clashes, and the placement check. It offers a short parts shelf by default; `--full` offers every Coachworks part and takes about a fifth longer. Run the full shelf before a release and after changing the Coachworks parts, `geometry/fit.mjs` or `src/fitmap.rs`. |
 | `supplier.py` | A supplier rim qualified by a fit report and an engine run, substitutes, supersession and a frozen interface. Uses Godot 4.7 (`GODOT_BIN`), or the stub without it. |
 | `packages.py` | Signed packaged game loads, stale and fallback packs, effectivity and the stale-pack chain. Needs Godot 4.7 (`GODOT_BIN`). |
 | `blender_order.py` | The Blender round trip. Needs Blender (`BLENDER_BIN`). |

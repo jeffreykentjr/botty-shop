@@ -1,4 +1,16 @@
-"""Catalog fit map: every orderable car, its clashes, and the placement check."""
+"""Catalog fit map: every orderable car, its clashes, and the placement check.
+
+    python3 tests/fitmap.py         # the panel van with a short parts shelf
+    python3 tests/fitmap.py --full  # the panel van with the whole Coachworks shelf
+
+The short shelf keeps the van's own parts and the alternatives every assertion below
+names or depends on: a dead tire set that clashes with the body, a supplier tire
+that also clashes with a front option, the tightest fit the replay picks, a fit
+below the replay tolerance and an interface revision. It yields the same finding
+codes, rule kinds and replayed cars as the full shelf. The full shelf sweeps every
+part in kits/coachworks through the fit worker; run it before a release and after
+changing those parts, geometry/fit.mjs or src/fitmap.rs.
+"""
 
 import json
 import os
@@ -16,6 +28,34 @@ keys.isolate()
 import coachworks
 
 BIN = os.getenv("BOTTY_SHOP_BIN", str(ROOT / "target/debug/botty-shop"))
+FULL = "--full" in sys.argv[1:]
+
+# Alternatives the short shelf offers beside the van's own parts.
+SHELF = {
+    "tire.slick@1",  # fits with room to spare, and revives the van at full lock
+    "tire.slick@2",  # a revision carrying a rim interface
+    "tire.paddle@1",  # the tightest fit, which the replay rebuilds with front.billet@1
+    "tire.diamond@1",  # dead in front, inside the replay tolerance at the rear
+    "tire.plus-size@1",  # supplier tires the stock arches cannot take
+    "tire.oversize@1",
+    "rim.clover@1",
+    "front.billet@1",
+    "front.splitter@1",  # an exclusion rule against equipment, not the body
+}
+
+
+def shorten(project):
+    """Drop every part the van neither uses nor offers on the short shelf."""
+    c = json.loads((project / "botty.json").read_text())
+    used = {child["part"] for a in c["assemblies"].values() for child in a["children"].values()}
+    used.add(c["base"]["Body"])
+    c["parts"] = {r: part for r, part in c["parts"].items() if r in used | SHELF}
+    files = {part["source"]["file"] for part in c["parts"].values()}
+    for path in set(c["pins"]) - files:
+        (project / path).unlink()
+    c["pins"] = {path: sha for path, sha in c["pins"].items() if path in files}
+    (project / "botty.json").write_text(json.dumps(c, indent=2, sort_keys=True) + "\n")
+
 
 # The steering lock the fit map assumes is the one the game client drives with.
 client = (ROOT / "demos/godot/track/track.gd").read_text()
@@ -25,6 +65,8 @@ assert lock and float(lock.group(1)) == coachworks.STEER_MAX_RAD, lock
 with tempfile.TemporaryDirectory() as tmp:
     p = Path(tmp) / "van"
     coachworks.prepare("panel-van", p)
+    if not FULL:
+        shorten(p)
     keys.trust(p)
 
     def cli(*args, ok=True):
@@ -33,7 +75,9 @@ with tempfile.TemporaryDirectory() as tmp:
         return json.loads(q.stdout) if ok else q
 
     first = cli("fit-map")
-    assert cli("fit-map") == first, "the fit map is deterministic"
+    # The replay run maps the catalog again and must match the first run.
+    replayed = cli("fit-map", "--replay")
+    assert {k: v for k, v in replayed.items() if k != "replays"} == first, "the fit map is deterministic"
     by_code = {}
     for f in first["findings"]:
         by_code.setdefault(f["code"], []).append(f)
@@ -73,7 +117,6 @@ with tempfile.TemporaryDirectory() as tmp:
             assert not row["fits"] and row["best_clearance_mm"] < -40, row
 
     # The composer and an unrelated overlap test agree with every prediction they check.
-    replayed = cli("fit-map", "--replay")
     assert replayed["replays"] and all(r["agrees"] for r in replayed["replays"]), replayed["replays"]
 
     # Writing the proposed rules closes the offer: every orderable car fits, and the
@@ -88,16 +131,15 @@ with tempfile.TemporaryDirectory() as tmp:
     c.pop("rules")
     (p / "botty.json").write_text(json.dumps(c))
 
-    # A rule with a mistyped position would never fire; the catalog check says so.
+    # A rule with a mistyped position would never fire, and a trim naming a missing
+    # part never resolves; the catalog check names each once, and nothing else.
     c = json.loads((p / "botty.json").read_text())
     c["rules"] = {"typo": {"when": {"Body": "body.panel-van@1"}, "excludes": {"WheelFL__Tyre": "tire.slick@1"}}}
-    (p / "botty.json").write_text(json.dumps(c))
-    inert = cli("fit-map")["catalog"]
-    assert [(v["code"], v["path"]) for v in inert] == [("inert-rule", "rules.typo")], inert
-    c.pop("rules")
     c["trims"]["broken"] = {"select": {"Equipment__Front": "front.missing@1"}}
     (p / "botty.json").write_text(json.dumps(c))
-    assert [v["code"] for v in cli("fit-map")["catalog"]] == ["trim-invalid"]
+    found = sorted((v["code"], v["path"]) for v in cli("fit-map")["catalog"])
+    assert found == [("inert-rule", "rules.typo"), ("trim-invalid", "trims.broken")], found
+    c.pop("rules")
     c["trims"].pop("broken")
     (p / "botty.json").write_text(json.dumps(c))
 

@@ -3,6 +3,7 @@
 
     python3 tools/check.py                    # everything this machine can run
     python3 tools/check.py --fast             # skip the slow lifecycle suites
+    python3 tools/check.py --only fitmap --full  # fit map over every Coachworks part
     python3 tools/check.py --only fmt,clippy  # named checks only
     python3 tools/check.py --skip book        # all but the named checks
     python3 tools/check.py --require-engines  # missing Godot or Blender fails
@@ -212,7 +213,8 @@ def checks(args):
         ("inspect_deliveries", True, False, lambda: run(PY, "tools/inspect_deliveries.py")),
     ]
     for suite in SUITES:
-        items.append((suite, True, suite in SLOW, lambda s=suite: run(PY, f"tests/{s}.py")))
+        extra = ["--full"] if args.full and suite == "fitmap" else []
+        items.append((suite, True, suite in SLOW, lambda s=suite, e=extra: run(PY, f"tests/{s}.py", *e)))
     items += [
         ("supplier", True, False, lambda: supplier(args.require_engines)),
         ("packages", True, False, lambda: engine_suite(
@@ -243,6 +245,8 @@ def main():
                         help="skip these checks (comma-separated, repeatable)")
     parser.add_argument("--fast", action="store_true",
                         help="leave out the slow suites and the packaged build")
+    parser.add_argument("--full", action="store_true",
+                        help="run the fit map over the whole Coachworks shelf, not the short one")
     parser.add_argument("--require-engines", action="store_true",
                         help="fail, rather than skip, when Godot or Blender is missing")
     parser.add_argument("--require-tools", action="store_true",
