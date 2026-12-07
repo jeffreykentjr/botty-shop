@@ -1,26 +1,19 @@
 # Verification
 
-Botty Shop's formal work centers on one release rule:
+A maker who ships a car needs to know it could not have skipped inspection. Tests show the release check works on the cases someone wrote down. Botty Shop states the check as one rule, then proves it about the design and about the Rust the service runs:
 
 > Nothing is released unless every requirement in its policy has accepted evidence that still stands.
 
-For a maker, this means an edition cannot ship on rejected, missing or withdrawn evidence, and that is proved of the Rust the service runs, not only tested. Four checks back it:
-
-- **Dive** model-checks the TLA+ design. `Safe` holds in every reachable state: 580 for the release model, 64 for two publishers racing for one edition name.
-- **Verus** proves the release code in `crates/release`, all 61 functions, for every input and every length of review history. `publish` publishes exactly when the model allows it.
-- **Kani** checks the shipped Rust around it: the fit map's car counts are exact or refused, never wrapped, and the `--as-of` date parser never panics.
-- **Dive** validates real runs: all 17,954 runs of up to six events through the proved transitions, and all 10 reviews the demo and tests record, are behaviors the model allows.
-
-Each check must also fail on a planted bug, so a check that passes for the wrong reason shows up. `tools/verify.py` runs them as three jobs, design, code and runs, with Verus and Kani in the code job.
+So an edition cannot ship on rejected, missing or withdrawn evidence. [`tools/verify.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/verify.py) checks the rule in three jobs: the design as a TLA+ model, the Rust the service runs, and runs that Rust produced. Each job also plants a bug and must fail on it, so a check that passes for the wrong reason shows up.
 
 | Job | What it checks | Tool | Files | Receipt |
 | --- | --- | --- | --- | --- |
 | [Check the design](#check-the-design) | The rule, as a model, holds in every state the model can reach | [Dive](https://github.com/Chelis-Lang/dive) on [TLA+](https://lamport.azurewebsites.net/tla/tla.html) | [`models/`](https://github.com/jeffreykentjr/botty-shop/tree/main/models) | [`evidence/verification/design.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/verification/design.json) |
 | [Prove the code](#prove-the-code): the release rule | Id resolution and the release check `publish` runs compute the rule, and the review transitions match the model | [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail) | [`crates/release/src/`](https://github.com/jeffreykentjr/botty-shop/tree/main/crates/release/src) | [`evidence/verification/code.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/verification/code.json) |
-| [Prove the code](#kani-counts-and-dates): counts and dates | The fit map's car counts are exact or refused, and the `--as-of` date parser never panics | [Kani](https://github.com/model-checking/kani), run with `cargo kani` | [`src/fitmap.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/fitmap.rs), [`src/replay.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/replay.rs) | `evidence/verification/code.json` |
+| [Prove the code](#kani-counts-and-dates): counts and dates | The integer code that counts cars and the `--as-of` date parser | [Kani](https://github.com/model-checking/kani), run with `cargo kani` | [`src/fitmap.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/fitmap.rs), [`src/replay.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/replay.rs) | `evidence/verification/code.json` |
 | [Check real runs](#check-real-runs) | What actually ran is a behavior the model allows | Dive | [`crates/release/src/main.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/crates/release/src/main.rs), [`crates/release/src/trace.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/crates/release/src/trace.rs), [`src/trace.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/trace.rs) | [`evidence/verification/runs.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/verification/runs.json) |
 
-One script runs all three jobs and rewrites the receipts:
+Run all three jobs and rewrite the receipts:
 
 ```sh
 python3 tools/verify.py
@@ -72,9 +65,7 @@ The depth of the complete state graph search is 11.
 Exit codes: tlc (process status 0)
 ```
 
-Dive finished the search, and the rule holds in every state the model can reach.
-
-The guard matters. `verify.py design` also checks each model with the guard on `Publish` (or on the race's commit) removed, and Dive finds the violation at once: in `Release.tla`, Propose then Publish releases a candidate with no decision at all; in `EditionRace.tla`, a writer claims the name, the evidence is withdrawn, and the stale claim commits. Both counterexamples are in `design.json` under `without_guard`.
+`verify.py design` also checks each model with the guard on `Publish` (or on the race's commit) removed, and Dive finds the violation at once: in `Release.tla`, Propose then Publish releases a candidate with no decision at all; in `EditionRace.tla`, a writer claims the name, the evidence is withdrawn, and the stale claim commits. Both counterexamples are in `design.json` under `without_guard`.
 
 ## Prove the code
 
@@ -102,8 +93,6 @@ code: Verus proves the release rule, Kani checks the counts and the date parser
   receipt evidence/verification/code.json
 ```
 
-Every function in the crate is proved, including id resolution, the gate and `Review::publish`.
-
 ### Kani: counts and dates
 
 The fit map counts cars in `u128`, and a catalog can build more cars than that holds. Kani checks that integer code as the service compiles it:
@@ -116,7 +105,7 @@ The same job runs the harnesses in `src/fitmap.rs` and `src/replay.rs` with `car
 
 ## Check real runs
 
-The model and the proof describe the rule. This job checks that runs of the real code are behaviors the model allows. `dive validate-trace` reads a run as a trace of model states and checks that the first state is a starting state, that every step is one of the model's actions and that each step's label names the action it took.
+The proof covers `crates/release`; the service code that records reviews in the ledger and reads them back is outside it. This job checks that what actually ran is a behavior the model allows. `dive validate-trace` reads a run as a trace of model states and checks that the first state is a starting state, that every step is one of the model's actions and that each step's label names the action it took.
 
 It checks runs from two places:
 
@@ -150,21 +139,13 @@ dive validate-trace models/Release.tla --trace engine.json --claim behavior
 valid: the 5-state trace validates
 ```
 
-Dive accepts every recorded run.
-
 The runs job has its own planted bug: a build of the transitions with the publish guard removed. It generates 25,012 runs of up to six events, and Dive rejects 7,058 of them, every one at `Publish`. The shortest, Propose then Publish, is the same counterexample the design job finds.
 
 ## Limits
 
-Each guarantee has limits:
-
 - **Design.** The models are small finite instances: one candidate, one inspection, two observations, and two racing writers. They check the design, not the Rust.
 - **Code.** The Verus proof is relative to its specification, `model.rs`, and its assumption that record ids are distinct, and it trusts Verus and Z3. It does not cover SQLite, the ledger code in `src/` that reads records into `Review`, the Node geometry worker, signing or the fit measurements.
 - **Kani.** Results hold within the bounds in the receipt: the small catalog shapes, ASCII strings of 10 bytes and UTF-8 strings of up to 8 bytes. Kani runs with `cargo kani`, not yet through Sail.
-- **Runs.** Trace validation checks the runs it is given. It is evidence about those runs, not a proof about all of them.
+- **Runs.** Trace validation covers the runs it is given: every schedule of up to six events through the transitions, and the reviews the demo and tests record.
 
-The hash chain, signatures, preflight and the [ledger itself](why-sqlite.md) protect what the proved code reads.
-
-## Related checks
-
-Preflight, the append-only ledger, its hash chain and signatures, the fit map and release attestations measure inputs and protect records; they are covered in [Preflight codes](refusals.md#preflight-codes), [Append-only ledger](model.md#append-only-ledger), [Signed transactions](model.md#signed-transactions), [the fit map](inspection.md#every-orderable-car-the-fit-map) and [Release attestations](provenance.md#release-attestations).
+Other checks protect what the proved code reads. [Preflight](refusals.md#preflight-codes) refuses a catalog that breaks its own rules, the [append-only ledger](model.md#append-only-ledger) and its [signed transactions](model.md#signed-transactions) refuse edited or unsigned records, [the fit map](inspection.md#every-orderable-car-the-fit-map) measures the parts, and [release attestations](provenance.md#release-attestations) tie a released GLB to its record.
