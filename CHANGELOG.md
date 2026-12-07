@@ -4,7 +4,7 @@
 
 The first public release.
 
-Requires Node.js 22.12 or later at runtime: commands that compose or measure a car run an embedded glTF worker under `node`. Release archives are for Linux x86_64 and aarch64; on macOS, install with `cargo install botty-shop --locked`, which is not tested in CI. Windows is not supported yet. Building from source needs Rust 1.89 or later.
+Requires Node.js 22.12 or later at runtime: commands that compose or measure a car run an embedded glTF worker under `node`. Release archives are for Linux x86_64 and aarch64; on macOS, install with `cargo install botty-shop --locked`; macOS is not tested in CI. Windows is not supported yet. Building from source needs Rust 1.89 or later.
 
 ### Parts and assemblies
 
