@@ -195,12 +195,39 @@ def chromium():
     return None
 
 
+def showcase_changed():
+    """In CI, whether this change touches demos/showcase/; outside CI, always True.
+
+    SHOWCASE_BASE is the pull request's base commit or the push's before-sha
+    (set in check.yml). Without a usable base the answer is True, so the full
+    suite runs.
+    """
+    if os.environ.get("CI") != "true":
+        return True
+    base = os.environ.get("SHOWCASE_BASE", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", base) or set(base) == {"0"}:
+        print("showcase: no base commit; running the full suite", flush=True)
+        return True
+    fetched = subprocess.run(["git", "fetch", "--quiet", "--depth=1", "origin", base], cwd=ROOT)
+    diff = subprocess.run(["git", "diff", "--name-only", base, "HEAD", "--", "demos/showcase/"],
+                          cwd=ROOT, text=True, capture_output=True)
+    if fetched.returncode or diff.returncode:
+        print(f"showcase: cannot diff against {base}; running the full suite", flush=True)
+        return True
+    return bool(diff.stdout.strip())
+
+
 def showcase():
-    """The committed showcase site must match a fresh build; then play it headless."""
+    """The committed showcase site must match a fresh build; then play it headless.
+
+    In CI the playtests run only when the change touches demos/showcase/.
+    """
     need("node", "install Node.js 22.12+")
     directory = ROOT / "demos" / "showcase"
     npm_ci(directory)
     run("node", "build.mjs", "--check", cwd=directory)
+    if not showcase_changed():
+        return "playtests left out: demos/showcase/ unchanged"
     browser = chromium()
     if not browser:
         if REQUIRE_TOOLS:
