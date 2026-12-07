@@ -1,0 +1,9 @@
+{
+  "events": {
+    "select": { "tier": 3, "sound": "tick", "maxPerSec": 1 },
+    "commit": { "tier": 3, "sound": "commit", "maxPerSec": 1 },
+    "refuse": { "tier": 3, "sound": "refuse", "maxPerSec": 1 },
+    "harvest": { "tier": 3, "sound": "harvest", "maxPerSec": 1 },
+    "wolf-lunge": { "tier": 2, "sound": "lunge", "trauma": 0.9, "maxPerSec": 0.5, "actor": "threat", "telegraphMs": 80 }
+  }
+}

@@ -1,0 +1,9 @@
+<!doctype html><html><body style="margin:0;background:#fff">
+<div data-ui="solid" style="position:absolute;left:20px;top:10px;width:300px;height:30px;background:#fff;color:#000;font:16px sans-serif">Water 5</div>
+<div data-ui="faded" style="position:absolute;left:20px;top:60px;width:300px;height:30px;background:#fff;color:#000;opacity:0.25;font:16px sans-serif">Water 5 faded label</div>
+<div style="opacity:0.25"><div data-ui="faded-child" style="position:absolute;left:20px;top:110px;width:300px;height:30px;background:#fff;color:#000;font:16px sans-serif">Seeds 3 faded parent</div></div>
+<div data-ui="filtered" style="position:absolute;left:20px;top:160px;width:300px;height:30px;background:#fff;color:#000;filter:contrast(0.2);font:16px sans-serif">Filtered</div>
+<script type="module">
+import { collectUi } from "/src/ui.mjs";
+window.rows = collectUi();
+</script></body></html>

@@ -1,0 +1,7 @@
+{
+  "events": {
+    "select": { "tier": 1, "sound": "tick" },
+    "commit": { "tier": 1 },
+    "harvest": { "sound": "harvest" }
+  }
+}

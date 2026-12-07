@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sluice demo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="top">
+  <div id="hud" data-ui="hud">
+    <span class="chip" id="hud-water" data-ui="hud-water"></span>
+    <span class="chip" id="hud-field" data-ui="hud-field"></span>
+    <span class="chip" id="hud-turn" data-ui="hud-turn"></span>
+  </div>
+  <div id="prompt" data-ui="prompt"></div>
+  <div id="intro" data-ui="intro"></div>
+</div>
+<div id="bottom">
+  <div id="controls">
+    <button id="btn-release" data-ui="btn-release" data-action="release">Release</button>
+    <button id="btn-hold" data-ui="btn-hold" data-action="hold">Hold</button>
+  </div>
+  <div id="goal" data-ui="goal">Water the field before the season ends.</div>
+</div>
+<script type="module">
+import { boot } from "./game.mjs";
+boot({ bad: [] });
+</script>
+</body>
+</html>

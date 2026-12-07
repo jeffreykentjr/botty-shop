@@ -1,0 +1,25 @@
+{
+  "name": "juice-kit",
+  "summary": "Feedback primitives on a supplied clock and RNG: trauma shake, eased tweens, hit pause, squash, flash, number roll and three event tiers, with a reduce-motion mode and recipes for games without hits.",
+  "language": "javascript (ES modules with .d.ts, no dependencies, node 22 for tests)",
+  "status": "working",
+  "entry_points": [
+    "src/index.js",
+    "src/three.js",
+    "src/recipes.js",
+    "src/lint.js",
+    "bin/juice-gate.mjs"
+  ],
+  "shared": [],
+  "demo": "npm --prefix capabilities/juice-kit run demo",
+  "test": "npm --prefix capabilities/juice-kit test",
+  "gate": "npm --prefix capabilities/juice-kit run gate",
+  "produces": [
+    "feel cues (sound, particles, text) for the game's audio and particle code",
+    "event-table lint"
+  ],
+  "consumes": [
+    "window.__game clock and the fx RNG stream",
+    "DESIGN.md motion tokens"
+  ]
+}

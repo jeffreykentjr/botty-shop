@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>juice-kit demo</title>
+<style>
+  :root { --ink: #231a14; --paper: #e9dcc0; --accent: #b5432e; --mid: #6e6150; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.4 Georgia, "Times New Roman", serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 30px; font-weight: 700; margin: 0 0 4px; }
+  p { margin: 0 0 14px; max-width: 70ch; }
+  canvas { display: block; width: 100%; height: auto; border: 2px solid var(--ink); background: #f3ead4; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+  button { font: inherit; padding: 8px 14px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); cursor: pointer; }
+  button:hover { background: #f3ead4; }
+  button:active { transform: translateY(1px); }
+  button kbd { font: 12px ui-monospace, monospace; color: var(--mid); margin-left: 6px; }
+  label { margin-right: 14px; }
+  .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .meter { height: 12px; border: 2px solid var(--ink); margin: 2px 0 8px; }
+  .meter i { display: block; height: 100%; background: var(--accent); width: 0; }
+  pre { font: 13px/1.5 ui-monospace, monospace; margin: 0; white-space: pre-wrap; min-height: 9em; }
+  @media (max-width: 700px) { .panel { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>juice-kit</h1>
+  <p>Three tiers of hit on the crate, then the three recipes for games without hits: committing a resource, a consequence landing, a flock reacting. The pendulum is the simulation; watch it stop during a large hit while the figures keep moving.</p>
+  <canvas id="view" width="960" height="540"></canvas>
+  <div class="row" id="buttons"></div>
+  <div class="row">
+    <label><input type="checkbox" id="reduce"> Reduce motion <kbd>R</kbd></label>
+    <label><input type="checkbox" id="sound" checked> Sound</label>
+  </div>
+  <div class="panel">
+    <div>
+      trauma <span id="traumaValue"></span><div class="meter"><i id="trauma"></i></div>
+      shake (trauma squared) <span id="shakeValue"></span><div class="meter"><i id="shake"></i></div>
+      <pre id="readout"></pre>
+    </div>
+    <pre id="log"></pre>
+  </div>
+</main>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

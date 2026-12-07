@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "name": "first-minute",
+  "seed": 7,
+  "policy": "recorded",
+  "steps": [
+    { "act": { "type": "release" } },
+    { "act": { "type": "hold" } },
+    { "act": { "type": "release" }, "expect": "refused" },
+    { "checkpoint": "after the tutorial" },
+    { "input": { "kind": "click", "selector": "#btn-hold" } },
+    { "input": { "kind": "key", "key": "r" } },
+    { "bot": "guided", "count": 12 }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "harness",
+  "summary": "The window.__game installer (engine-neutral: three.js, Phaser or plain canvas), Playwright capture, clip (png and mp4), route and diff commands, continuous-action legality, a render-on-demand signal with WebGL draw counters, pixel and UI graders (determinism, luma, chroma, motion, overlap, contrast), a first-minute checker and the telemetry assembler the critic reads.",
+  "language": "javascript (node 22, Playwright) + python 3 graders (standard library)",
+  "status": "working",
+  "entry_points": [
+    "src/install.mjs",
+    "src/phaser.mjs",
+    "bin/gd-capture.mjs",
+    "bin/gd-clip.mjs",
+    "bin/gd-route.mjs",
+    "bin/gd-diff.mjs",
+    "bin/gd-first-minute.mjs",
+    "bin/gd-telemetry.mjs",
+    "graders/grade.py"
+  ],
+  "shared": [
+    "shared/pngio.py",
+    "shared/ui_overlap.py"
+  ],
+  "demo": "node capabilities/harness/bin/gd-capture.mjs --serve capabilities/harness --url /demo/index.html --shots capabilities/harness/demo/shots.json --out capabilities/harness/out/demo --grade overlap,contrast,luma,chroma --spec capabilities/harness/demo/grade.json",
+  "test": "npm --prefix capabilities/harness test",
+  "gate": "node capabilities/harness/demo/run.mjs --variant good",
+  "prove": [
+    "npm --prefix capabilities/harness ci",
+    "(cd capabilities/harness && npx playwright install chromium)",
+    "node capabilities/harness/demo/run.mjs --variant good"
+  ],
+  "produces": [
+    "window.__game",
+    "captures",
+    "clips (png frames and mp4)",
+    "traces",
+    "route records",
+    "run rows (browser)",
+    "telemetry.json for the critic"
+  ],
+  "consumes": [
+    "rules adapter"
+  ]
+}

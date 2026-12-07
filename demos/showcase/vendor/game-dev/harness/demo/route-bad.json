@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "first-minute-bad",
+  "seed": 7,
+  "steps": [
+    { "act": { "type": "release" } },
+    { "bot": "guided", "count": 6 }
+  ]
+}

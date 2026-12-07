@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Botty Shop: build a car and drive it</title>
+<meta name="description" content="Assemble a car from released Botty Shop parts, then take it round a small test loop. Keyboard or gamepad.">
+<link rel="stylesheet" href="style.43bb584d.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="view" aria-label="The car and the test loop"></canvas>
+
+  <section id="garage" data-ui="garage" aria-labelledby="car-name">
+    <h1 id="car-name" data-ui="car-name">Loading</h1>
+    <p id="car-facts" data-ui="car-facts"></p>
+    <ul id="slots" data-ui="slots"></ul>
+    <p id="fit" data-ui="fit" role="status" aria-live="polite"></p>
+    <dl id="stats" data-ui="stats">
+      <div><dt>Top speed</dt><dd id="stat-speed"></dd></div>
+      <div><dt>Grip</dt><dd id="stat-grip"></dd></div>
+      <div><dt>Weight</dt><dd id="stat-weight"></dd></div>
+    </dl>
+    <button id="drive" type="button" data-ui="drive" data-action="drive">Drive</button>
+    <p id="garage-keys" class="keys" data-ui="garage-keys"><span data-input="keys">Up and down pick a part, left and right change it, Enter drives.</span><span data-input="pad">D-pad picks and changes parts, A drives.</span></p>
+  </section>
+
+  <section id="hud" data-ui="hud" hidden>
+    <p id="lap" data-ui="lap"><span id="lap-time">0:00.00</span></p>
+    <p id="laps" data-ui="laps"><span id="best"></span><span id="last"></span></p>
+    <p id="speed" data-ui="speed"><span id="kmh">0</span> km/h</p>
+    <p id="prompt" data-ui="prompt" role="status" aria-live="polite"></p>
+    <p id="drive-keys" class="keys" data-ui="drive-keys"><span data-input="keys">W A S D or arrows drive, Space slides, R resets, Esc goes back to the garage.</span><span data-input="pad">Triggers drive, stick steers, X slides, Y resets, B goes back.</span></p>
+  </section>
+
+  <p id="toast" data-ui="toast" role="status" aria-live="polite"></p>
+
+  <div id="settings" data-ui="settings">
+    <button id="sound" type="button" data-action="mute" aria-pressed="true">Sound on</button>
+    <button id="motion" type="button" data-action="motion" aria-pressed="false">Full motion</button>
+  </div>
+
+  <div id="loading" data-ui="loading"><p id="loading-text">Loading parts</p></div>
+  <noscript><p class="noscript">This page needs JavaScript and WebGL 2 to draw the car.</p></noscript>
+</main>
+<script type="module" src="app.10ad30aa.js"></script>
+</body>
+</html>

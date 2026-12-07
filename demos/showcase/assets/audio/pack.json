@@ -1,0 +1,67 @@
+{
+ "ui-focus": [
+  "ui-focus-0.ogg",
+  "ui-focus-1.ogg",
+  "ui-focus-2.ogg"
+ ],
+ "ui-cycle": [
+  "ui-cycle-0.ogg",
+  "ui-cycle-1.ogg",
+  "ui-cycle-2.ogg"
+ ],
+ "ui-confirm": [
+  "ui-confirm-0.ogg"
+ ],
+ "ui-back": [
+  "ui-back-0.ogg"
+ ],
+ "ui-refuse": [
+  "ui-refuse-0.ogg"
+ ],
+ "lap": [
+  "lap-0.ogg"
+ ],
+ "lap-best": [
+  "lap-best-0.ogg"
+ ],
+ "checkpoint": [
+  "checkpoint-0.ogg"
+ ],
+ "part-mount": [
+  "part-mount-0.ogg",
+  "part-mount-1.ogg",
+  "part-mount-2.ogg"
+ ],
+ "tire-bounce": [
+  "tire-bounce-0.ogg",
+  "tire-bounce-1.ogg",
+  "tire-bounce-2.ogg"
+ ],
+ "hit-wall": [
+  "hit-wall-0.ogg",
+  "hit-wall-1.ogg",
+  "hit-wall-2.ogg",
+  "hit-wall-3.ogg"
+ ],
+ "hit-scrape": [
+  "hit-scrape-0.ogg",
+  "hit-scrape-1.ogg",
+  "hit-scrape-2.ogg"
+ ],
+ "hit-cone": [
+  "hit-cone-0.ogg",
+  "hit-cone-1.ogg",
+  "hit-cone-2.ogg",
+  "hit-cone-3.ogg"
+ ],
+ "hit-crate": [
+  "hit-crate-0.ogg",
+  "hit-crate-1.ogg",
+  "hit-crate-2.ogg"
+ ],
+ "hit-hay": [
+  "hit-hay-0.ogg",
+  "hit-hay-1.ogg",
+  "hit-hay-2.ogg"
+ ]
+}

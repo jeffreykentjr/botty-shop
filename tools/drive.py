@@ -1,11 +1,12 @@
-"""Serve the local proving ground. Give --project and --edition to drive your own release."""
+"""Serve the local proving ground. Give --project and --edition to drive your own release,
+or --showcase to serve the build-and-drive showcase in demos/showcase/site."""
 
 import argparse
 import functools
 import hashlib
 import json
 import os
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import subprocess
 from urllib.parse import unquote, urlparse
@@ -128,7 +129,20 @@ if __name__ == "__main__":
     parser.add_argument("--project", type=Path)
     parser.add_argument("--edition")
     parser.add_argument("--port", type=int, default=8040)
+    parser.add_argument("--showcase", action="store_true",
+                        help="serve demos/showcase/site, the static build-and-drive page")
     args = parser.parse_args()
+    if args.showcase:
+        if args.project or args.edition:
+            parser.error("--showcase serves the committed site; leave out --project and --edition")
+        site = ROOT / "demos" / "showcase" / "site"
+        handler = functools.partial(SimpleHTTPRequestHandler, directory=str(site))
+        try:
+            server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+        except OSError as error:
+            parser.error(f"Port {args.port} is unavailable ({error.strerror}); pass --port N")
+        print(f"Open http://127.0.0.1:{server.server_port}/", flush=True)
+        server.serve_forever()
     if bool(args.project) != bool(args.edition):
         parser.error("Supply --project and --edition together")
     rows = deliveries(args.project, args.edition)

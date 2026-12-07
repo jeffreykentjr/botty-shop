@@ -292,6 +292,20 @@ python3 tools/drive.py --project target/my-garage --edition rally-v2
 
 In Godot 4.7, run [`demos/godot/track/project.godot`](https://github.com/jeffreykentjr/botty-shop/blob/main/demos/godot/track/project.godot); Rally v2 is the default car and arrow keys drive.
 
+## Build a car and lap the test loop
+
+The build-and-drive page assembles a car from the released Coachworks parts and takes it round a small test loop. It is a static site in `demos/showcase/site/`:
+
+```sh
+python3 tools/drive.py --showcase
+```
+
+```text
+Open http://127.0.0.1:8040/
+```
+
+Up and down pick a slot, left and right change the part, Enter drives. Try the supplier's oversize tires on the Panel Van: the page refuses them with the same 70 mm overlap the clearance inspection reports, and the van keeps its tires. On the loop, W A S D or the arrows drive, Space slides, R resets and Esc returns to the garage; a gamepad works too. The site has no server side, so any static host serves it from any path.
+
 ## Fit a part from the shelf
 
 At `http://127.0.0.1:8040/shelf`, pick **Panel Van**, open **Racks & cargo** and choose the extension ladder. **Explode assembly** shows the mount; the URL restores the trial.

@@ -36,6 +36,9 @@ NOTICES = {
     "kits/fleet/LICENSE.txt",
     "kits/kenney/LICENSE.txt",
 }
+# Vendored kits are copied byte for byte from their source revision (see game-dev.lock);
+# the showcase site's LICENSES.txt bundles upstream license texts.
+VERBATIM = ("demos/showcase/vendor/", "demos/showcase/site/", "demos/showcase/assets/fonts/OFL.txt")
 WORDS = re.compile(r"\b[a-z]+\b", re.IGNORECASE | re.ASCII)
 URL = re.compile(r"(?:https?|ftp)://[^\s<>]+", re.IGNORECASE)
 
@@ -148,6 +151,8 @@ def main():
     for raw in sorted(set(filter(None, paths))):
         path = Path(os.fsdecode(raw))
         if path.suffix.lower() not in DOCUMENT_TYPES or path.as_posix() in NOTICES:
+            continue
+        if path.as_posix().startswith(VERBATIM):
             continue
         if staged:
             source = subprocess.check_output(
