@@ -1,8 +1,10 @@
-# Appendix A: Authoring and tools
+# Authoring and tools
 
-A car is defined by one catalog, `botty.json`, and the source GLBs it pins. This appendix covers writing the catalog, importing art, and the clients that drive the shop: CLI, MCP server, Blender adapter and `tools/` scripts. All call the same Rust actions ([data flow](model.md#data-flow)), and every write they make is [signed](model.md#signed-transactions). The examples sign as the demo's `BOTTY_SHOP_SIGNER`; a new project from `init` pins that signer as its release manager, and a catalog written by a `prepare` script pins nobody until the first `trust`.
+A car is defined by one catalog, `botty.json`, and the source GLBs it pins. This chapter covers writing the catalog, importing art, and the clients that drive the shop: CLI, MCP server, Blender adapter and [`tools/`](https://github.com/jeffreykentjr/botty-shop/tree/main/tools) scripts. All call the same Rust actions ([data flow](model.md#data-flow)), and every write they make is [signed](model.md#signed-transactions). The examples sign as the demo's `BOTTY_SHOP_SIGNER`; a new project from `init` pins that signer as its release manager, and a catalog written by a `prepare` script pins nobody until the first `trust`.
 
 ## Worked example: a new trim and an option rule
+
+**Before you start:** set `BOTTY_SHOP_SIGNER` to a key of your own ([Your first project](first-project.md#make-signing-keys)); the project you start pins it as release manager.
 
 The starter sport nose (`nose.sport@2`) fits only the Rally body. Add a `sport` trim that selects it and an option rule that keeps it off other bodies. Option rules need catalog schema version 2.
 
@@ -73,25 +75,11 @@ Error: Preflight found 1 violation
   [stale-pin] pins.parts/rally-v2.glb: Missing or stale source pin: parts/rally-v2.glb; inspect the source and update its revision
 ```
 
-Restore it with `truncate -s -1 parts/rally-v2.glb`. [Preflight codes](#preflight-codes) lists every code.
+Restore it with `truncate -s -1 parts/rally-v2.glb`. [Preflight codes](refusals.md#preflight-codes) lists every code.
 
 ## The catalog
 
-`botty-shop schema` prints the JSON Schema for the catalog and every operation.
-
-| Key | Holds |
-| --- | --- |
-| `schema_version` | `1`, or `2` for nested assemblies and option rules |
-| `slots` | each top-level mount position and the part kind it accepts, such as `"WheelFL": "wheel"` |
-| `parts` | part revisions, keyed `name@revision`: kind, source and supplier frame |
-| `base` | the default selection for every slot |
-| `trims` | named variants, each a `select` map of overrides on `base` |
-| `finishes` | named paint: a material name and RGBA, optionally limited to named occurrences |
-| `pins` | the SHA-256 of every source file and external texture |
-| `policy` | the release policy described in [Release gating](release.md) |
-| `rules` | option rules: `when` a selection is made, `requires` another or `excludes` one |
-| `motion` | how each wheel position moves in the game: `steer_max_rad`, `travel_m`, `min_clearance_m`, `mates` and the `basis` the numbers come from; read by [`fit-map`](inspection.md#every-orderable-car-the-fit-map) |
-| `assemblies` | revisioned sub-assemblies with their own children |
+[botty.json](catalog.md) describes every key and field. `botty-shop schema` prints the JSON Schema for the catalog and every operation.
 
 A part's `source` is a `subtree` (one node and its children) or `whole` (the rigid scene). Parts use meters, +Y up, −Z forward, −X left; a supplier part that points +Z forward sets `"forward": "+Z"` and the worker converts it. Bake shear, skins and fused geometry before import.
 
@@ -145,34 +133,9 @@ sport       ready     1      WheelFL         wheel.fl@1  parts/rally-v1.glb
 
 `python3 tests/assemblies.py` builds a two-trim example with a raised wheel and an incompatible order.
 
-## Preflight codes
-
-`check` and `propose` validate the catalog and selection before composing a GLB. Each violation is a `PreflightError` in `src/preflight.rs` with a stable code, path and detail, and one run reports them all:
-
-```sh
-botty-shop check rally --set Front=wheel.fl@1 --set WheelRR=missing@1 \
-  --mount WheelFL=0,NaN,0 --finish chrome
-```
-
-```text
-Error: Preflight found 4 violations
-  [unknown-part] WheelRR: Unknown part missing@1
-  [kind-mismatch] Front: Front requires front, received wheel (wheel.fl@1)
-  [non-finite] WheelFL: Expected three finite chassis coordinates
-  [unknown-finish] finishes.chrome: Unknown finish chrome
-```
-
-The CLI prints the violations as lines on stderr and exits 1. With `--json` it also prints the report on stdout as `{"code": "preflight", "violations": [{"code": …, "path": …, "detail": …}]}`, and MCP returns the same report as `structuredContent` with `isError: true`. Tests assert on codes.
-
-| Area | Codes |
-| --- | --- |
-| Catalog | `invalid-catalog`, `unsupported-schema`, `schema-feature`, `no-mounts`, `invalid-identifier`, `empty-rule` |
-| Selection | `malformed-argument`, `unknown-trim`, `unknown-finish`, `unknown-mount`, `unknown-part`, `unknown-request`, `missing-selection`, `undeclared-occurrence`, `kind-mismatch`, `missing-required` |
-| Assemblies and geometry | `invalid-assembly`, `cycle`, `reserved-separator`, `invalid-rotation`, `non-finite` |
-| Sources and revisions | `stale-pin`, `missing-source`, `revision-rebind`, `source-rebind` |
-| Change orders | `preserve-without-baseline`, `preserved-changed`, `request-baseline`, `unknown-alternative` |
-
 ## Bring a model from an art tool
+
+**Before you start:** run from the checkout after the [demo](demo.md), signing as its maker (`export BOTTY_SHOP_SIGNER="showcase maker"`).
 
 Start with a rigid glTF 2.0 car: a body and four wheels with origins on the hubs. `fleet.py prepare` writes a ready project for one fleet car, and `coachworks.py prepare NAME PROJECT` does the same for the twelve Coachworks bodies. To bring in another model, copy it into the project and `inspect` it, which lists nodes, materials and input-file digests:
 
@@ -230,7 +193,9 @@ validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
 
 ## The Blender adapter
 
-`tools/blender_order.py` checks out a released edition as a Blender scene and submits edits as a change request. Each object carries `shop_occurrence` (position), `shop_fitted` and `shop_select` (installed and requested revision). Check out a released Panel Van:
+**Before you start:** run from the checkout with Blender on PATH or in `BLENDER_BIN`, signing as the demo's maker (`export BOTTY_SHOP_SIGNER="showcase maker"`), with a `maker` key (`botty-shop key new maker`).
+
+[`tools/blender_order.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/blender_order.py) checks out a released edition as a Blender scene and submits edits as a change request. Each object carries `shop_occurrence` (position), `shop_fitted` and `shop_select` (installed and requested revision). Check out a released Panel Van:
 
 ```sh
 python3 tools/coachworks.py prepare panel-van van-shop
@@ -295,57 +260,24 @@ touring: scene accepted for touring-stage by maker (candidate touring-scene)
 
 ## CLI and MCP
 
-Operations print a short summary or table on stdout; `--json` prints the same result as JSON, `--fields a,b.c` keeps named fields or table columns, and `--status S` keeps table rows with that status. Errors go to stderr with exit status 1; with `--json` the error is also printed on stdout as `{"code": …, "message": …}` with the details. `botty-shop ACTION --help` lists arguments.
-
-`botty-shop mcp` serves the same operations as MCP tools over stdio for the current directory or `--project`, with matching names and schemas, and `fields` and `status` on every tool. From the `shop` project:
-
-```sh
-echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check","arguments":{"trim":"street","set":["Front=nose.sport@2"]}}}' \
-  | botty-shop mcp
-```
-
-```json
-{"id":1,"jsonrpc":"2.0","result":{"content":[{"text":"Preflight found 1 violation\n  [missing-required] rules.sport-nose-body: Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","type":"text"}],"isError":true,"structuredContent":{"code":"preflight","message":"Preflight found 1 violation\n  [missing-required] rules.sport-nose-body: Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","violations":[{"code":"missing-required","detail":"Option rule sport-nose-body: Front=nose.sport@2 requires Body=body.rally@1, selected body.street@1","path":"rules.sport-nose-body"}]}}}
-```
-
-`structuredContent` is always an object, and each tool lists an `outputSchema`. A table, such as `list`, `loads`, `holds`, `orders`, `package-queue`, `garage-history` or `log`, or rows picked by `fields`, arrives under `rows`, where `--json` prints the bare array. On a new project after `propose street --name street`:
-
-```sh
-echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list","arguments":{"kind":"candidates","fields":["names","status"]}}}' \
-  | botty-shop mcp
-botty-shop --json list candidates --fields names,status
-```
-
-```json
-{"id":1,"jsonrpc":"2.0","result":{"content":[{"text":"{\"rows\":[{\"names\":[\"street\"],\"status\":\"open\"}]}","type":"text"}],"isError":false,"structuredContent":{"rows":[{"names":["street"],"status":"open"}]}}}
-[
-  {
-    "names": [
-      "street"
-    ],
-    "status": "open"
-  }
-]
-```
-
-A failure carries the same `code` and details as `--json`. Each refusal has its own code, such as `stale-supersedes` when another decision now stands on the requirement, `already-withdrawn`, `invalid-reference` for an `--as-of` that names no edition, transaction or time, or `conflicting-options` for flags that cannot go together. Names, labels and handles work the same way over MCP: pass `name` to `propose`, `label` to `evidence` or `decide`, and a handle wherever an argument takes a digest.
-
-`skills/botty-shop/SKILL.md` is a short agent skill for driving the shop through either interface.
+Every operation is a CLI command and an MCP tool with the same name, arguments and result. [CLI reference](cli.md) lists every command, and [Use from an agent](mcp.md) covers the MCP server, its results and failures.
 
 ## Helper scripts
 
 | Script | What it does |
 | --- | --- |
 | `tools/showcase.py DIR` | Runs the demo on an empty project: three Rally releases, then the Panel Van's oversized-tire trial rejected and its stock-tire release in `DIR/van`. `--mcp` drives it over MCP. |
-| `tools/drive.py` | Serves the browser garage, parts shelf and test track on port 8040 (`--port N` to change it). `--project P --edition E` drives your own release. |
+| [`tools/drive.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/drive.py) | Serves the browser garage, parts shelf and test track on port 8040 (`--port N` to change it). `--project P --edition E` drives your own release. |
 | `tools/fleet.py prepare CAR DIR` | Writes an editable project for one fleet car. |
 | `tools/coachworks.py prepare NAME DIR` | Writes an editable Coachworks project with its parts library. |
-| `tools/blender_order.py` | The Blender adapter: `checkout`, `submit` and `compare`. |
-| `tools/coachworks/arch_probe.py` | Checks a staged car's front-left tire against the body at 18° of lock in Blender and prints the intersections and the clearance above the hub. `arch_plate.py` redraws the arch figure from it. |
-| `tools/club_racer.py` | Releases the second supplier's car and checks its embedded palette and hubs. |
-| `tools/inspect_deliveries.py` | Decodes delivered GLBs with the Python standard library and checks their parts and installed transforms. |
-| `tools/handoff.py` | Exports an edition's source closure and notices for supplier handoff, and restores it elsewhere. `--restricted-sources DIR` supplies studio-only files on restore. |
-| `tools/package_car.py` | Builds a Godot test-track pack, records the load and signs it as `--packager` or `BOTTY_SHOP_PACKAGER`. Requires Godot. |
-| `tools/intoto_verify.py` | Checks a release attestation with the in-toto project's Python libraries. Run with `uv run`. |
-| `tools/verify.py` | Runs the three verification jobs, `design`, `code` and `runs`. See [Verification](verification.md). |
-| `tools/check_english.py` | Checks authored documentation for American spelling. Run with `uv run`. |
+| [`tools/blender_order.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/blender_order.py) | The Blender adapter: `checkout`, `submit` and `compare`. |
+| [`tools/coachworks/arch_probe.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/coachworks/arch_probe.py) | Checks a staged car's front-left tire against the body at 18° of lock in Blender and prints the intersections and the clearance above the hub. `arch_plate.py` redraws the arch figure from it. |
+| [`tools/club_racer.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/club_racer.py) | Releases the second supplier's car and checks its embedded palette and hubs. |
+| [`tools/inspect_deliveries.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/inspect_deliveries.py) | Decodes delivered GLBs with the Python standard library and checks their parts and installed transforms. |
+| [`tools/handoff.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/handoff.py) | Exports an edition's source closure and notices for supplier handoff, and restores it elsewhere. `--restricted-sources DIR` supplies studio-only files on restore. |
+| [`tools/package_car.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/package_car.py) | Builds a Godot test-track pack, records the load and signs it as `--packager` or `BOTTY_SHOP_PACKAGER`. Requires Godot. |
+| [`tools/intoto_verify.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/intoto_verify.py) | Checks a release attestation with the in-toto project's Python libraries. Run with `uv run`. |
+| [`tools/verify.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/verify.py) | Runs the three verification jobs, `design`, `code` and `runs`. See [Verification](verification.md). |
+| [`tools/check_english.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/check_english.py) | Checks authored documentation for American spelling. Run with `uv run`. |
+| [`tools/fit_fleet.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/fit_fleet.py) | Runs `fit-map` on every Coachworks body and writes [`evidence/fitmap.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/fitmap.json). `--replay` rebuilds and overlap-checks the cars. |
+| [`tools/keys.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/keys.py) | Signing keys for scripts: makes the keys a script signs with and pins them in a project. Imported by the other scripts and the tests. |

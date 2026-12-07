@@ -1,11 +1,18 @@
 [book]
-title = "The Botty Shop Workshop"
+title = "Botty Shop"
+authors = ["Jeffrey Kent"]
+description = "Compose, inspect and release modular glTF game cars with a signed review ledger, from the command line or an MCP agent."
 language = "en-US"
 src = "src"
 
 [build]
 build-dir = "../target/workshop-book"
+create-missing = false
 
 # The site serves the book from this path; mdbook uses it for the 404 page.
 [output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/jeffreykentjr/botty-shop"
+edit-url-template = "https://github.com/jeffreykentjr/botty-shop/edit/main/book/{path}"
 site-url = "/docs/botty-shop/"

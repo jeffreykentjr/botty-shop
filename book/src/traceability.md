@@ -6,7 +6,7 @@ Botty Shop records **package loads** (a built package bound to its edition, with
 
 ## Worked example: three packages of Rally v2
 
-Start from a fresh demo project:
+**Before you start:** run from the checkout with Godot 4.7 installed, signing as the demo's maker (`export BOTTY_SHOP_SIGNER="showcase maker"`). Start from a fresh demo project:
 
 ```sh
 python3 tools/showcase.py trace

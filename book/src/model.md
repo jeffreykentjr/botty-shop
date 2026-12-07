@@ -173,7 +173,7 @@ A **handle** is anything an argument accepts in place of a digest:
 
 Inside a command that already names the candidate, a bare label or position resolves within it (`decide stock car.engine … --support drive-1`), and `--supersedes current` names the standing decision. Handles are resolved to full digests before a command runs, so records store digests only and the same change order has the same ID whichever spelling named its baseline. An unknown handle fails with `unknown-handle` and suggests close matches; a prefix that matches two records, of one kind or of two, fails with `ambiguous-handle` and lists them.
 
-A decision cites observations and stands while at least one is [live](release.md#live-evidence). The rule is a set of functions in `crates/release/src/support.rs`, proved with [Verus](verification.md).
+A decision cites observations and stands while at least one is [live](release.md#live-evidence). The rule is a set of functions in [`crates/release/src/support.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/crates/release/src/support.rs), proved with [Verus](verification.md).
 
 ## Editions and release records
 
@@ -230,7 +230,7 @@ When Rally v1 shipped, the sport nose was on `sport-nose`, a candidate still in 
 
 Every write is signed with an Ed25519 key. Keys live outside every project, in `BOTTY_SHOP_KEYS` or `botty-shop/keys` under the user's config directory, and never enter the ledger. `botty-shop key new NAME` creates a key and prints its public key; `key show NAME` prints it again.
 
-`botty.json` pins the signers a project trusts under `signers`, each with a public key and roles such as `maker`, `inspector`, `release-manager` or `packager`. `trust` pins a signer, reading the public key from your local key of that name unless `--key` gives it, and `untrust` removes one. In the demo's `my-garage`, add an inspector:
+`botty.json` pins the signers a project trusts under `signers`, each with a public key and roles such as `maker`, `inspector`, `release-manager` or `packager`. `trust` pins a signer, reading the public key from your local key of that name unless `--key` gives it, and `untrust` removes one. In the demo's `target/my-garage`, add an inspector:
 
 ```sh
 botty-shop key new inspector
@@ -282,7 +282,7 @@ Each signer is shown with the start of its public key, so a project rebuilt unde
 
 ## Append-only ledger
 
-Records live in one SQLite table, `records(collection, key, value)`, in `.botty-shop/ledger.sqlite`. Six triggers in `src/ledger.rs` make it append-only for any SQL client: three refuse updates, deletes and replaces outside `heads`; three govern each candidate's review head, the one movable pointer, which must start at the candidate's first event, can only advance to a child of the current head and can never be deleted or renamed.
+Records live in one SQLite table, `records(collection, key, value)`, in `.botty-shop/ledger.sqlite`. Six triggers in [`src/ledger.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/ledger.rs) make it append-only for any SQL client: three refuse updates, deletes and replaces outside `heads`; three govern each candidate's review head, the one movable pointer, which must start at the candidate's first event, can only advance to a child of the current head and can never be deleted or renamed.
 
 The [transaction log](#the-transaction-log) beside it, `tx` and `writes`, has six more. Logged transactions and writes cannot be updated or deleted, a new transaction must take the next number and name the newest hash as its predecessor, and writes can only join the newest transaction.
 
@@ -326,6 +326,6 @@ Error: Verification found 1 problem
 
 `verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. Transactions cut off the end of the log are caught with `--head` ([Signed transactions](#signed-transactions)). The shop recreates any dropped trigger the next time it opens the ledger.
 
-Recomputing digests and hashes after an edit does not get past `verify`, because every transaction carries its signer's signature over its hash and `verify` admits each signer under the signers `botty.json` trusted at that transaction ([Signed transactions](#signed-transactions)). `tests/signed_ledger.rs` tampers with copies of a signed project: a chain rebuilt with correct hashes and re-signed by an untrusted key, an observation edited with and without its digests and hashes rebuilt, an acceptance written around the shop under a trusted key that lacks the requirement's approver role, a catalog with no release manager logged under the release manager's own key, and a release record rewritten to rest on an acceptance that cites another requirement's observation. `verify` rejects each and verifies the intact copy with `--trust`.
+Recomputing digests and hashes after an edit does not get past `verify`, because every transaction carries its signer's signature over its hash and `verify` admits each signer under the signers `botty.json` trusted at that transaction ([Signed transactions](#signed-transactions)). [`tests/signed_ledger.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/signed_ledger.rs) tampers with copies of a signed project: a chain rebuilt with correct hashes and re-signed by an untrusted key, an observation edited with and without its digests and hashes rebuilt, an acceptance written around the shop under a trusted key that lacks the requirement's approver role, a catalog with no release manager logged under the release manager's own key, and a release record rewritten to rest on an acceptance that cites another requirement's observation. `verify` rejects each and verifies the intact copy with `--trust`.
 
-`ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; `tests/workflow.py` repeats the refusals and the digest check on a full project, and `tests/ledger.py` tampers with a showcase ledger: an edited part binding, a deleted name, a forged release and a name inserted outside the log, which `show` refuses, and a rewritten transaction.
+`ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; [`tests/workflow.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/workflow.py) repeats the refusals and the digest check on a full project, and [`tests/ledger.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/ledger.py) tampers with a showcase ledger: an edited part binding, a deleted name, a forged release and a name inserted outside the log, which `show` refuses, and a rewritten transaction.

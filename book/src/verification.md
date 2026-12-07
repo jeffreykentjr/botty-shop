@@ -8,10 +8,10 @@ Three jobs check the shop. Dive checks the design and real runs. To prove the co
 
 | Job | What it checks | Tool | Files | Receipt |
 | --- | --- | --- | --- | --- |
-| [Check the design](#check-the-design) | The rule, as a model, holds in every state the model can reach | [Dive](https://github.com/Chelis-Lang/dive) on [TLA+](https://lamport.azurewebsites.net/tla/tla.html) | `models/` | `evidence/verification/design.json` |
-| [Prove the code](#prove-the-code): the release rule | Id resolution and the release check `publish` runs compute the rule, and the review transitions match the model | [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail) | `crates/release/src/` | `evidence/verification/code.json` |
-| [Prove the code](#kani-counts-and-dates): counts and dates | The fit map's car counts are exact or refused, and the `--as-of` date parser never panics | [Kani](https://github.com/model-checking/kani), run with `cargo kani` | `src/fitmap.rs`, `src/replay.rs` | `evidence/verification/code.json` |
-| [Check real runs](#check-real-runs) | What actually ran is a behavior the model allows | Dive | `crates/release/src/main.rs`, `crates/release/src/trace.rs`, `src/trace.rs` | `evidence/verification/runs.json` |
+| [Check the design](#check-the-design) | The rule, as a model, holds in every state the model can reach | [Dive](https://github.com/Chelis-Lang/dive) on [TLA+](https://lamport.azurewebsites.net/tla/tla.html) | [`models/`](https://github.com/jeffreykentjr/botty-shop/tree/main/models) | [`evidence/verification/design.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/verification/design.json) |
+| [Prove the code](#prove-the-code): the release rule | Id resolution and the release check `publish` runs compute the rule, and the review transitions match the model | [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail) | [`crates/release/src/`](https://github.com/jeffreykentjr/botty-shop/tree/main/crates/release/src) | [`evidence/verification/code.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/verification/code.json) |
+| [Prove the code](#kani-counts-and-dates): counts and dates | The fit map's car counts are exact or refused, and the `--as-of` date parser never panics | [Kani](https://github.com/model-checking/kani), run with `cargo kani` | [`src/fitmap.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/fitmap.rs), [`src/replay.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/replay.rs) | `evidence/verification/code.json` |
+| [Check real runs](#check-real-runs) | What actually ran is a behavior the model allows | Dive | [`crates/release/src/main.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/crates/release/src/main.rs), [`crates/release/src/trace.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/crates/release/src/trace.rs), [`src/trace.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/trace.rs) | [`evidence/verification/runs.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/verification/runs.json) |
 
 One script runs all three jobs and rewrites the receipts:
 
@@ -36,11 +36,11 @@ runs: recorded runs, validated against the TLA+ model by Dive
   receipt evidence/verification/runs.json
 ```
 
-`python3 tools/verify.py design` (or `code`, `runs`) runs one job, and `--help` lists them. Each receipt opens with a one-line `summary`, then the tool versions, input digests and details. [Building and contributing](contributing.md#formal-checks) covers installing the tools.
+`python3 tools/verify.py design` (or `code`, `runs`) runs one job, and `--help` lists them. Each receipt opens with a one-line `summary`, then the tool versions, input digests and details. [Development](development.md#formal-checks) covers installing the tools.
 
 ## Check the design
 
-`models/Release.tla` states the rule for one candidate, one inspection that policy can require and two observations. Makers propose, inspect, decide, withdraw, reopen a decision, change the policy and publish. `Publish` freezes what it saw, and `Safe` is the rule applied to that frozen record:
+[`models/Release.tla`](https://github.com/jeffreykentjr/botty-shop/blob/main/models/Release.tla) states the rule for one candidate, one inspection that policy can require and two observations. Makers propose, inspect, decide, withdraw, reopen a decision, change the policy and publish. `Publish` freezes what it saw, and `Safe` is the rule applied to that frozen record:
 
 ```tla
 Safe == IF frozen.decision = "empty" THEN TRUE ELSE
@@ -49,7 +49,7 @@ Safe == IF frozen.decision = "empty" THEN TRUE ELSE
         /\ (~frozen.policy \/ (frozen.decision = "accept" /\ frozen.evidence))
 ```
 
-Once something is published, it was not rejected, and if the inspection was required it was accepted on evidence that still stood. `models/EditionRace.tla` applies the same rule to two writers racing to publish one edition name, where the evidence, the build window or the concession can lapse before the winning write.
+Once something is published, it was not rejected, and if the inspection was required it was accepted on evidence that still stood. [`models/EditionRace.tla`](https://github.com/jeffreykentjr/botty-shop/blob/main/models/EditionRace.tla) applies the same rule to two writers racing to publish one edition name, where the evidence, the build window or the concession can lapse before the winning write.
 
 Dive checks each model by visiting every state it can reach:
 
@@ -69,7 +69,7 @@ Dive finished the search, and the rule holds in every state the model can reach.
 
 ## Prove the code
 
-`crates/release` is the code the service runs. The ledger names records by digest, and `resolve.rs` maps those ids to chain positions before anything else reads them. `publish` runs `support::gate`, the release check, and so do `coverage`, `why` and `verify`. `review.rs` holds the model's transitions over a candidate's review chain, one per model action; `botty-release explore` and `botty-shop trace` use them to generate and export the runs the third job checks. `model.rs` restates `Release.tla` in Verus so the proofs speak about the same actions and the same `Safe`. Verus proves, for every input:
+[`crates/release`](https://github.com/jeffreykentjr/botty-shop/tree/main/crates/release) is the code the service runs. The ledger names records by digest, and `resolve.rs` maps those ids to chain positions before anything else reads them. `publish` runs `support::gate`, the release check, and so do `coverage`, `why` and `verify`. `review.rs` holds the model's transitions over a candidate's review chain, one per model action; `botty-release explore` and `botty-shop trace` use them to generate and export the runs the third job checks. `model.rs` restates `Release.tla` in Verus so the proofs speak about the same actions and the same `Safe`. Verus proves, for every input:
 
 - resolving ids and then running the withdrawal rule gives the rule stated over ids, for every chain whose ids are distinct, and a citation is live exactly when its record is;
 - each function in `support.rs` computes exactly the rule its contract states;
@@ -112,13 +112,13 @@ The model and the proof describe the rule. This job checks that runs of the real
 It checks runs from two places:
 
 - **Every short schedule through the transitions.** `botty-release explore 6 DIR` (`crates/release/src/main.rs`) writes a trace for every sequence of up to six review events that the transitions in `review.rs` accept.
-- **Every review the demo records.** `botty-shop trace` (`src/trace.rs`) exports one requirement's review from a project's ledger. `verify.py runs` runs the [demo](demo.md) in a fresh directory and validates each requirement on each candidate it recorded, plus two traces from `tests/release_guard.rs` that add superseded, reopened and withdrawn records.
+- **Every review the demo records.** `botty-shop trace` (`src/trace.rs`) exports one requirement's review from a project's ledger. `verify.py runs` runs the [demo](demo.md) in a fresh directory and validates each requirement on each candidate it recorded, plus two traces from [`tests/release_guard.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/release_guard.rs) that add superseded, reopened and withdrawn records.
 
 From the checkout:
 
 ```sh
-python3 tools/showcase.py my-garage
-botty-shop --project my-garage trace rally-v2 car.engine
+python3 tools/showcase.py target/my-garage
+botty-shop --project target/my-garage trace rally-v2 car.engine
 ```
 
 ```text
@@ -133,7 +133,7 @@ STEP  ACTION   PROPOSED  OBSERVED  WITHDRAWN  RULING  CITED  REQUIRED  FROZEN
 With `--json` the same steps are a Dive trace:
 
 ```sh
-botty-shop --project my-garage --json trace rally-v2 car.engine > engine.json
+botty-shop --project target/my-garage --json trace rally-v2 car.engine > engine.json
 dive validate-trace models/Release.tla --trace engine.json --claim behavior
 ```
 
@@ -147,4 +147,4 @@ Each job also requires a planted bug to fail.
 
 ## Related checks
 
-Preflight, the append-only ledger, its hash chain and signatures, the fit map and release attestations measure inputs and protect records; they are covered in [Preflight codes](authoring.md#preflight-codes), [Append-only ledger](model.md#append-only-ledger), [Signed transactions](model.md#signed-transactions), [the fit map](inspection.md#every-orderable-car-the-fit-map) and [Release attestations](provenance.md#release-attestations).
+Preflight, the append-only ledger, its hash chain and signatures, the fit map and release attestations measure inputs and protect records; they are covered in [Preflight codes](refusals.md#preflight-codes), [Append-only ledger](model.md#append-only-ledger), [Signed transactions](model.md#signed-transactions), [the fit map](inspection.md#every-orderable-car-the-fit-map) and [Release attestations](provenance.md#release-attestations).

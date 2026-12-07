@@ -4,6 +4,8 @@ A **nonconformance (NCR)** keeps a measured failure attached to the candidate th
 
 ## Worked example: oversized tires
 
+**Before you start:** make keys for the five people this section pins, `botty-shop key new tester reviewer maker inspector lea`, leaving out any you already have.
+
 Continue in `arch` with `oversize-trial` from [the tire worked example](inspection.md#worked-example-tires-that-hit-the-arch): each tire overlaps its arch by 70 mm, where the plan asks for at least 25 mm of clearance. Pin the people who will measure, rule and concede, with `lea` holding the `quality` role, and give the van the policy the showcase uses, with the clearance inspection required and `quality` allowed to concede it:
 
 ```sh
@@ -216,7 +218,7 @@ botty-shop stage rim-trial --to trial.glb
 godot --headless --fixed-fps 60 --path ../demos/godot/track -- "$PWD/trial.glb" "$PWD/drive.json"
 ```
 
-Record the run, accept the engine review and qualify the first article (`tests/supplier.py` runs this example). `first-article` takes the trial's passing report for the position and its standing engine decision; `--report` and `--review` name others:
+Record the run, accept the engine review and qualify the first article ([`tests/supplier.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/supplier.py) runs this example). `first-article` takes the trial's passing report for the position and its standing engine decision; `--report` and `--review` name others:
 
 ```sh
 botty-shop evidence rim-trial car.engine inspector "Imported staged car and exercised four wheels" \

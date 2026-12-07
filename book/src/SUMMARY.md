@@ -1,18 +1,36 @@
 # Summary
 
+# Getting started
+
 - [What Botty Shop is](intro.md)
+- [Install](install.md)
 - [Five-minute demo](demo.md)
+- [Your first project](first-project.md)
+
+# Concepts
+
 - [Core model](model.md)
+
+# Guides
+
 - [Change control](change.md)
 - [Inspection and evidence](inspection.md)
 - [Release gating](release.md)
 - [Nonconformance](nonconformance.md)
-- [Verification](verification.md)
 - [As-built traceability](traceability.md)
 - [Provenance](provenance.md)
+- [Verification](verification.md)
+- [Authoring and tools](authoring.md)
 
----
+# Reference
 
-[Appendix A: Authoring and tools](authoring.md)
+- [Use from an agent](mcp.md)
+- [CLI reference](cli.md)
+- [Refusal codes](refusals.md)
+- [Environment variables](environment.md)
+- [botty.json](catalog.md)
+- [Troubleshooting](troubleshooting.md)
 
-[Appendix B: Building and contributing](contributing.md)
+# Appendix: Development
+
+- [Development](development.md)
