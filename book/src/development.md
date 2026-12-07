@@ -145,7 +145,7 @@ Each figure in `book/src/figures/` has a generator; regenerate a figure when its
 
 | Figure | Generator | Needs |
 | --- | --- | --- |
-| `arch-contact.png` | `python3 tools/coachworks/arch_plate.py`: the shop's clearance report and a Blender section of the same staged cars | Blender 5.2 (`BLENDER_BIN`), matplotlib, the debug build |
+| `arch-contact.png`, `fit-verdict.png` | `python3 tools/coachworks/arch_plate.py`: the shop's clearance report and a Blender section of the same staged cars | Blender 5.2 (`BLENDER_BIN`), matplotlib, the debug build |
 | `garage.webp`, `fleet.webp`, `matched-noses.png`, `rally-swap.webm` | `node demos/web/capture-workshop.mjs`, then `python3 tools/workshop_plates.py` | Chromium (`CHROMIUM_PATH`) with `npm ci --prefix demos/web`; Pillow and ffmpeg |
 | `shelf-axle.webp`, `shelf-bodies.webp`, `shelf-cargo.webp`, `shelf-front.webp`, `shelf-lamp.webp`, `shelf-rim.webp`, `shelf-tire.webp`, `shelf-wing.webp` | `python3 tools/coachworks/plates.py` | numpy and Pillow |
 | `van-exploded.png` | `CAPTURE_SHELF=1 node demos/web/shelf-test.mjs` | Chromium (`CHROMIUM_PATH`) with `npm ci --prefix demos/web` |
