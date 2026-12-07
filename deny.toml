@@ -1,0 +1,36 @@
+# cargo deny check: advisories, bans, licenses and sources for the workspace.
+# tools/check.py runs it as the advisories step.
+
+[graph]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
+all-features = false
+
+[advisories]
+ignore = []
+
+[licenses]
+# The licenses about.toml accepts for THIRD-PARTY-LICENSES. Keep the two
+# lists the same.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+ignore = false
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies within the workspace carry a version too.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

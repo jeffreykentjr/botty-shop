@@ -306,6 +306,28 @@ mod tests {
         }
     }
 
+    /// Key files and signatures keep their format across ed25519-dalek
+    /// versions: RFC 8032 section 7.1, test 2, loaded from a key file.
+    #[test]
+    fn key_files_sign_rfc_8032_vectors() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join("rfc.key"),
+            "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb\n",
+        )
+        .unwrap();
+        let key = load(dir.path(), "rfc").unwrap();
+        let public = "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c";
+        let signature = concat!(
+            "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da",
+            "085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00",
+        );
+        assert_eq!(key.public_key(), public);
+        assert_eq!(key.sign("72").unwrap(), signature);
+        assert!(verify(public, "72", signature));
+        assert_eq!(hex::encode(key.sign_bytes(&[0x72])), signature);
+    }
+
     #[test]
     fn admission_follows_the_signers_in_force() {
         let ana = Key::generate("ana");

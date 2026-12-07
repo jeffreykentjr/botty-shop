@@ -6,10 +6,13 @@
     python3 tools/check.py --only fmt,clippy  # named checks only
     python3 tools/check.py --skip book        # all but the named checks
     python3 tools/check.py --require-engines  # missing Godot or Blender fails
+    python3 tools/check.py --require-tools    # missing cargo-deny, mdbook, ... fails
     python3 tools/check.py --list             # names, in run order
 
 Suites that need Godot (GODOT_BIN or `godot` on PATH) or Blender (BLENDER_BIN
 or `blender`) print `SKIP <suite>: <reason>` when the engine is missing.
+Checks that need another tool (cargo-deny, mdbook, uv, Node.js) skip the
+same way unless --require-tools is set.
 supplier then runs against tools/stub_godot.py instead, which covers its
 ledger steps but not the engine run. The formal checks in tools/verify.py
 are not run here; the `digests` check only confirms their receipts still
@@ -48,6 +51,7 @@ SUITES = [
 SLOW = {"fleet_wheels", "fitmap"}
 GODOT = os.environ.get("GODOT_BIN", "godot")
 BLENDER = os.environ.get("BLENDER_BIN", "blender")
+REQUIRE_TOOLS = False
 
 
 class Skip(Exception):
@@ -74,6 +78,8 @@ def run(*command, cwd=ROOT, env=None, capture=False):
 
 def need(tool, why):
     if not shutil.which(tool):
+        if REQUIRE_TOOLS:
+            raise RuntimeError(f"{tool} not found; {why}; --require-tools is set")
         raise Skip(f"{tool} not found; {why}")
 
 
@@ -126,6 +132,12 @@ def package_check(fast):
     if not fast:
         # Build both crates from their packaged sources.
         run("cargo", "package", "--locked", "--workspace", "--allow-dirty")
+
+
+def advisories():
+    """RustSec advisories, bans, licenses and sources, per deny.toml."""
+    need("cargo-deny", "install cargo-deny 0.20 to check advisories and licenses")
+    run("cargo", "deny", "--locked", "check")
 
 
 def book():
@@ -187,6 +199,7 @@ def checks(args):
         ("fmt", False, False, lambda: run("cargo", "fmt", "--check")),
         ("clippy", False, False, lambda: run(
             "cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings")),
+        ("advisories", False, False, advisories),
         ("test", False, False, lambda: run("cargo", "test", "--locked", "--workspace")),
         ("test-weak", False, False, lambda: run(
             "cargo", "test", "--locked", "-p", "botty-release", "--features", "weak")),
@@ -229,8 +242,12 @@ def main():
                         help="leave out the slow suites and the packaged build")
     parser.add_argument("--require-engines", action="store_true",
                         help="fail, rather than skip, when Godot or Blender is missing")
+    parser.add_argument("--require-tools", action="store_true",
+                        help="fail, rather than skip, when a check's tool such as cargo-deny is missing")
     parser.add_argument("--list", action="store_true", help="print check names and exit")
     args = parser.parse_args()
+    global REQUIRE_TOOLS
+    REQUIRE_TOOLS = args.require_tools
     items = checks(args)
     known = [name for name, *_ in items]
     if args.list:
