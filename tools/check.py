@@ -204,6 +204,7 @@ def checks(args):
             "packages", GODOT, "Godot", "GODOT_BIN", args.require_engines)),
         ("blender_order", True, False, lambda: engine_suite(
             "blender_order", BLENDER, "Blender", "BLENDER_BIN", args.require_engines)),
+        ("cli-reference", True, False, lambda: run(PY, "tools/cli_reference.py", "--check")),
         ("book", False, False, book),
         ("geometry", False, False, geometry),
         ("web", False, False, web),
