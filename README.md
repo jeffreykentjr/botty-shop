@@ -2,9 +2,11 @@
 
 [![Shop checks](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml/badge.svg)](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml)
 
-Botty Shop assembles cars for video games from revisioned 3D parts and decides which of them may ship. It borrows the lifecycle real manufacturers use, product lifecycle management (PLM) and quality management (QMS), so every car a game ships is traceable and nothing ships without evidence. Changes arrive as change orders against a baseline, and a candidate GLB is released only when live inspection evidence covers every requirement in the project's policy. Each released edition is frozen with its bill of materials, file digest and the decisions behind it. Nonconformances and concessions record what went wrong and how it was handled, and where-used and trace queries find every edition, build and saved car that carries a part. Coding agents can drive the same operations over MCP.
+Botty Shop assembles cars for video games from revisioned 3D parts and decides which of them may ship.
 
 A supplier's oversized tire for the Panel Van is a well-formed GLB that renders and turns in the engine, and it cuts 70 mm into every wheel arch at 18° of steering lock. The fit inspection measures it, the gate refuses it, and the van ships on its stock tires.
+
+Botty Shop borrows the lifecycle real manufacturers use, product lifecycle management (PLM) and quality management (QMS), so every car a game ships is traceable and nothing ships without evidence. Changes arrive as change orders against a baseline, and a candidate GLB is released only when live inspection evidence covers every requirement in the project's policy. Each released edition is frozen with its bill of materials, file digest and the decisions behind it. Nonconformances and concessions record what went wrong and how it was handled, and where-used and trace queries find every edition, build and saved car that carries a part. Coding agents can drive the same operations over MCP.
 
 ![Rally v2, Panel Van and Paddock Sprint in the garage](book/src/figures/garage.webp)
 

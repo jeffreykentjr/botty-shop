@@ -12,7 +12,7 @@ A supplier sends an oversized tire for the Panel Van. The GLB is well formed, an
 
 ## Borrowed from manufacturing
 
-Real manufacturers answer these questions with two disciplines. Product lifecycle management (PLM) controls what a product is: item revisions, bills of materials (BOMs), change orders and releases. Quality management (QMS) controls what went wrong and how it was handled: inspections, nonconformance reports, concessions and traceability from a defect to every unit it reached. Botty Shop applies both to game cars, so a team can say what it approved, what it delivered and why. One rule anchors the whole system:
+A carmaker faces the same questions whenever a supplier revises a part: which cars already carry the old revision, does the new one fit, who checked it and with what evidence. Manufacturers answer them with two disciplines. Product lifecycle management (PLM) controls what a product is: item revisions, bills of materials (BOMs), change orders and releases. Quality management (QMS) controls what went wrong and how it was handled: inspections, nonconformance reports, concessions and traceability from a defect to every unit it reached. Botty Shop applies both to game cars, so a team can say what it approved, what it delivered and why. One rule anchors the whole system:
 
 > Nothing is released unless every requirement in its policy has accepted evidence that still stands.
 
@@ -32,12 +32,12 @@ Real manufacturers answer these questions with two disciplines. Product lifecycl
 
 ## What is checked and proved
 
-- **The design.** Dive model-checks the TLA+ model of the release rule: `Safe` holds in all 580 reachable states of the release model and all 64 of the two-publisher race. Remove the guard on `Publish` and Dive finds the violation in two steps.
-- **The release code.** Verus proves all 61 functions in `crates/release` for every input and every length of history, including id resolution, the gate `publish` runs and `Review::publish`, which publishes exactly when the model allows it. `cargo build` erases the proofs, so the service ships the code that was proved.
-- **The shipped Rust.** Kani checks that the fit map's car counts are exact or refused, never wrapped, and that the `--as-of` date parser never panics.
+- **The design.** Dive, a model checker, explores every state of the release rule's TLA+ model and finds none that breaks it: `Safe` holds in all 580 reachable states of the release model and all 64 of the two-publisher race. Remove the guard on `Publish` and Dive finds the violation in two steps.
+- **The release code.** Verus, a proof checker for Rust, proves all 61 functions in `crates/release` for every input and every length of history, including id resolution, the gate `publish` runs and `Review::publish`, which publishes exactly when the model allows it. `cargo build` erases the proofs, so the service ships the code that was proved.
+- **The shipped Rust.** Kani, a bounded model checker for Rust, checks that the fit map's car counts are exact or refused, never wrapped, and that the `--as-of` date parser never panics.
 - **Real runs.** Dive validates 17,954 generated runs and 10 recorded reviews against the model.
 
-[Verification](verification.md) gives each guarantee with its limit: the model is small, the proofs are only as good as their specification, and Kani's results hold within bounds.
+[Verification](verification.md) states each guarantee and its limits.
 
 Every write is a signed transaction in a hash chain, kept in an append-only SQLite ledger that travels with the project. [Why SQLite](why-sqlite.md) explains the choice.
 

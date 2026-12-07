@@ -156,7 +156,7 @@ The runs job has its own planted bug: a build of the transitions with the publis
 
 ## Limits
 
-Each guarantee holds on its own terms:
+Each guarantee has limits:
 
 - **Design.** The models are small finite instances: one candidate, one inspection, two observations, and two racing writers. They check the design, not the Rust.
 - **Code.** The Verus proof is relative to its specification, `model.rs`, and its assumption that record ids are distinct, and it trusts Verus and Z3. It does not cover SQLite, the ledger code in `src/` that reads records into `Review`, the Node geometry worker, signing or the fit measurements.

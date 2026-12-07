@@ -1,6 +1,6 @@
 # Why SQLite
 
-Release and quality records have to outlive the session, the workstation and often the tool that wrote them. Botty Shop keeps them in one SQLite file per project, `.botty-shop/ledger.sqlite`, and builds an immutable, signed log on top of it.
+Release and quality records have to outlive the session, the workstation and often the tool that wrote them. Botty Shop keeps them in one SQLite file per project, `.botty-shop/ledger.sqlite`, and builds an immutable, signed log on top of it. The file needs no server and no network, and it moves with the project, so a copy of the directory is a complete record anyone can check.
 
 ## Where SQLite came from
 
@@ -77,7 +77,7 @@ Copy after writers finish. While a shop process is writing, recent commits can s
 
 ## Sources
 
-- D. Richard Hipp, interviewed in CoRecursive #066, "The Untold Story of SQLite," July 2, 2021: <https://corecursive.com/066-sqlite-with-richard-hipp/>
+- D. Richard Hipp on CoRecursive #066, "The Untold Story of SQLite," July 2, 2021: <https://corecursive.com/066-sqlite-with-richard-hipp/>
 - "Supporting the world's most used database engine through 2050," Stack Overflow podcast, April 26, 2024: <https://stackoverflow.blog/2024/04/26/supporting-the-world-s-most-used-database-engine-through-2050/>
 - Bruce Li, "The Last Human Release of SQLite," HackerNoon, December 4, 2026: <https://hackernoon.com/the-last-human-release-of-sqlite>
 - sqlite.org: [About](https://www.sqlite.org/about.html), [Appropriate Uses](https://www.sqlite.org/whentouse.html), [Application File Format](https://www.sqlite.org/appfileformat.html), [Write-Ahead Logging](https://www.sqlite.org/wal.html), [Long Term Support](https://www.sqlite.org/lts.html), [How SQLite Is Tested](https://www.sqlite.org/testing.html), [Highly Reliable](https://www.sqlite.org/hirely.html), [Well-Known Users](https://www.sqlite.org/famous.html), [Recommended Storage Format](https://www.sqlite.org/locrsf.html)
