@@ -1,10 +1,10 @@
 # What Botty Shop is
 
-Botty Shop is for game developers whose players pick or customize vehicles built from modular parts: asset packs, supplier models, your own CAD. Every part file can be fine on its own while some combinations clip or break. Once a part changes, nobody can say which shipped cars carry it or whether anyone checked them, and a coding agent swapping assets makes both problems worse.
+Botty Shop is for game developers whose players pick or customize vehicles built from modular parts: asset packs, supplier models or your own modeling. Every part file can be fine on its own while some combinations clip or break. Once a part changes, nobody can say which shipped cars carry it or whether anyone checked them.
 
 Botty Shop puts each car together from part files pinned by version, composes it into one binary glTF file (GLB) for your game to load, and measures whether those parts fit each other on the assembled car. It releases a car only after the inspections your project requires have been recorded and accepted, and it keeps a record of which part files went into each released car.
 
-Three words come up on every page. A *trim* is one variant of a car that your game offers, such as the street or rally version of the same chassis. A *candidate* is a proposed build of a trim: the part chosen at each position plus the GLB composed from them. An *edition* is a candidate that passed its inspections and was released under a name such as `rally-v2`.
+A *trim* is one variant of a car that your game offers, such as the street or rally version of the same chassis. A *candidate* is a proposed build of a trim: the part chosen at each position plus the GLB composed from them. An *edition* is a candidate that passed its inspections and was released under a name such as `rally-v2`.
 
 Every change is signed with a key, so the record shows who approved what. A team can give keys roles, such as inspector or release manager, and require a role for a given decision. A solo developer can do every step with one key: `init` makes the key that ran it the release manager, and no step in [Your first project](first-project.md) needs another role.
 
@@ -14,10 +14,10 @@ Every change is signed with a key, so the record shows who approved what. A team
 
 ## What it does
 
-A car is a chassis with named positions (body, nose, four wheels) and a part revision such as `nose.sport@2` fitted at each one. The file players get is the one the team inspected and approved.
+A car is a chassis with named positions (body, nose, four wheels) and a part revision such as `nose.sport@2` fitted at each one.
 
-- **Fit across combinations.** `inspect-fit` measures the assembled car, and `fit-map` asks the same question of every combination the catalog lets a player order. The [demo](demo.md) shows a supplier's tire refused this way.
-- **A gate on release.** A car cannot ship without accepted inspection evidence, and withdrawing that evidence later flags the cars it let out. The rule is proved with Dive, Verus and Kani as well as tested; [Verification](verification.md) shows what each tool checks and where the proofs stop.
+- **Fit across combinations.** `inspect-fit` measures the assembled car, and `fit-map` asks the same question of every combination the catalog allows. The [demo](demo.md) shows a supplier's tire refused this way.
+- **A gate on release.** A car cannot ship without accepted inspection evidence, and withdrawing that evidence later flags the cars it let out. The rule is formally verified with Dive, Verus and Kani; [Verification](verification.md) shows what each tool checks and where the proofs stop.
 - **Agents under the same rules.** `botty-shop mcp` serves the same operations to coding agents over MCP. An agent's writes meet the same gate and are signed and logged like yours ([Use from an agent](mcp.md)).
 - **A record of every car.** Every write is a signed transaction in a hash chain, kept in an append-only SQLite ledger that travels with the project ([Why SQLite](why-sqlite.md)). For a released car you can ask what went into it and why it was let out, and for a changed part, which shipped cars carry it.
 

@@ -13,7 +13,7 @@ A *trim* is a variant of a car the game offers, such as a rally body on the stoc
 - Release a candidate as an edition with `publish`. It refuses unless every check your policy requires has an accepted decision that still stands.
 - Hold a candidate after a failed measurement with `open-ncr`, and let a limited preview build ship anyway with `concession`. ([Nonconformance](https://jeffreykent.dev/docs/botty-shop/nonconformance.html))
 - Find every edition that uses a part with `where-used`. `provenance` traces a saved car or GLB back to its source files and signers. ([Traceability](https://jeffreykent.dev/docs/botty-shop/traceability.html))
-- Every change is signed and added to a hash-chained SQLite log that `verify` checks. Queries take `--as-of` to show the records at an earlier edition, transaction or time. Machine-checked proofs cover the release rule. ([Verification](https://jeffreykent.dev/docs/botty-shop/verification.html))
+- Every change is signed and logged, so the history can be audited; `verify` checks that nobody altered it. Queries take `--as-of` to show the records at an earlier edition, transaction or time. Machine-checked proofs cover the release rule. ([Verification](https://jeffreykent.dev/docs/botty-shop/verification.html))
 - `botty-shop mcp` serves the commands to an agent, and `skills/botty-shop/SKILL.md` teaches it the workflow. ([MCP](https://jeffreykent.dev/docs/botty-shop/mcp.html))
 
-Requires Node.js 22.12 or later. Archives cover Linux on x86_64 and aarch64; elsewhere, run `cargo install botty-shop --locked` with Rust 1.89 or later. macOS is untested in CI; Windows is not supported yet.
+Requires Node.js 22.12 or later. Archives cover Linux on x86_64 and aarch64; on macOS, run `cargo install botty-shop --locked` with Rust 1.89 or later. macOS is untested in CI; Windows is not supported yet.

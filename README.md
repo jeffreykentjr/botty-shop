@@ -4,14 +4,14 @@
 
 **Botty Shop assembles video game cars from versioned 3D parts, checks that the parts fit, and releases only the cars that pass.**
 
-It is for game developers whose players pick or customize vehicles: a body, wheels, tires and trim from asset packs, suppliers or your own modeling. Each part file can be fine on its own while some combinations clip, and once a part changes it is hard to say which shipped cars use it.
+It is for game developers whose players pick or customize vehicles: a body, wheels, tires and other parts from asset packs, suppliers or your own modeling. Each part file can be fine on its own while some combinations clip, and once a part changes it is hard to say which shipped cars use it.
 
 Botty Shop handles this the way car makers do, with product lifecycle management (PLM) and quality management (QMS):
 
 - **Fit checks.** It measures how each wheel and tire clears the body through steering and suspension travel, for one car or every combination your catalog allows.
 - **Release gate.** A car is released only when every check your policy requires has passed and been signed off. The rule behind the gate is [formally verified](https://jeffreykent.dev/docs/botty-shop/verification.html).
 - **A record of what shipped.** Every change is signed and logged, so you can find every released car that uses a part and see what was checked before it went out.
-- **Coding agents.** An agent can run the same commands over MCP and is held to the same gate.
+- **Coding agents.** An agent can run the same commands over MCP, the protocol coding agents use to call tools, and is held to the same gate.
 
 A released car is an ordinary GLB file, so your engine loads it like any other glTF model.
 
@@ -23,7 +23,7 @@ A released car is an ordinary GLB file, so your engine loads it like any other g
 cargo install botty-shop --locked
 ```
 
-Botty Shop needs Node.js 22.12 or later, which it uses to assemble and measure GLB files. Building needs Rust 1.89 or later. Linux archives are on the [Releases](https://github.com/jeffreykentjr/botty-shop/releases) page; on macOS, build from source.
+Botty Shop needs Node.js 22.12 or later, which it uses to assemble and measure GLB files. Building needs Rust 1.89 or later. Linux archives are on the [Releases](https://github.com/jeffreykentjr/botty-shop/releases) page; on macOS, build from source. Windows is not supported yet.
 
 ## Start a project
 
