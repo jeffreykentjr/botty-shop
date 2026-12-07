@@ -870,7 +870,7 @@ impl Shop {
     /// Refuse before touching the project when it has no directory
     /// (`project-not-found`) or no botty.json (`no-catalog`), so a mistyped
     /// path leaves no `.botty-shop/` behind. `init` creates both, and `schema`
-    /// needs neither.
+    /// needs only the directory.
     pub fn require_project(&self, action: &Action) -> Result<()> {
         if matches!(action, Action::Init {}) {
             return Ok(());
