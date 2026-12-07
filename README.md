@@ -2,16 +2,18 @@
 
 [![Shop checks](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml/badge.svg)](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml)
 
-**Assembles cars for video games from revisioned 3D parts, and releases only the ones with evidence that they fit.**
+**Version control and release checks for modular game cars.** Botty Shop builds each car from revisioned 3D parts, checks that the parts actually fit together, and ships a car only when its required checks have passed.
 
-- **Catches what file checks miss.** A supplier's oversized tire is a valid GLB that renders and steers, and it cuts 70 mm into every wheel arch at 18° of steering lock. The fit inspection measures it and the release gate refuses it.
-- **Checks every car you can sell.** `fit-map` sweeps all 5.6 × 10¹⁸ configurations of the demo van through the steering lock and finds that its own stock front tires clip by 20.4 mm.
-- **Manufacturing discipline for game assets.** Change orders, release records, nonconformances and where-used queries, borrowed from PLM and QMS.
-- **A signed record.** Every write goes to an append-only SQLite ledger, hash-chained and Ed25519-signed; a copy of the project can be verified offline.
-- **A proved release rule.** Checked with Dive, proved with Verus and bounded-checked with Kani.
-- **Built for coding agents.** The same commands run as MCP tools.
+Games that let players customize vehicles combine parts from many sources. Every file can be valid on its own while some combinations clip, and once a part changes it is hard to say which shipped cars carry it. Botty Shop borrows the answer manufacturers use, product lifecycle management (PLM) and quality management (QMS):
 
-![Rally v2, Panel Van and Paddock Sprint in the garage](https://raw.githubusercontent.com/jeffreykentjr/botty-shop/main/book/src/figures/garage.webp)
+- **Versioned builds.** Each car is a list of part revisions. Changes are proposed against a released version and compared with it.
+- **Fit checks.** It measures clearance between parts as they move, such as wheels turning against their arches, for one car or for every combination the catalog allows.
+- **Release gates.** A car ships only when each required inspection has recorded evidence and an accepted decision.
+- **Traceability.** Every change is signed and kept in an append-only log. You can find every released car that uses a part, and see what reviewers knew when it shipped.
+- **Verified release rule.** The rule that decides what ships is model-checked with Dive, proved with Verus and bounded-checked with Kani.
+- **CLI and MCP.** People and coding agents use the same commands.
+
+![Three released cars from the demo](https://raw.githubusercontent.com/jeffreykentjr/botty-shop/main/book/src/figures/garage.webp)
 
 ## Install
 
@@ -23,7 +25,7 @@ Botty Shop needs Node.js 22.12 or later at runtime, and Rust 1.89 or later to bu
 
 ## Try it
 
-The demo builds a garage of released cars and a rejected tire trial. It needs Python 3.11+:
+The demo builds a few released cars, including one where an oversized tire was rejected for clipping. It needs Python 3.11+:
 
 ```sh
 git clone https://github.com/jeffreykentjr/botty-shop
