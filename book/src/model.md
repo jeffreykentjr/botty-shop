@@ -1,6 +1,6 @@
 # Core model
 
-Part revisions and occurrences define what a car is made of. Release candidates and editions record what was built and what shipped, and each candidate's review chain records what people observed and decided. Every later chapter queries these records; [the terms table](intro.md#standard-terms) maps them to PLM/QMS vocabulary.
+To say what is in a shipped car and who checked it, the shop keeps a record at every step from part file to released GLB. Part revisions and occurrences define what a car is made of. Release candidates and editions record what was built and what shipped, and each candidate's review chain records what people observed and decided. [The terms table](intro.md#standard-terms) maps these records to PLM/QMS vocabulary.
 
 <svg role="img" aria-label="A part revision is fitted at an occurrence; resolved occurrences form a release candidate with its GLB; publishing binds an edition name to a release record. Each candidate has a review chain of observations, decisions and withdrawals, which the release record freezes." viewBox="0 0 760 240" width="100%" style="max-width:760px;font-family:sans-serif">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4d6b63"/></marker></defs>
@@ -39,7 +39,7 @@ Part revisions and occurrences define what a car is made of. Release candidates 
 
 ## The lifecycle
 
-The diagram covers what a car is and how it gets released. The full lifecycle runs further, into quality problems found after a change and into the builds and saved cars that carry a release. Each stage writes its own record to the ledger, and each record names the ones it depends on by digest:
+The lifecycle runs past release, into quality problems found after a change and into the builds and saved cars that carry a release. Each stage writes its own record to the ledger, and each record names the ones it depends on by digest:
 
 | Stage | PLM/QMS term | Command | Ledger collection | Guide |
 | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ The diagram covers what a car is and how it gets released. The full lifecycle ru
 | What builds and saved cars loaded | As-built record | `register-load`, `service`, `trace-forward` | `loads`, `service-events` | [As-built traceability](traceability.md) |
 | Who signed what shipped | Release attestation | `attest`, `provenance`, `verify` | `attestations` | [Provenance](provenance.md) |
 
-A release record freezes the review it saw, so later stages never rewrite earlier ones. Withdraw the fit observation behind Rally v2 and today's view says its decision needs review, while `verify rally-v2` still replays the release as recorded. "Why did we release it then?" and "What needs attention today?" each get their own answer.
+A release record freezes the review it saw, so later stages never rewrite earlier ones. Withdraw the fit observation behind Rally v2 and today's view says its decision needs review, while `verify rally-v2` still replays the release as recorded.
 
 ## Part revisions
 
@@ -81,7 +81,7 @@ The catalog's `base` selects a revision for every occurrence, and a trim overrid
 
 ## Change orders
 
-`propose` issues a change order: trim, changed selections and mounts, baseline candidate, preserved occurrences and a one-line intent. The BOM stores it as `work_order`. Preflight refuses it if a preserved occurrence differs from the baseline. See [Change control](change.md).
+`propose` issues a change order: trim, changed selections and mounts, baseline candidate, preserved occurrences and a one-line intent. The BOM stores it as `work_order`. Preflight refuses it if a preserved occurrence differs from the baseline.
 
 ## Release candidates
 
@@ -134,7 +134,7 @@ rally-v2 released records 1-5 (receipt 6e631bc)
 5  rally-v2/5       ruling       WheelFL.fit  accept   showcase maker    accept
 ```
 
-The rows are the proposal, the engine observation and decision, then the fit observation and decision. `#` is an event's position, which never changes because chains only grow. `--fields n,handle,type,parent` lists each event's parent. An observation records observer, method and conditions, and the observer is the [signer](#signed-transactions) of the transaction that wrote it, as a decision's author is. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file. `show` summarizes one event, and `--json` adds its stored form:
+`#` is an event's position, which never changes because chains only grow. `--fields n,handle,type,parent` lists each event's parent. An observation records observer, method and conditions, and the observer is the [signer](#signed-transactions) of the transaction that wrote it, as a decision's author is. The attachment is stored by digest; `depends_on` names what the observation covers, with `export` meaning the whole file. `show` summarizes one event, and `--json` adds its stored form:
 
 ```sh
 botty-shop show rally-v2/engine
@@ -215,7 +215,7 @@ A project is a directory with `botty.json`, the source parts and a hidden `.bott
 
 The first proposal writes `catalogs`, `candidates`, `events`, `heads`, `parts` and `part-interfaces`; `names`, `editions`, `releases`, fit plans, samples and reports, `requests`, `orders` (effectivity records), `nonconformances`, `loads`, `service-events` and the other quality records appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state. The ledger runs in write-ahead-log mode, so queries answer from the last committed state while a write holds the lock. `propose` and `inspect-fit` compose and measure the GLB before taking the lock, so parallel agents wait only for the ledger write; under the lock the command checks that `botty.json` is the file it composed from and refuses with `catalog-changed` if it was edited in between. The review fields that queries look up, such as a record's candidate, parent, scope and edition, are indexed columns read from each record's JSON.
 
-The ledger is write-once. SQLite triggers refuse updates, replacements and deletions, and a review head advances only to a child of the current head. Every read checks the record against the digest its transaction logged, which catches edits made after dropping the triggers. [Append-only ledger](#append-only-ledger) tests both guards.
+The ledger is write-once: SQLite triggers refuse updates, replacements and deletions, a review head advances only to a child of the current head, and the transaction log catches edits made with the triggers dropped ([Append-only ledger](#append-only-ledger)).
 
 Review events, review heads and release records are read into Rust types where the ledger hands them over: an observation, ruling, withdrawal or proposal, a head's event id, and a release record with its typed dispositions. A record with a missing, extra or mistyped field fails with `malformed-record`, naming the record and the field. Each type writes back to the exact bytes it was read from, and `verify` checks that for every such record in the ledger; `--json` reports the count as `ledger.typed`.
 
@@ -270,7 +270,7 @@ track packager    94af5503478158c1  packager
 
 A command that records an author or observer (`evidence`, `decide`, `withdraw`, `resolve-request`, `schedule`, `concession` and `first-article`) signs with the key of that name, so the name on a record is the key that signed it. Other writes sign as `--signer NAME` or `BOTTY_SHOP_SIGNER`; an MCP server signs the same way, with the signer set when it starts.
 
-A write is admitted when its signer is pinned, with the same public key, in the catalog in force before it. A new project's first signer pins itself: `init` pins the key that ran it as release manager, and so does a `trust` on a catalog that pins nobody. Changing the signers or the release policy takes the `release-manager` role and one of `trust`, `untrust` or `policy`, a requirement's `approver_role` names the role a decision's signer must hold, and a concession names the role that may grant it. Signer changes are logged history, because each transaction records the catalog it ran under. Once signers are pinned, every catalog a transaction records must keep a release manager, so `untrust` of the last release manager, a `trust` that gives that signer another role, and any other transaction that would leave none are refused with `last-release-manager`, both when written and when `verify` checks the log. A hand edit to the signers or the policy in `botty.json` is refused at the next write of any other command with `catalog-drift`, so it never enters the log unnoticed; edits to parts and trims are logged by the next write as before. The inspector cannot edit the policy:
+A write is admitted when its signer is pinned, with the same public key, in the catalog in force before it. A new project's first signer pins itself: `init` pins the key that ran it as release manager, and so does a `trust` on a catalog that pins nobody. Changing the signers or the release policy takes the `release-manager` role and one of `trust`, `untrust` or `policy`, a requirement's `approver_role` names the role a decision's signer must hold, and a concession names the role that may grant it. Once signers are pinned, every catalog a transaction records must keep a release manager, so `untrust` of the last release manager, a `trust` that gives that signer another role, and any other transaction that would leave none are refused with `last-release-manager`, both when written and when `verify` checks the log. A hand edit to the signers or the policy in `botty.json` is refused at the next write of any other command with `catalog-drift`, so it never enters the log unnoticed; edits to parts and trims are logged by the next write as before. The inspector cannot edit the policy:
 
 ```sh
 botty-shop --signer inspector policy --require car.paint
@@ -282,7 +282,7 @@ Error: Changing the signers or the release policy takes the release-manager role
 
 Refusals carry codes: `unsigned-write` (no signer named), `unknown-key` (no local key of that name), `untrusted-signer`, `signer-mismatch` (`--signer` differs from the record's author), `lacks-authority`, `catalog-drift`, `last-release-manager`, `no-signers` and `keys-inside-project`.
 
-`verify` checks each transaction's signature, admits its signer under the signers in force at that transaction, and checks that every record's author or observer is its signer and every acceptance's signer holds the requirement's approver role. It reads only the project directory, so it runs on a copy. Anyone with the files can recompute hashes, but only a trusted key can sign them. `--trust` takes the public key the first transaction must carry, or the name of a local key, which anchors the chain to a key you hold:
+`verify` checks each transaction's signature, admits its signer under the signers in force at that transaction, and checks that every record's author or observer is its signer and every acceptance's signer holds the requirement's approver role. It reads only the project directory, so it runs on a copy. `--trust` takes the public key the first transaction must carry, or the name of a local key, which anchors the chain to a key you hold:
 
 ```sh
 botty-shop verify --trust "showcase maker"
@@ -296,13 +296,13 @@ catalog   signers or policy changed at tx:1 (init), tx:2 (trust), tx:3 (trust), 
 verified  yes
 ```
 
-Each signer is shown with the start of its public key, so a project rebuilt under other keys with the same names reads differently, and `--trust` refuses it. The `catalog` line names every transaction that changed the signers or the policy.
+Each signer is shown with the start of its public key, so a project rebuilt under other keys with the same names reads differently, and `--trust` refuses it.
 
 `head` is the hash of the newest transaction. Keep it, and a later `verify --head HASH` requires the log to still hold that transaction. Without it, transactions cut off the end of the log, such as a withdrawal or a release, go unnoticed. `log` prints the start of each transaction's hash.
 
 ## Append-only ledger
 
-Records live in one SQLite table, `records(collection, key, value)`, in `.botty-shop/ledger.sqlite`. Six triggers in [`src/ledger.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/ledger.rs) make it append-only for any SQL client: three refuse updates, deletes and replaces outside `heads`; three govern each candidate's review head, the one movable pointer, which must start at the candidate's first event, can only advance to a child of the current head and can never be deleted or renamed.
+Six triggers in [`src/ledger.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/ledger.rs) make the `records` table append-only for any SQL client: three refuse updates, deletes and replaces outside `heads`; three govern each candidate's review head, the one movable pointer, which must start at the candidate's first event, can only advance to a child of the current head and can never be deleted or renamed.
 
 The [transaction log](#the-transaction-log) beside it, `tx` and `writes`, has six more. Logged transactions and writes cannot be updated or deleted, a new transaction must take the next number and name the newest hash as its predecessor, and writes can only join the newest transaction.
 
@@ -344,8 +344,8 @@ Error: Verification found 1 problem
   Record editions rally-v1 differs from its logged digest
 ```
 
-`verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. Transactions cut off the end of the log are caught with `--head` ([Signed transactions](#signed-transactions)). The shop recreates any dropped trigger the next time it opens the ledger.
+`verify --json` prints the report with the record under `ledger.altered` and `code: "verification-failed"`. It names a record inserted outside the log (`unstamped`) or deleted from it (`missing`), and recomputes every transaction's hash, so a rewritten transaction fails with `Transaction N differs from its hash`. The shop recreates any dropped trigger the next time it opens the ledger.
 
-Recomputing digests and hashes after an edit does not get past `verify`, because every transaction carries its signer's signature over its hash and `verify` admits each signer under the signers `botty.json` trusted at that transaction ([Signed transactions](#signed-transactions)). [`tests/signed_ledger.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/signed_ledger.rs) tampers with copies of a signed project: a chain rebuilt with correct hashes and re-signed by an untrusted key, an observation edited with and without its digests and hashes rebuilt, an acceptance written around the shop under a trusted key that lacks the requirement's approver role, a catalog with no release manager logged under the release manager's own key, and a release record rewritten to rest on an acceptance that cites another requirement's observation. `verify` rejects each and verifies the intact copy with `--trust`.
+An edit with every digest and hash recomputed still fails `verify`, because the new hashes carry no trusted [signature](#signed-transactions). [`tests/signed_ledger.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/signed_ledger.rs) tampers with copies of a signed project: a chain rebuilt with correct hashes and re-signed by an untrusted key, an observation edited with and without its digests and hashes rebuilt, an acceptance written around the shop under a trusted key that lacks the requirement's approver role, a catalog with no release manager logged under the release manager's own key, and a release record rewritten to rest on an acceptance that cites another requirement's observation. `verify` rejects each and verifies the intact copy with `--trust`.
 
 `ledger::raw_sql_cannot_rewrite_or_remove_records` and `ledger::transactions_form_a_hash_chain` cover each trigger and audit; [`tests/workflow.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/workflow.py) repeats the refusals and the digest check on a full project, and [`tests/ledger.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/ledger.py) tampers with a showcase ledger: an edited part binding, a deleted name, a forged release and a name inserted outside the log, which `show` refuses, and a rewritten transaction.

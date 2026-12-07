@@ -1,10 +1,10 @@
 # Nonconformance
 
-A **nonconformance (NCR)** keeps a measured failure attached to the candidate that failed, and puts it on **hold**. Candidates proposed against a held baseline inherit the hold until `reinspect` records a pass against the same fit plan. A **concession** ships a held, rejected candidate to one pack, platform and build range, a **first article inspection (FAI)** qualifies a supplier substitute as an approved alternate at one position, and a **supersession** names a revision's successor. Each records who decided and on what evidence.
+A failed measurement has to stay with the car that failed, and with every change built on it, until a repair passes the same check. A **nonconformance (NCR)** attaches the failure to the candidate and puts it on **hold**. Candidates proposed against a held baseline inherit the hold until `reinspect` records a pass against the same fit plan.
 
 ## Worked example: oversized tires
 
-**Before you start:** make keys for the five people this section pins, `botty-shop key new tester reviewer maker inspector lea`, leaving out any you already have.
+**Before you start:** make keys for the five people this example pins, `botty-shop key new tester reviewer maker inspector lea`, leaving out any you already have.
 
 Continue in `arch` with `oversize-trial` from [the tire worked example](inspection.md#worked-example-tires-that-hit-the-arch): each tire overlaps its arch by 70 mm, where the plan asks for at least 25 mm of clearance. Pin the people who will measure, rule and concede, with `lea` holding the `quality` role, and give the van the policy the showcase uses, with the clearance inspection required and `quality` allowed to concede it:
 
@@ -74,7 +74,7 @@ The repair inherits the hold, so publication is refused before inspection is con
 
 ### Reinspect
 
-Measure the repair against the same plan and close the rework:
+`reinspect` accepts only a fresh passing report against the NCR's plan, on a descendant of the failed candidate. Measure the repair against the same plan and close the rework:
 
 ```sh
 botty-shop inspect-fit repair clearance.json
@@ -107,11 +107,9 @@ Error: Release blocked
   required inspections without a live accepted decision: car.clearance
 ```
 
-`reinspect` accepts only a fresh passing report against the NCR's plan, on a descendant of the failed candidate.
-
 ## Concession
 
-A concession needs an open NCR, a current reject decision citing the failed report, and an author with the policy's concession role. It covers one candidate, pack and platform over an inclusive build range.
+A **concession** ships a held, rejected candidate to one pack and platform over an inclusive build range. It needs an open NCR, a current reject decision citing the failed report, and an author with the policy's concession role.
 
 The plus-size tires clear each arch by 15 mm at rest, 10 mm short of the plan's minimum, and touch the body at full lock. A static garage preview never steers or compresses its suspension. Propose them, measure, open the NCR and reject:
 
@@ -176,7 +174,7 @@ The release record keeps both the rejection and the concession that answers it. 
 
 ## First article inspection
 
-An FAI takes a passing fit report and an accepted engine review of one trial candidate. `substitutes` then offers the part at that position on candidates with the same mount and mating parts. From the checkout, prepare a fresh van and propose a baseline and a rear-left turbine rim trial:
+A **first article inspection (FAI)** qualifies a supplier substitute as an approved alternate at one position. It takes a passing fit report and an accepted engine review of one trial candidate. `substitutes` then offers the part at that position on candidates with the same mount and mating parts. From the checkout, prepare a fresh van and propose a baseline and a rear-left turbine rim trial:
 
 ```sh
 cd ..
@@ -266,7 +264,7 @@ So does a lowered stance that moves the rear hub, or a change to a checked matin
 
 ## Supersession
 
-`supersede` recommends a successor revision for the next change order; releases are unchanged. Both revisions must be the same part kind and already bound by a proposal.
+A **supersession** names a revision's successor. `supersede` records it as the recommended revision for the next change order, and released editions keep the revisions they froze. Both revisions must be the same part kind and already bound by a proposal.
 
 ```sh
 botty-shop propose panel-van --baseline base --intent "Reissued basket rims" \

@@ -1,6 +1,6 @@
 # Inspection and evidence
 
-A GLB can be well formed, load in two engines and still be wrong. Inspection measures the actual file, records who observed what by which method, and stores the result where the [release gate](release.md) reads it. [Standard terms](intro.md#standard-terms) defines requirements, evidence and decisions.
+A GLB can be well formed, load in two engines and still be wrong. Inspection measures the actual file, records who observed what by which method, and stores the result where the [release gate](release.md) reads it.
 
 For dimensional checks, a **fit plan** is a revisioned list of measured characteristics with inclusive limits. `inspect-fit` decodes the candidate's GLB, measures each characteristic in chassis coordinates and stores a report that an observation can cite.
 
@@ -44,7 +44,7 @@ fail    Rear-left arch clearance (m)    -0.07  0.025  0.12
 fail    Rear-right arch clearance (m)   -0.07  0.025  0.12
 ```
 
-The arch underside sits 474 mm above each hub. The stock tire's top is 406 mm above it, 68 mm clear; the oversized tire's top is at 544 mm, a 70 mm overlap. Every corner reports the same. Both reports are stored; `--status fail` keeps only the failing rows, and `--json` prints the full report with the raw sample digest and the unrounded values.
+The arch underside sits 474 mm above each hub. The stock tire's top is 406 mm above it, 68 mm clear; the oversized tire's top is at 544 mm, a 70 mm overlap. Both reports are stored; `--status fail` keeps only the failing rows, and `--json` prints the full report with the raw sample digest and the unrounded values.
 
 To see the contact in 3D, stage both cars and check them at 18° of lock in Blender:
 
@@ -62,7 +62,7 @@ stock.glb: 0 intersecting triangle pairs at 18° lock; arch 474 mm, tire 406 mm 
 oversize.glb: 441 intersecting triangle pairs at 18° lock; arch 474 mm, tire 544 mm above the hub: 70 mm overlap
 ```
 
-The shop's measurement on the composed GLB and Blender's section agree. [`tools/coachworks/arch_plate.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/coachworks/arch_plate.py) reruns both cars and redraws the figure.
+[`tools/coachworks/arch_plate.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/coachworks/arch_plate.py) reruns both cars and redraws the figure.
 
 The plus-size tire clears the arch by 15 mm at rest, short of the plan's 25 mm minimum, and Blender finds 216 intersecting triangle pairs on it at full lock. The margin is there for steering and suspension travel. [Nonconformance](nonconformance.md#concession) ships it to a static garage preview under a concession.
 
@@ -104,7 +104,7 @@ front.billet@1, tire.paddle@1, tire.center-rib@1  WheelFL  5.5 mm     0         
 
 The van's own herringbone tire clears the arch by 68 mm above the hub, and at full lock its shoulder reaches 20 mm into the arch's front edge.
 
-**How it counts.** Wheels are the only parts that move, and a spinning wheel can only reach the body and the parts fitted near its hub. `fit-map` measures each rim and tire once, as the largest radius it sweeps in each 2 mm lateral band, and each nearby obstacle once per hub, as its smallest radius in each band through the steering lock and travel in the catalog's `motion`. Steering moves a point on a circle about the vertical axis, so the worst angle in a band has a closed form and no angle is sampled. Once the body and nose are chosen, every hub's rim and tire choices are independent, so the fitting cars are a sum of products rather than a search. Every product and sum is checked, so each count is exact or refused with `The catalog builds more cars than the fit map can count`. The same pass gives each option's best clearance and a witness car.
+**How it counts.** Wheels are the only parts that move, and a spinning wheel can only reach the body and the parts fitted near its hub. `fit-map` measures each rim and tire once, as the largest radius it sweeps in each 2 mm lateral band, and each nearby obstacle once per hub, as its smallest radius in each band through the steering lock and travel in the catalog's `motion`. Steering moves a point on a circle about the vertical axis, so the worst angle in a band has a closed form and no angle is sampled. Once the body and nose are chosen, every hub's rim and tire choices are independent, so the number of fitting cars is a sum of products over the body and nose choices. Every product and sum is checked, so each count is exact or refused with `The catalog builds more cars than the fit map can count`. The same pass gives each option's best clearance and a witness car.
 
 **Checked independently.** `--replay` rebuilds the base car, the deepest clash and the tightest fit through the composer and counts intersecting triangle pairs with the wheel posed as the game poses it. A prediction the replay contradicts is a `replay-divergence` finding. Across all twelve Coachworks bodies, 68 of 68 replays agree ([`evidence/fitmap.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/fitmap.json), from `tools/fit_fleet.py --replay`).
 
@@ -116,7 +116,7 @@ Error: Preflight found 2 violations
   [excluded-option] rules.no-tire.herringbone@1-at-WheelFR__Tire-with-body.panel-van@1: Option rule no-tire.herringbone@1-at-WheelFR__Tire-with-body.panel-van@1: Body=body.panel-van@1 excludes WheelFR__Tire=tire.herringbone@1
 ```
 
-The same pass reports trims that no longer resolve and rules that name a position or part the catalog lacks, so a rule with a typo is caught instead of silently never firing.
+The same pass reports trims that no longer resolve and rules that name a position or part the catalog lacks, so a rule with a typo is reported.
 
 ## Fit plans
 
@@ -154,7 +154,7 @@ A plan names its requirement, its revision and a list of checks, each with a cha
 | `interface-difference` | Difference between declared supplier dimensions on two mating parts |
 | `interface-range` | Margin of one part's dimension inside the limits its mate declares |
 
-`arch-clearance` sections the tire in its own center plane and takes the largest radius its surface reaches there, so the reading does not depend on where the tread blocks sit as the wheel turns. Interface measures read supplier declarations such as bead diameter; a part without them gives an `unmeasured` finding.
+`arch-clearance` sections the tire in its own center plane and takes the largest radius its surface reaches there, so the reading is the same wherever the tread blocks sit as the wheel turns. Interface measures read supplier declarations such as bead diameter; a part without them gives an `unmeasured` finding.
 
 The showcase measured each Rally edition against [`kit/inspection/rally-fit.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/kit/inspection/rally-fit.json), which checks rolling radius, ground clearance, axle alignment and the swept envelope of the front-left wheel, and cited each report from its fit observation. Run the plan again in `target/my-garage` against Rally v2:
 
@@ -259,7 +259,7 @@ With `--json` the refusal is `{"code": "new-measurement-required", "input": "par
 
 ## Requirement conditions
 
-A policy can attach conditions to a requirement. This one requires a chase-camera view at dusk under revision `night-1`, approved by an independent `quality` reviewer. A requirement can also pin a fit-plan digest (`fit_plan`) or require a registered package load (`loaded`). These requirements are gated like `required`. An interpretation cites its capture with `--source-observation`, and view and lighting must agree along the source chain, so a caption on a garage photo cannot satisfy a dusk requirement.
+A policy can attach conditions to a requirement: camera, lighting, revision, approver role and independence, a fit-plan digest (`fit_plan`) or a registered package load (`loaded`). `publish` and `decide` enforce them on every acceptance. The example below requires a chase-camera view at dusk under revision `night-1`, approved by an independent `quality` reviewer. An interpretation cites its capture with `--source-observation`, and view and lighting must agree along the source chain, so a caption on a garage photo cannot satisfy a dusk requirement.
 
 **Before you start:** this uses the `artist` key from [Change control](change.md). From the checkout, start a project, make keys for two more observers and `lea`, and pin them, with `lea` as the quality reviewer:
 
@@ -360,4 +360,4 @@ REQUIREMENT  STATUS     GROUNDS
 car.dusk     uncovered  night/first-read ← night/chase-shot, night/second-read ← night/chase-shot (withdrawn)
 ```
 
-Publication is refused until an independent dusk capture supports a fresh decision. [Release gating](release.md) shows how `why` explains this state.
+Publication is refused until an independent dusk capture supports a fresh decision.
