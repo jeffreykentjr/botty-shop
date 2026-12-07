@@ -2,15 +2,15 @@
 
 [![Shop checks](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml/badge.svg)](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml)
 
-**Botty Shop assembles video game cars from versioned 3D parts, checks that the parts fit, and releases only the cars that pass.**
+**Botty Shop manufactures video game cars with versioning, quality control, and lifecycle tracking.**
 
-It is for game developers whose players pick or customize vehicles: a body, wheels, tires and other parts from asset packs, suppliers or your own modeling. Each part file can be fine on its own while some combinations clip, and once a part changes it is hard to say which shipped cars use it.
+It's for game devs (and their agents) whose players pick or customize vehicles. You can work with bodies, wheels, tires and other parts from asset packs, suppliers or your own modeling. Checks for dimension fits keep you from shipping a broken car, and a rigorously enforced process tracks what parts shipped, in case one of your agents goes off the rails.
 
 Botty Shop handles this the way car makers do, with product lifecycle management (PLM) and quality management (QMS):
 
 - **Fit checks.** It measures how each wheel and tire clears the body through steering and suspension travel, for one car or every combination your catalog allows.
 - **Release gate.** A car is released only when every check your policy requires has passed and been signed off. The rule behind the gate is [formally verified](https://jeffreykent.dev/docs/botty-shop/verification.html).
-- **A record of what shipped.** Every change is signed and logged, so you can find every released car that uses a part and see what was checked before it went out.
+- **Provenance.** Every change is signed and logged, so you can find every released car that uses a part and see what was checked before it went out.
 - **Coding agents.** An agent can run the same commands over MCP, the protocol coding agents use to call tools, and is held to the same gate.
 
 A released car is an ordinary GLB file, so your engine loads it like any other glTF model.
