@@ -1,26 +1,130 @@
 # Botty Shop
 
-Botty Shop is a small PLM and QMS for game cars. Cars are built from revisioned parts at named positions, with variant BOMs per trim. Changes arrive as change orders against a baseline. A candidate GLB is released only when live inspection evidence covers every requirement in the project's policy, and each released edition is frozen with its BOM, file digest and the decisions behind it. Where-used finds every released edition and candidate in review that carries a part revision, at each assembly level, and trace queries run on to the builds and saved cars that loaded them.
+[![Shop checks](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml/badge.svg)](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml)
+
+Botty Shop is a command-line tool for game developers and pipeline engineers who build modular vehicles from revisioned 3D parts. It works as a small PLM (product lifecycle management) and QMS (quality management system) for game cars: cars are built from part revisions at named positions, changes arrive as change orders, and a candidate GLB is released only when live inspection evidence covers every requirement in the project's policy. Each released edition is frozen with its bill of materials, file digest and the decisions behind it, so you know exactly which part revisions and inspection evidence went into every car you shipped, and where-used and trace queries find every edition, build and saved car that carries a part. Coding agents can drive the same operations over MCP.
 
 ![Rally v2, Panel Van and Paddock Sprint in the garage](book/src/figures/garage.webp)
 
-## Quickstart
+Documentation: [the Botty Shop book](https://jeffreykent.dev/docs/botty-shop/).
 
-Requires stable Rust, Node.js 22.12+ or 24, and Python 3.11+.
+## Install
+
+Download an archive for your platform from the [v0.1.0 release](https://github.com/jeffreykentjr/botty-shop/releases/tag/v0.1.0), check it against its `.sha256`, and put `botty-shop` on your `PATH`:
+
+- `botty-shop-0.1.0-x86_64-unknown-linux-gnu.tar.gz` (Linux x86_64)
+- `botty-shop-0.1.0-aarch64-apple-darwin.tar.gz` (Apple-silicon macOS)
+
+Or install from crates.io:
 
 ```sh
-cargo install --locked --path .
-python3 tools/showcase.py my-garage
-botty-shop --project my-garage show rally-v2
-botty-shop --project my-garage/van why oversize-trial car.clearance
-botty-shop --project my-garage/van fit-map
-botty-shop --project my-garage provenance rally-v2
-python3 tools/drive.py --project my-garage --edition rally-v2
+cargo install botty-shop --locked   # builds from source; needs Rust 1.88+
+cargo binstall botty-shop           # fetches the release archive
 ```
 
-The showcase releases Street v1, Rally v1 and Rally v2 with the supplier's revised nose in `my-garage`. In a second project, `my-garage/van`, it rejects the supplier's oversized tires on the Panel Van, which overlap every wheel arch by 70 mm, and releases the van on its stock tires. `show rally-v2` prints what shipped: the part at each position, its change order, GLB digest, and the decisions at release beside the decisions now, each with the observations it stands on. `why oversize-trial car.clearance` prints the rejection, its note and the failing arch measurements. `fit-map` checks every car the van's catalog can sell, about 5.6 × 10¹⁸, through the game's steering lock, and finds that the van's own front tires reach 20 mm into the arch at full lock. `provenance rally-v2` walks the release back to its source files, with the signer of every link and a signed in-toto attestation. Open <http://127.0.0.1:8040/> to drive it. Run `python3 tools/drive.py` with no arguments to browse every released car in the repository.
+Requirements:
 
-Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute demo](book/src/demo.md). Build it with `mdbook build book`.
+- Node.js 22.12 or later at runtime. Commands that compose or measure a car run an embedded glTF worker under `node`.
+- Linux x86_64 or Apple-silicon macOS. Windows is not supported in 0.1.0.
+- Rust 1.88 or later to build from source.
+
+## Quickstart demo
+
+The demo needs `botty-shop` on your `PATH` and Python 3.11+:
+
+```sh
+git clone https://github.com/jeffreykentjr/botty-shop
+cd botty-shop
+python3 tools/showcase.py target/my-garage
+botty-shop --project target/my-garage show rally-v2
+botty-shop --project target/my-garage/van why oversize-trial car.clearance
+botty-shop --project target/my-garage/van fit-map
+botty-shop --project target/my-garage provenance rally-v2
+python3 tools/drive.py --project target/my-garage --edition rally-v2
+```
+
+The showcase signs as four demo signers and writes their keys to `~/.config/botty-shop/keys` unless `BOTTY_SHOP_KEYS` names another directory.
+
+- `showcase.py` releases Street v1, Rally v1 and Rally v2 with the supplier's revised nose in `target/my-garage`. In `target/my-garage/van` it rejects the supplier's oversized tires on the Panel Van, which overlap every wheel arch by 70 mm, and releases the van on its stock tires.
+- `show rally-v2` prints what shipped: the part at each position, the change order, the GLB digest, and each decision at release beside its state now.
+- `why oversize-trial car.clearance` prints the rejection, its note and the failing arch measurements.
+- `fit-map` checks every car the van's catalog can sell, about 5.6 × 10¹⁸, through the game's steering lock, and finds that the van's own front tires reach 20 mm into the arch at full lock.
+- `provenance rally-v2` walks the release back to its source files, with the signer of every link and a signed in-toto attestation.
+- `drive.py` serves the released car at `http://127.0.0.1:8040/` to drive. With no arguments it lets you browse every released car in the repository.
+
+The [five-minute demo](https://jeffreykent.dev/docs/botty-shop/demo.html) chapter walks through the output.
+
+## Your own project
+
+Every write is signed with an Ed25519 key kept outside the project. Create one, sign as it, and install the starter catalog:
+
+```console
+$ botty-shop key new maker
+006371cc04b2325bbc224952eca69986e42d5c691235a78f396e8dbcc6c62001  maker
+$ export BOTTY_SHOP_SIGNER=maker
+$ botty-shop --project my-cars init
+catalog  botty.json
+trims    street, rally
+```
+
+`init` pins `maker` as the project's release manager. Build a trim to check it, then store it as a named candidate:
+
+```console
+$ botty-shop --project my-cars check street
+checked trim street; not stored
+candidate   ac97d9a
+sha256      a639780 (587984 bytes)
+validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
+POSITION  PART
+Body      body.street@1
+Front     nose.stock@1
+WheelFL   wheel.fl@1
+WheelFR   wheel.fr@1
+WheelRL   wheel.rl@1
+WheelRR   wheel.rr@1
+$ botty-shop --project my-cars propose rally --name rally-v1 --intent "First rally build"
+stored rally-v1 (trim rally)
+candidate   75c81b3
+change      First rally build
+sha256      54695b3 (247572 bytes)
+validation  0 errors, 0 warnings (Khronos glTF Validator 2.0.0-dev.3.10)
+POSITION  PART
+Body      body.rally@1
+Front     nose.stock@1
+WheelFL   wheel.fl@1
+WheelFR   wheel.fr@1
+WheelRL   wheel.rl@1
+WheelRR   wheel.rr@1
+$ botty-shop --project my-cars publish rally-v1
+Error: Release blocked
+  required inspections without a live accepted decision: WheelFL.fit, car.engine
+```
+
+The starter policy requires evidence on `WheelFL.fit` and `car.engine` before release. [Your first project](https://jeffreykent.dev/docs/botty-shop/first-project.html) continues through staging, evidence, decisions and `publish`.
+
+## Use with an agent
+
+`botty-shop --project /abs/path mcp` serves every command as an MCP tool over stdio. Writes sign with the key that `BOTTY_SHOP_SIGNER` names in the server's environment. Keys are created only with the CLI (`botty-shop key new NAME`), so create and trust them before starting the server.
+
+```json
+{
+  "mcpServers": {
+    "botty-shop": {
+      "command": "botty-shop",
+      "args": ["--project", "/abs/path/to/my-cars", "mcp"],
+      "env": { "BOTTY_SHOP_SIGNER": "maker" }
+    }
+  }
+}
+```
+
+With Claude Code:
+
+```sh
+claude mcp add botty-shop -e BOTTY_SHOP_SIGNER=maker -- botty-shop --project /abs/path/to/my-cars mcp
+```
+
+Give the agent [skills/botty-shop/SKILL.md](skills/botty-shop/SKILL.md), which covers the workflow, handles, signing and refusal codes. The [MCP chapter](https://jeffreykent.dev/docs/botty-shop/mcp.html) describes the protocol details.
 
 ## Records and standard terms
 
@@ -41,20 +145,42 @@ Read the [workshop book](book/src/SUMMARY.md), starting with the [five-minute de
 
 ## Verification
 
-Botty Shop's formal work has three jobs:
+The release rule is: nothing is released unless every requirement in its policy has accepted evidence that still stands.
 
-1. **Check the design.** [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models of the release rule in `models/` in every state they can reach. The rule: nothing is released unless every requirement in its policy has accepted evidence that still stands.
-2. **Prove the code,** with the tool that fits each shape of code. [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail), proves the release rule in `crates/release` for every length of history: id resolution, the gate `publish` runs and the review transitions. [Kani](https://github.com/model-checking/kani) checks the shop's integer code on the shipped Rust: the fit map's car counts are exact or refused, never wrapped, and the `--as-of` date parser never panics on its inputs.
-3. **Check real runs.** Dive validates recorded runs against the TLA+ model: every short schedule through the proved code and every review the demo records.
+- [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models of the rule in `models/` in every state they can reach.
+- [Verus](https://github.com/verus-lang/verus), run through [Sail](https://github.com/Chelis-Lang/sail), proves the rule's code in `crates/release` for every length of history: id resolution, the gate `publish` runs and the review transitions.
+- [Kani](https://github.com/model-checking/kani) checks that the fit map's car counts are exact or refused, never wrapped, and that the `--as-of` date parser never panics.
+- Dive validates recorded runs, from the proved code and the demo, against the TLA+ model.
 
-`python3 tools/verify.py` runs the three jobs and writes one receipt per job to `evidence/verification/`. The [Verification](book/src/verification.md) chapter explains each job.
+`python3 tools/verify.py` runs these jobs; it needs Dive, Sail and Kani. It writes one receipt per job to `evidence/verification/`. See the [Verification](https://jeffreykent.dev/docs/botty-shop/verification.html) chapter.
 
 ## Record integrity
 
-The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis), and SQLite triggers make the ledger append-only. Every write is logged in a hash-chained transaction log and signed with an Ed25519 key that `botty.json` trusts, kept outside the project, so `botty-shop verify` names any record edited behind the triggers, rejects with `--trust` a log rebuilt under another key, catches with `--head` a log cut back from a head it printed earlier, and replays a release from its record, and review and trace queries answer as of an earlier edition, transaction or time.
+The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis). The ledger keeps every record as follows:
 
-The [roadmap](ROADMAP.md) lists open ideas.
+- SQLite triggers make the ledger append-only.
+- Every write is logged in a hash-chained transaction log and signed with an Ed25519 key that `botty.json` trusts and that is kept outside the project.
+- `botty-shop verify` names any record edited behind the triggers and replays a release from its record.
+- `verify --trust` rejects a log rebuilt under another key, and `verify --head` catches a log cut back from a head it printed earlier.
+- Review and trace queries answer as of an earlier edition, transaction or time.
 
-## License
+## Develop and test
 
-Botty Shop is MIT licensed. The modular kit by DemonioPuerto and the Kenney Car Kit and Club Racer are CC0; their supplier files keep their notices. Dependency notices are in `geometry/NOTICES.txt`, `demos/web/THREE-LICENSE.txt` and `demos/web/RAPIER-LICENSE.txt`.
+Building from a clone needs Rust 1.88+, Node.js 22.12+, Python 3.11+ and [uv](https://docs.astral.sh/uv/); the book needs mdbook 0.5.2. Godot and Blender are needed only for the engine suites and for regenerating evidence.
+
+```sh
+cargo build --locked
+python3 tools/check.py
+```
+
+`tools/check.py` runs every check CI runs and skips the engine suites when Godot or Blender is missing. The [Development appendix](https://jeffreykent.dev/docs/botty-shop/contributing.html) lists each check and suite.
+
+## Roadmap
+
+[ROADMAP.md](ROADMAP.md) lists open ideas, each with the case that should pass before it ships.
+
+## License and contributing
+
+Botty Shop is MIT licensed; see [LICENSE](LICENSE). Issues are welcome. Outside pull requests aren't accepted at the moment; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The modular kit by DemonioPuerto and the Kenney Car Kit and Club Racer are CC0; their supplier files keep their notices. Dependency notices are in `geometry/NOTICES.txt`, `demos/web/THREE-LICENSE.txt` and `demos/web/RAPIER-LICENSE.txt`.
