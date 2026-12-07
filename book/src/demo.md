@@ -1,6 +1,8 @@
 # Five-minute demo
 
-One script runs the whole flow in a fresh directory: a Rally change order released through engine and fit inspections, then a supplier's oversized tires refused on the Panel Van before it ships on its stock tires. You then query the releases, replay one after its rules change, and drive the cars.
+A supplier sends oversized tires for the Panel Van. Each one is a well-formed GLB that renders and turns in the engine, yet at 18° of steering lock it cuts 70 mm into the wheel arch above it, where the stock tire clears the arch by 68 mm. In this demo the fit inspection measures that overlap, the inspector rejects the trial, `publish` refuses it, and the van ships on its stock tires.
+
+One script runs the whole flow in a fresh directory. Before the van, it releases a Street car and two Rally editions through engine and fit inspections. You then ask what shipped, replay a release after its rules change, and drive the cars.
 
 ## Install
 
@@ -12,7 +14,7 @@ cd botty-shop
 cargo install --locked --path .
 ```
 
-The executable embeds the starter kit, catalog schema and the geometry worker that Node runs to compose and measure each GLB. Run the commands below from the checkout; the demo writes its projects under `target/`.
+Run the demo from the checkout; it writes its projects under `target/`.
 
 ## Run the showcase
 
@@ -35,12 +37,12 @@ The script:
 5. Tries to publish Street before inspection; the release is refused.
 6. Records engine evidence from the Godot and Three.js captures in `evidence/inspections`, after confirming each capture matches the regenerated GLB, and measures each car against the Rally front fit plan.
 7. Records a decision per requirement, publishes Street v1, Rally v1 and Rally v2, and attests each release with a signed in-toto statement ([Release attestations](provenance.md#release-attestations)).
-8. Prepares the Coachworks Panel Van in `target/my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels. Each tire overlaps its arch by 70 mm; the trial is rejected and refused at publication.
+8. Prepares the Coachworks Panel Van in `target/my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels; the inspector rejects the trial and `publish` refuses it.
 9. Proposes the van again on its stock tires, measures 68 mm of clearance under every arch, accepts it and publishes `panel-van`.
 
 ![The Panel Van's front-left arch at 18° of lock: directly above the hub the stock tire clears it by 68 mm and the oversized tire cuts 70 mm into it.](figures/arch-contact.png)
 
-[Inspection and evidence](inspection.md#worked-example-tires-that-hit-the-arch) measures both tires and shows how the gate holds the trial.
+[Inspection and evidence](inspection.md#worked-example-tires-that-hit-the-arch) measures both tires and shows how the gate holds the trial. Its [fit map](inspection.md#every-orderable-car-the-fit-map) then checks every van the catalog can sell at full steering lock and finds that the van's own stock front tires reach 20 mm into the arch's front edge.
 
 ## Ask what shipped
 
@@ -68,7 +70,7 @@ car.engine   accept      accept  rally-v2/3  rally-v2/engine
 WheelFL.fit  accept      accept  rally-v2/5  rally-v2/fit
 ```
 
-This is the release record: candidate, GLB digest, change order, the part revision at each position, and the decisions in force at release beside the decisions now, each with the observations it stands on. The change order names its baseline (Rally v1) and the occurrences it preserves. Candidate IDs and GLB digests are content hashes and will match your run; receipts, times and review records include timestamps and will differ.
+`show` prints the release record, with the decisions in force at release beside the decisions now. The change order names its baseline (Rally v1) and the occurrences it preserves. Candidate IDs and GLB digests are content hashes and will match your run; receipts, times and review records include timestamps and will differ.
 
 Output shows each digest as a name, an edition or its first seven characters, and arguments that name a candidate or record accept any of those, a longer prefix or the full digest. `--json` prints the same result as JSON, and `--fields` picks values from it: `botty-shop show rally-v2 --fields sha256` prints the full GLB digest alone.
 
@@ -118,11 +120,11 @@ rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
     if withdrawn: decision → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2
 ```
 
-`rally-v2/5`, the fifth record in Rally v2's review, is the decision standing on that requirement; `rally-v2:WheelFL.fit` names it too. It rests on one live, applicable observation with no dependents (derived observations a withdrawal would also remove). Withdrawing it returns the decision to review, uncovers the requirement, closes the gate and flags released Rally v2. [Release gating](release.md) walks the gate by hand, including a post-release withdrawal.
+`rally-v2/5`, the fifth record in Rally v2's review, is the decision standing on that requirement; `rally-v2:WheelFL.fit` names it too. It rests on one live, applicable observation with no dependents (derived observations a withdrawal would also remove).
 
 ## Replay a release
 
-Rules and evidence keep changing after a release. Every write is [signed](model.md#signed-transactions): a command that records an author or observer signs with that name's key, and the rest sign as `BOTTY_SHOP_SIGNER`. Sign as the showcase's maker, the release manager who may edit the policy, and require a side view under fit revision `fit-2`:
+Now change the policy and withdraw evidence, then ask what the release stood on. A command that records an author or observer [signs](model.md#signed-transactions) with that name's key, and the rest sign as `BOTTY_SHOP_SIGNER`. Sign as the showcase's maker, the release manager who may edit the policy, and require a side view under fit revision `fit-2`:
 
 ```sh
 export BOTTY_SHOP_SIGNER="showcase maker"
@@ -154,7 +156,7 @@ rally-v2/5  accept by showcase maker, now needs-review; 0 of 1 cited observation
     note: Front plan passes on the delivered GLB.
 ```
 
-The withdrawal reports the decision it flipped and the released edition it affects. The observation is withdrawn and no longer meets the requirement. `--at-release` answers under the policy, review and concessions the release record froze:
+`--at-release` answers under the policy, review and concessions the release record froze, as before both changes:
 
 ```sh
 botty-shop why rally-v2 WheelFL.fit --at-release
@@ -169,7 +171,7 @@ rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
     if withdrawn: decision → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2
 ```
 
-That is the answer from before both changes. `verify` recomputes the release from its record, checks every record in the ledger against the transaction that wrote it, and checks every transaction's signature against the signers `botty.json` trusted at that point:
+`verify` recomputes the release from its record, checks every record in the ledger against the transaction that wrote it, and checks every transaction's signature against the signers `botty.json` trusted at that point:
 
 ```sh
 botty-shop verify rally-v2
@@ -185,7 +187,7 @@ attested  by showcase maker, envelope 26d200e, statement matches the ledger
 verified  yes
 ```
 
-The gate opens again on the frozen review and each decision replays as recorded. `head` is the newest transaction's hash; `verify --head` with it later fails if the log was cut back ([Signed transactions](model.md#signed-transactions)). The showcase also attested the release, and the signed attestation still matches the ledger ([Provenance](provenance.md)). `log` shows what changed since:
+`head` is the newest transaction's hash; `verify --head` with it later fails if the log was cut back ([Signed transactions](model.md#signed-transactions)). `log` shows what changed since:
 
 ```sh
 botty-shop log --since rally-v2
@@ -198,7 +200,7 @@ TX  HASH     TIME                      COMMAND   CHANNEL  SIGNER          RECORD
 30  ad138bc  2026-12-05T22:34:02.848Z  withdraw  cli      fit inspector   withdrawal rally-v2/6 of rally-v2/fit
 ```
 
-The attestation followed the release, the policy edit stored the new catalog, and the withdrawal ran under it. Each transaction names its signer. `why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
+`why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte.
 
 ## Ask why the tire trial was refused
 
@@ -264,8 +266,6 @@ WheelRR__Tire  tire.oversize@1  tire.herringbone@1
 OBSERVATION               SCOPE          DEPENDS ON  INPUTS MATCH
 oversize-trial/clearance  car.clearance  export      no
 ```
-
-[Inspection and evidence](inspection.md) measures both tire sizes step by step.
 
 ## Drive the cars
 

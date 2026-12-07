@@ -9,7 +9,7 @@
 | `XDG_CONFIG_HOME`, `HOME` | Locate the default keys directory, as above. |
 | `PATH` | Finds `node`, which must be Node.js 22.12 or later (`node-not-found`, `node-too-old`). |
 
-An MCP server reads these from the environment its client starts it with; see [Use from an agent](mcp.md).
+An [MCP server](mcp.md) reads these from the environment its client starts it with.
 
 ## Read by repository scripts and tests
 
