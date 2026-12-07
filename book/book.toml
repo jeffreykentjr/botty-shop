@@ -5,3 +5,7 @@ src = "src"
 
 [build]
 build-dir = "../target/workshop-book"
+
+# The site serves the book from this path; mdbook uses it for the 404 page.
+[output.html]
+site-url = "/docs/botty-shop/"

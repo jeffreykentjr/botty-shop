@@ -4,18 +4,27 @@ version = "0.1.0"
 edition = "2024"
 description = "Local workbench for composing and releasing rigid game cars"
 license = "MIT"
+rust-version = "1.88"
+readme = "README.md"
+keywords = ["gltf", "plm", "gamedev", "mcp", "verification"]
+categories = ["command-line-utilities", "game-development"]
+homepage = "https://jeffreykent.dev/software/botty-shop/"
+documentation = "https://jeffreykent.dev/docs/botty-shop/"
+repository = "https://github.com/jeffreykentjr/botty-shop"
+# The crate ships the Rust sources and everything they embed with
+# include_bytes!, plus the license, notices and changelog. tools/check.py
+# fails if an embedded file is missing from this list.
 include = [
-    "/src/**", "/tests/release_guard.rs", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/README.md",
-    "/geometry/worker.mjs", "/geometry/NOTICES.txt", "/kit/botty.json",
+    "/src/**", "/Cargo.toml", "/Cargo.lock", "/LICENSE", "/README.md", "/CHANGELOG.md",
+    "/geometry/worker.mjs", "/geometry/fit-worker.mjs", "/geometry/NOTICES.txt", "/kit/botty.json",
     "/kit/inspection/metre.glb", "/kit/parts/*.glb", "/kit/ASSET-LICENSE.txt", "/skills/botty-shop/SKILL.md",
 ]
-repository = "https://github.com/jeffreykentjr/botty-shop"
 
 [workspace]
 members = ["crates/release"]
 
 [dependencies]
-botty-release = { path = "crates/release" }
+botty-release = { path = "crates/release", version = "0.1.0" }
 anyhow = "1"
 base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
@@ -28,6 +37,13 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.10"
 tempfile = "3"
 rusqlite = { version = "0.37", features = ["bundled"] }
+
+# `cargo binstall botty-shop` fetches the archives release.yml attaches to
+# each GitHub release.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ version }-{ target }.tar.gz"
+bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
 
 # Kani's harnesses for the --as-of parser stub the standard library's memchr.
 [package.metadata.kani]

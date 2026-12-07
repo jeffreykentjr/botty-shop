@@ -1,6 +1,6 @@
 # Appendix B: Building and contributing
 
-This appendix covers building the shop, running its tests and formal checks, building this book and regenerating `evidence/`. CI runs the [checks](#checks) on every pull request; formal checks, the book and the Godot and Blender suites run locally.
+This appendix covers building the shop, running its tests and formal checks, building this book and regenerating `evidence/`. CI runs the [checks](#checks) on every pull request and push to `main`; the formal checks and the Godot and Blender suites run locally.
 
 ## Build
 
@@ -16,19 +16,13 @@ The binary embeds the starter kit, catalog schema and geometry worker. Python te
 ## Checks
 
 ```sh
-uv run tools/check_english.py
-python3 tests/check_english.py
-cargo fmt --check
-cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
-cargo test --locked -p botty-release --features weak
-cargo build --locked
-python3 tools/club_racer.py
-python3 tools/inspect_deliveries.py
-for t in workflow handles assemblies fit quality ledger provenance publication_race concurrency handoff coachworks fleet_wheels; do
-  python3 tests/$t.py
-done
+python3 tools/check.py                    # every check, in order, then a summary
+python3 tools/check.py --fast             # leave out the slow suites
+python3 tools/check.py --only fmt,clippy  # named checks; --list prints them
+python3 tools/check.py --require-engines  # fail, rather than skip, without Godot or Blender
 ```
+
+The runner covers spelling (`uv run tools/check_english.py` and its tests), `cargo fmt --check`, clippy with `-D warnings`, `cargo test` in both builds of `botty-release`, `club_racer.py`, `inspect_deliveries.py`, every suite below, `mdbook build book` with a local link check, the receipt digests (`python3 tools/verify.py --check-digests`), the package contents, a byte-for-byte rebuild of the geometry bundles, and the headless web demo checks. CI runs the same runner without engines. Without Godot, `supplier.py` runs against `tools/stub_godot.py`, which checks the staged car's body and wheels but drives nothing; `packages.py` and `blender_order.py` print `SKIP`.
 
 `cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, key handling and signer admission, `tests/signed_ledger.rs` (tampered copies of a signed project and refused unsigned or wrongly signed writes), field selection and table layout, the `botty-release` event schedules in both builds, the proved replay on edited release records, `tests/prepared_writes.rs` (a catalog edit between composing and committing a proposal is refused), and `tests/release_guard.rs`: missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects, signs with keys in a temporary `BOTTY_SHOP_KEYS` (`tools/keys.py`), and asserts on JSON fields and error codes, never on message text:
 
@@ -46,8 +40,10 @@ done
 | `handoff.py` | Rebuilding a release from a handoff archive, with one source restricted |
 | `coachworks.py` | The optional parts shelf on nine cars, checked against exported vertices |
 | `fleet_wheels.py` | Two supplier wheel sets on every fleet body, with each installed hub remeasured |
-| `blender_order.py` | The Blender round trip. Needs Blender. |
-| `packages.py`, `supplier.py` | Signed packaged game loads, the stale-pack chain, and a supplier rim qualified by an engine run. Need Godot 4.7 (`GODOT_BIN`). |
+| `fitmap.py` | The catalog fit map: every orderable car, its clashes, and the placement check |
+| `supplier.py` | A supplier rim qualified by a fit report and an engine run, substitutes, supersession and a frozen interface. Uses Godot 4.7 (`GODOT_BIN`), or the stub without it. |
+| `packages.py` | Signed packaged game loads, stale and fallback packs, effectivity and the stale-pack chain. Needs Godot 4.7 (`GODOT_BIN`). |
+| `blender_order.py` | The Blender round trip. Needs Blender (`BLENDER_BIN`). |
 
 ## Formal checks
 
