@@ -13,6 +13,7 @@ Botty Shop's formal work has three jobs, and each writes one receipt:
 
     python3 tools/verify.py              # all three jobs
     python3 tools/verify.py design code  # a subset
+    python3 tools/verify.py --check-digests  # are the receipts current?
 
 Each job also plants a known bug and requires its check to fail. Receipts
 open with a one-line summary and keep verdicts, counts, tool versions and
@@ -744,6 +745,39 @@ def runs():
 JOBS = {"design": design, "code": code, "runs": runs}
 
 
+def recorded_digests(receipt, where=""):
+    """Every (receipt path, file, sha256) a receipt records for its inputs:
+    the `models` and `sources` maps of each job."""
+    if isinstance(receipt, dict):
+        for key, value in receipt.items():
+            if key in ("models", "sources") and isinstance(value, dict):
+                for file, sha in value.items():
+                    yield f"{where}{key}", file, sha
+            else:
+                yield from recorded_digests(value, f"{where}{key}.")
+
+
+def check_digests():
+    """Fail if a model or source file changed since its receipt was written."""
+    stale, jobs = [], []
+    count = 0
+    for receipt in sorted((EVIDENCE / RECEIPTS).glob("*.json")):
+        for where, file, sha in recorded_digests(json.loads(receipt.read_text())):
+            count += 1
+            path = ROOT / file
+            now = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+            if now != sha:
+                state = "missing" if now is None else "changed"
+                stale.append(f"  {receipt.relative_to(ROOT)} {where}: {file} {state}")
+                jobs += [] if receipt.stem in jobs else [receipt.stem]
+    if stale:
+        sys.exit(
+            f"receipts are stale; rerun python3 tools/verify.py {' '.join(jobs)}\n"
+            + "\n".join(stale)
+        )
+    print(f"receipts: all {count} recorded model and source digests match")
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Run Botty Shop's formal checks: design, code and runs.",
@@ -756,7 +790,17 @@ def main():
         "With no job, runs all three. Receipts go to evidence/verification/JOB.json.",
     )
     parser.add_argument("jobs", nargs="*", metavar="job", help="design, code or runs")
-    chosen = parser.parse_args().jobs or list(JOBS)
+    parser.add_argument(
+        "--check-digests",
+        action="store_true",
+        help="only check that the receipts' model and source digests match the tree",
+    )
+    args = parser.parse_args()
+    if args.check_digests:
+        if args.jobs:
+            parser.error("--check-digests takes no jobs")
+        return check_digests()
+    chosen = args.jobs or list(JOBS)
     unknown = sorted(set(chosen) - set(JOBS))
     if unknown:
         parser.error(f"unknown job {', '.join(unknown)}; choose from {', '.join(JOBS)}")

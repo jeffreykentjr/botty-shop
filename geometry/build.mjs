@@ -1,4 +1,5 @@
-// Bundle the rigid assembly adapter and collect redistribution notices for its inputs.
+// Bundle the rigid assembly and fit adapters and collect redistribution
+// notices for every package either bundle contains.
 import { build } from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +20,7 @@ const result = await build({
   legalComments: "eof",
 });
 // The fit adapter is a separate bundle so the composer's digest does not change with it.
-await build({
+const fit = await build({
   entryPoints: ["fit.mjs"],
   outfile: "fit-worker.mjs",
   bundle: true,
@@ -27,6 +28,7 @@ await build({
   target: "node22",
   format: "esm",
   minify: true,
+  metafile: true,
   banner: {
     js: "import {createRequire} from 'node:module'; const require=createRequire(import.meta.url);",
   },
@@ -35,9 +37,10 @@ await build({
   legalComments: "eof",
 });
 const packages = new Set();
-for (const [input, contribution] of Object.entries(
-  result.metafile.outputs["worker.mjs"].inputs,
-)) {
+for (const [input, contribution] of [
+  ...Object.entries(result.metafile.outputs["worker.mjs"].inputs),
+  ...Object.entries(fit.metafile.outputs["fit-worker.mjs"].inputs),
+]) {
   if (!input.startsWith("node_modules/") || !contribution.bytesInOutput)
     continue;
   let dir = path.dirname(input);
