@@ -13,7 +13,7 @@ Games that let players customize vehicles combine parts from many sources. Every
 - **Verified release rule.** The rule that decides what ships is model-checked with Dive, proved with Verus and bounded-checked with Kani.
 - **CLI and MCP.** People and coding agents use the same commands.
 
-![Three released cars from the demo](https://raw.githubusercontent.com/jeffreykentjr/botty-shop/main/book/src/figures/garage.webp)
+<img src="https://raw.githubusercontent.com/jeffreykentjr/botty-shop/main/book/src/figures/fleet.webp" width="560" alt="Every car released in this repository's example kits">
 
 ## Install
 
@@ -22,21 +22,6 @@ cargo install botty-shop --locked
 ```
 
 Botty Shop needs Node.js 22.12 or later at runtime, and Rust 1.89 or later to build. Linux x86_64 and aarch64 archives with SHA-256 checksums are on the [Releases](https://github.com/jeffreykentjr/botty-shop/releases) page, and `cargo binstall botty-shop` fetches them. macOS builds from source; Windows is not supported.
-
-## Try it
-
-The demo builds a few released cars, including one where an oversized tire was rejected for clipping. It needs Python 3.11+:
-
-```sh
-git clone https://github.com/jeffreykentjr/botty-shop
-cd botty-shop
-python3 tools/showcase.py target/my-garage
-botty-shop --project target/my-garage/van why oversize-trial car.clearance
-botty-shop --project target/my-garage/van fit-map
-python3 tools/drive.py --project target/my-garage --edition rally-v2
-```
-
-The last command serves the released car at `http://127.0.0.1:8040/` to drive. The [demo chapter](https://jeffreykent.dev/docs/botty-shop/demo.html) walks through the output, and [Your first project](https://jeffreykent.dev/docs/botty-shop/first-project.html) starts a project of your own.
 
 ## Agents
 
@@ -50,7 +35,7 @@ Give the agent [SKILL.md](https://github.com/jeffreykentjr/botty-shop/blob/main/
 
 ## Documentation
 
-[The Botty Shop book](https://jeffreykent.dev/docs/botty-shop/) covers the model, the guides, [verification](https://jeffreykent.dev/docs/botty-shop/verification.html) and its limits, [why SQLite](https://jeffreykent.dev/docs/botty-shop/why-sqlite.html), and the CLI reference. [ROADMAP.md](https://github.com/jeffreykentjr/botty-shop/blob/main/ROADMAP.md) lists open ideas.
+[The Botty Shop book](https://jeffreykent.dev/docs/botty-shop/) starts with a [five-minute demo](https://jeffreykent.dev/docs/botty-shop/demo.html) and [your first project](https://jeffreykent.dev/docs/botty-shop/first-project.html), and covers the model, the guides, [verification](https://jeffreykent.dev/docs/botty-shop/verification.html) and its limits, [why SQLite](https://jeffreykent.dev/docs/botty-shop/why-sqlite.html), and the CLI reference. [ROADMAP.md](https://github.com/jeffreykentjr/botty-shop/blob/main/ROADMAP.md) lists open ideas.
 
 To work on Botty Shop, run `python3 tools/check.py` from a clone; the [Development appendix](https://jeffreykent.dev/docs/botty-shop/development.html) lists what it needs.
 
