@@ -5,7 +5,7 @@ Botty Shop is one executable, `botty-shop`. It embeds the starter kit, the catal
 ## Requirements
 
 - **Node.js 22.12 or later on PATH**, at runtime. Every command that composes or measures a car (`check`, `propose`, `inspect-fit`, `fit-map` and the rest) starts `node` to run the embedded worker. Without it they refuse with `node-not-found` or `node-too-old`; commands that only read the ledger work without Node.
-- **Linux x86_64 or macOS on Apple silicon.** Release archives are built for `x86_64-unknown-linux-gnu` and `aarch64-apple-darwin`. Windows is not supported in 0.1.0.
+- **Linux x86_64 or aarch64, glibc 2.35 or later.** Release archives are built for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`. On macOS, install with `cargo install botty-shop --locked`; macOS is not tested in CI. Windows is not supported in 0.1.0.
 - **Rust 1.89 or later**, only to build from source or install with `cargo install`.
 
 ## Release archive
@@ -13,11 +13,11 @@ Botty Shop is one executable, `botty-shop`. It embeds the starter kit, the catal
 Each [GitHub release](https://github.com/jeffreykentjr/botty-shop/releases) has an archive per platform and its SHA-256. Download both, check the archive, and put the binary on your PATH:
 
 ```sh
-target=x86_64-unknown-linux-gnu   # or aarch64-apple-darwin
+target=x86_64-unknown-linux-gnu   # or aarch64-unknown-linux-gnu
 base=https://github.com/jeffreykentjr/botty-shop/releases/download/v0.1.0
 curl -LO "$base/botty-shop-0.1.0-$target.tar.gz"
 curl -LO "$base/botty-shop-0.1.0-$target.tar.gz.sha256"
-shasum -a 256 -c "botty-shop-0.1.0-$target.tar.gz.sha256"
+sha256sum -c "botty-shop-0.1.0-$target.tar.gz.sha256"
 tar -xzf "botty-shop-0.1.0-$target.tar.gz"
 mkdir -p ~/.local/bin
 cp "botty-shop-0.1.0-$target/botty-shop" ~/.local/bin/
@@ -36,7 +36,9 @@ If `botty-shop` is not found, add `~/.local/bin` to PATH, or copy the binary to 
 cargo install botty-shop --locked
 ```
 
-[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) fetches the release archive for your platform instead of compiling:
+This builds from source and is the way to install on macOS.
+
+On Linux, [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) fetches the release archive instead of compiling; elsewhere it falls back to building from source:
 
 ```sh
 cargo binstall botty-shop
@@ -65,6 +67,6 @@ Some scripts need more: Godot 4.7 for packaged game loads, Blender for the Blend
 ## Status and compatibility
 
 - **Version.** 0.1.0 is the first public release.
-- **Platforms.** Each release is built and smoke-tested (`--version`, `key new`, `init`, `check`) on Ubuntu 22.04 x86_64 and macOS 14 on Apple silicon, with Node.js 22. The full check suite runs on Ubuntu with Node.js 22.
+- **Platforms.** Each release is built and smoke-tested (`--version`, `key new`, `init`, `check`) on Ubuntu 22.04 x86_64 and aarch64, with Node.js 22. macOS is not tested in CI. The full check suite runs on Ubuntu with Node.js 22.
 - **Catalog.** `botty.json` declares `schema_version` 1 or 2; version 2 adds nested assemblies and option rules. Any other version fails preflight with `unsupported-schema`. `botty-shop schema` prints the JSON Schema, and [botty.json](catalog.md) describes each key.
 - **Ledger.** The ledger is `.botty-shop/ledger.sqlite` in the project. Opening a ledger written before the transaction log or before signing upgrades it in place: a ledger without a log records everything it holds as one `import` transaction on its next write, and a log without signatures gains the signer columns, with its earlier transactions left unsigned and named by `verify`. Nothing is rewritten or dropped.

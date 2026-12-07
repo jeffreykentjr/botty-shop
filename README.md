@@ -17,19 +17,19 @@ Documentation: [the Botty Shop book](https://jeffreykent.dev/docs/botty-shop/).
 Download an archive for your platform from the [v0.1.0 release](https://github.com/jeffreykentjr/botty-shop/releases/tag/v0.1.0), check it against its `.sha256`, and put `botty-shop` on your `PATH`:
 
 - `botty-shop-0.1.0-x86_64-unknown-linux-gnu.tar.gz` (Linux x86_64)
-- `botty-shop-0.1.0-aarch64-apple-darwin.tar.gz` (Apple-silicon macOS)
+- `botty-shop-0.1.0-aarch64-unknown-linux-gnu.tar.gz` (Linux aarch64)
 
-Or install from crates.io:
+On macOS, or to build from source, install from crates.io:
 
 ```sh
 cargo install botty-shop --locked   # builds from source; needs Rust 1.89+
-cargo binstall botty-shop           # fetches the release archive
+cargo binstall botty-shop           # fetches the release archive on Linux
 ```
 
 Requirements:
 
 - Node.js 22.12 or later at runtime. Commands that compose or measure a car run an embedded glTF worker under `node`.
-- Linux x86_64 or Apple-silicon macOS. Windows is not supported in 0.1.0.
+- Linux x86_64 or aarch64 with glibc 2.35 or later. macOS builds from source with `cargo install` and is not tested in CI. Windows is not supported in 0.1.0.
 - Rust 1.89 or later to build from source.
 
 ## Quickstart demo

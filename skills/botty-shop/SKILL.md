@@ -9,7 +9,7 @@ Botty Shop composes game cars from revisioned GLB parts listed in a project's `b
 
 ## Setup
 
-1. Install `botty-shop` from a release archive, `cargo install botty-shop --locked` or `cargo binstall botty-shop`. Commands that compose or measure a car need Node.js 22.12 or later on `PATH`.
+1. Install `botty-shop` from a Linux x86_64 or aarch64 release archive, `cargo binstall botty-shop`, or `cargo install botty-shop --locked` (the way on macOS; needs Rust 1.89+). Commands that compose or measure a car need Node.js 22.12 or later on `PATH`.
 2. Create a key and sign as it: `botty-shop key new maker`, then `export BOTTY_SHOP_SIGNER=maker`. Keys live in `BOTTY_SHOP_KEYS`, by default `~/.config/botty-shop/keys`, never inside the project. Keys are created only with the CLI; MCP has no key tool.
 3. Make a project: `botty-shop --project DIR init` installs the starter catalog, kit and policy and pins the signer as release manager.
 4. Add other signers: `botty-shop key new inspector`, then `botty-shop --project DIR trust inspector --role inspector`.
