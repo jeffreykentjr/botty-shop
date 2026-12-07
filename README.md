@@ -2,7 +2,9 @@
 
 [![Shop checks](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml/badge.svg)](https://github.com/jeffreykentjr/botty-shop/actions/workflows/check.yml)
 
-Botty Shop is a command-line tool for game developers and pipeline engineers who build modular vehicles from revisioned 3D parts. It works as a small PLM (product lifecycle management) and QMS (quality management system) for game cars: cars are built from part revisions at named positions, changes arrive as change orders, and a candidate GLB is released only when live inspection evidence covers every requirement in the project's policy. Each released edition is frozen with its bill of materials, file digest and the decisions behind it, so you know exactly which part revisions and inspection evidence went into every car you shipped, and where-used and trace queries find every edition, build and saved car that carries a part. Coding agents can drive the same operations over MCP.
+Botty Shop assembles cars for video games from revisioned 3D parts and decides which of them may ship. It borrows the lifecycle real manufacturers use, product lifecycle management (PLM) and quality management (QMS), so every car a game ships is traceable and nothing ships without evidence. Changes arrive as change orders against a baseline, and a candidate GLB is released only when live inspection evidence covers every requirement in the project's policy. Each released edition is frozen with its bill of materials, file digest and the decisions behind it. Nonconformances and concessions record what went wrong and how it was handled, and where-used and trace queries find every edition, build and saved car that carries a part. Coding agents can drive the same operations over MCP.
+
+A supplier's oversized tire for the Panel Van is a well-formed GLB that renders and turns in the engine, and it cuts 70 mm into every wheel arch at 18° of steering lock. The fit inspection measures it, the gate refuses it, and the van ships on its stock tires.
 
 ![Rally v2, Panel Van and Paddock Sprint in the garage](book/src/figures/garage.webp)
 
@@ -152,11 +154,13 @@ The release rule is: nothing is released unless every requirement in its policy 
 - [Kani](https://github.com/model-checking/kani) checks that the fit map's car counts are exact or refused, never wrapped, and that the `--as-of` date parser never panics.
 - Dive validates recorded runs, from the proved code and the demo, against the TLA+ model.
 
+Each guarantee has a stated limit: the TLA+ models are small finite instances, the Verus proof is relative to its specification and does not cover SQLite or the geometry worker, Kani's results hold within its bounds, and run validation covers the runs it is given.
+
 `python3 tools/verify.py` runs these checks; it needs Dive, Sail and Kani. It writes a receipt for each of its three jobs (design, code and runs) to `evidence/verification/`. See the [Verification](https://jeffreykent.dev/docs/botty-shop/verification.html) chapter.
 
 ## Record integrity
 
-The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis). The ledger keeps every record as follows:
+The any-one-live support rule comes from [De Lore Is](https://github.com/jeffreykentjr/deloreis). The ledger is one SQLite file per project, linked into the executable: no server to run or lose, atomic writes that survive a crash, and a file format SQLite plans to support through 2050, so a copy of the project is its backup and its handoff. [Why SQLite](https://jeffreykent.dev/docs/botty-shop/why-sqlite.html) covers the choice and the database's history. The ledger keeps every record as follows:
 
 - SQLite triggers make the ledger append-only.
 - Every write is logged in a hash-chained transaction log and signed with an Ed25519 key that `botty.json` trusts and that is kept outside the project.

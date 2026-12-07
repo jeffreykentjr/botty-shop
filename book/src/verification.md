@@ -4,7 +4,14 @@ Botty Shop's formal work centers on one release rule:
 
 > Nothing is released unless every requirement in its policy has accepted evidence that still stands.
 
-Three jobs check the shop. Dive checks the design and real runs. To prove the code, Verus proves the release rule for every length of history, and Kani checks that the shop's car counts are exact and never wrap and that its date parser never panics.
+For a maker, this means an edition cannot ship on rejected, missing or withdrawn evidence, and that is proved of the Rust the service runs, not only tested. Four checks back it:
+
+- **Dive** model-checks the TLA+ design. `Safe` holds in every reachable state: 580 for the release model, 64 for two publishers racing for one edition name.
+- **Verus** proves the release code in `crates/release`, all 61 functions, for every input and every length of review history. `publish` publishes exactly when the model allows it.
+- **Kani** checks the shipped Rust around it: the fit map's car counts are exact or refused, never wrapped, and the `--as-of` date parser never panics.
+- **Dive** validates real runs: all 17,954 runs of up to six events through the proved transitions, and all 10 reviews the demo and tests record, are behaviors the model allows.
+
+Each check must also fail on a planted bug, so a check that passes for the wrong reason shows up. `tools/verify.py` runs them as three jobs, design, code and runs, with Verus and Kani in the code job.
 
 | Job | What it checks | Tool | Files | Receipt |
 | --- | --- | --- | --- | --- |
@@ -66,6 +73,8 @@ Exit codes: tlc (process status 0)
 ```
 
 Dive finished the search, and the rule holds in every state the model can reach.
+
+The guard matters. `verify.py design` also checks each model with the guard on `Publish` (or on the race's commit) removed, and Dive finds the violation at once: in `Release.tla`, Propose then Publish releases a candidate with no decision at all; in `EditionRace.tla`, a writer claims the name, the evidence is withdrawn, and the stale claim commits. Both counterexamples are in `design.json` under `without_guard`.
 
 ## Prove the code
 
@@ -143,7 +152,18 @@ valid: the 5-state trace validates
 
 Dive accepts every recorded run.
 
-Each job also requires a planted bug to fail.
+The runs job has its own planted bug: a build of the transitions with the publish guard removed. It generates 25,012 runs of up to six events, and Dive rejects 7,058 of them, every one at `Publish`. The shortest, Propose then Publish, is the same counterexample the design job finds.
+
+## Limits
+
+Each guarantee holds on its own terms:
+
+- **Design.** The models are small finite instances: one candidate, one inspection, two observations, and two racing writers. They check the design, not the Rust.
+- **Code.** The Verus proof is relative to its specification, `model.rs`, and its assumption that record ids are distinct, and it trusts Verus and Z3. It does not cover SQLite, the ledger code in `src/` that reads records into `Review`, the Node geometry worker, signing or the fit measurements.
+- **Kani.** Results hold within the bounds in the receipt: the small catalog shapes, ASCII strings of 10 bytes and UTF-8 strings of up to 8 bytes. Kani runs with `cargo kani`, not yet through Sail.
+- **Runs.** Trace validation checks the runs it is given. It is evidence about those runs, not a proof about all of them.
+
+The hash chain, signatures, preflight and the [ledger itself](why-sqlite.md) protect what the proved code reads.
 
 ## Related checks
 
