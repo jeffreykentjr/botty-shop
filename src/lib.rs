@@ -1192,7 +1192,8 @@ impl Session {
                 "missing-object",
                 format!(
                     "The stored GLB {sha} that {record} pins is missing from .botty-shop/objects; \
-                     restore the project directory, including .botty-shop/objects, from a complete copy"
+                     run the `propose` that composed it again, which recomposes the identical GLB, \
+                     or restore .botty-shop/objects from a complete copy"
                 ),
                 json!({"sha256": sha, "record": record, "path": relative}),
             )),

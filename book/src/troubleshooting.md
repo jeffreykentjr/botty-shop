@@ -79,7 +79,7 @@ Error: Unknown candidate rally-v9
 
 ## A stored GLB is missing
 
-`missing-object`. The ledger names a composed GLB by digest under `.botty-shop/objects`, and that file is gone, as when a project was copied without its `.botty-shop` directory. Restore the project directory, including `.botty-shop/objects`, from a complete copy.
+`missing-object`. The ledger names a composed GLB by digest under `.botty-shop/objects`, and that file is gone, as when a project was copied without its `.botty-shop` directory. Run the `propose` that composed it again: the candidate is named by its BOM digest, so this writes the identical GLB and adds no new candidate, and `verify EDITION --rebuild` then confirms the released bytes. Or restore `.botty-shop/objects` from a complete copy.
 
 ## Hand edits to signers or policy
 

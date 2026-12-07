@@ -4,7 +4,7 @@ One script runs the whole flow in a fresh directory: a Rally change order releas
 
 ## Install
 
-The demo runs scripts from the repository, so it needs a checkout as well as the binary: Rust 1.88+, Node.js 22.12+ and Python 3.11+ ([Install](install.md) lists what each is for).
+The demo runs scripts from the repository, so it needs a checkout as well as the binary: Rust 1.89+, Node.js 22.12+ and Python 3.11+ ([Install](install.md) lists what each is for).
 
 ```sh
 git clone https://github.com/jeffreykentjr/botty-shop

@@ -4,7 +4,7 @@
 
 The first public release.
 
-Requires Node.js 22.12 or later at runtime: commands that compose or measure a car run an embedded glTF worker under `node`. Builds are for Linux x86_64 and Apple-silicon macOS; Windows is not supported yet. Building from source needs Rust 1.88 or later.
+Requires Node.js 22.12 or later at runtime: commands that compose or measure a car run an embedded glTF worker under `node`. Builds are for Linux x86_64 and Apple-silicon macOS; Windows is not supported yet. Building from source needs Rust 1.89 or later.
 
 ### Parts and assemblies
 

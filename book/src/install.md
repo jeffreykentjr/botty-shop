@@ -6,7 +6,7 @@ Botty Shop is one executable, `botty-shop`. It embeds the starter kit, the catal
 
 - **Node.js 22.12 or later on PATH**, at runtime. Every command that composes or measures a car (`check`, `propose`, `inspect-fit`, `fit-map` and the rest) starts `node` to run the embedded worker. Without it they refuse with `node-not-found` or `node-too-old`; commands that only read the ledger work without Node.
 - **Linux x86_64 or macOS on Apple silicon.** Release archives are built for `x86_64-unknown-linux-gnu` and `aarch64-apple-darwin`. Windows is not supported in 0.1.0.
-- **Rust 1.88 or later**, only to build from source or install with `cargo install`.
+- **Rust 1.89 or later**, only to build from source or install with `cargo install`.
 
 ## Release archive
 

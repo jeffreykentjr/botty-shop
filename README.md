@@ -18,7 +18,7 @@ Download an archive for your platform from the [v0.1.0 release](https://github.c
 Or install from crates.io:
 
 ```sh
-cargo install botty-shop --locked   # builds from source; needs Rust 1.88+
+cargo install botty-shop --locked   # builds from source; needs Rust 1.89+
 cargo binstall botty-shop           # fetches the release archive
 ```
 
@@ -26,7 +26,7 @@ Requirements:
 
 - Node.js 22.12 or later at runtime. Commands that compose or measure a car run an embedded glTF worker under `node`.
 - Linux x86_64 or Apple-silicon macOS. Windows is not supported in 0.1.0.
-- Rust 1.88 or later to build from source.
+- Rust 1.89 or later to build from source.
 
 ## Quickstart demo
 
@@ -166,7 +166,7 @@ The any-one-live support rule comes from [De Lore Is](https://github.com/jeffrey
 
 ## Develop and test
 
-Building from a clone needs Rust 1.88+, Node.js 22.12+, Python 3.11+ and [uv](https://docs.astral.sh/uv/); the book needs mdbook 0.5.2. Godot and Blender are needed only for the engine suites and for regenerating evidence.
+Building from a clone needs Rust 1.89+, Node.js 22.12+, Python 3.11+ and [uv](https://docs.astral.sh/uv/); the book needs mdbook 0.5.2. Godot and Blender are needed only for the engine suites and for regenerating evidence.
 
 ```sh
 cargo build --locked

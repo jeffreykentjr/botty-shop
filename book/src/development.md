@@ -4,7 +4,7 @@ This appendix covers building the shop from a checkout, running its tests and fo
 
 ## Build
 
-Requires Rust 1.88+, Node.js 22.12+, Python 3.11+ and [uv](https://docs.astral.sh/uv/). SQLite is bundled; Node runs the embedded glTF worker.
+Requires Rust 1.89+, Node.js 22.12+, Python 3.11+ and [uv](https://docs.astral.sh/uv/). SQLite is bundled; Node runs the embedded glTF worker.
 
 ```sh
 cargo build --locked                     # target/debug/botty-shop
