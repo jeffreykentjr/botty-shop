@@ -1,6 +1,6 @@
 # Core model
 
-To say what is in a shipped car and who checked it, the shop keeps a record at every step from part file to released GLB. Part revisions and occurrences define what a car is made of. Release candidates and editions record what was built and what shipped, and each candidate's review chain records what people observed and decided. [The terms table](intro.md#standard-terms) maps these records to PLM/QMS vocabulary.
+To say what is in a shipped car and who checked it, the shop keeps a record at every step from part file to released GLB. Part revisions and occurrences define what a car is made of. Release candidates and editions record what was built and what shipped, and each candidate's review chain records what people observed and decided. [Standard terms](#standard-terms) maps them to PLM/QMS vocabulary.
 
 <svg role="img" aria-label="A part revision is fitted at an occurrence; resolved occurrences form a release candidate with its GLB; publishing binds an edition name to a release record. Each candidate has a review chain of observations, decisions and withdrawals, which the release record freezes." viewBox="0 0 760 240" width="100%" style="max-width:760px;font-family:sans-serif">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4d6b63"/></marker></defs>
@@ -56,6 +56,19 @@ The lifecycle runs past release, into quality problems found after a change and 
 | Who signed what shipped | Release attestation | `attest`, `provenance`, `verify` | `attestations` | [Provenance](provenance.md) |
 
 A release record freezes the review it saw, so later stages never rewrite earlier ones. Withdraw an observation after release and today's view says its decision needs review, while `verify EDITION` still replays the release as recorded.
+
+## Standard terms
+
+The book uses PLM and QMS terms where they fit. The lifecycle table above maps each stage's term to its command. These terms name the parts of a car and the requirements a release checks:
+
+| PLM/QMS term | In Botty Shop | Example |
+| --- | --- | --- |
+| Item revision | Part revision in the catalog | `nose.sport@2` |
+| BOM occurrence | Slot or occurrence path on the chassis | `Front`, `Equipment__Cargo` |
+| Variant BOM | Catalog `base` selections plus a trim | `rally` trim selects `body.rally@1` |
+| Inspection requirement | Entry in `policy.required` | `WheelFL.fit`, `car.engine` |
+
+Some commands and JSON fields use shorter names. A change order is made with `propose` and stored in the BOM as `work_order`. An inspection requirement's name is `scope` in JSON, `coverage` lists supporting evidence as `grounds`, a decision is stored with type `ruling`, and a release record is stored under `receipt_id`.
 
 ## Part revisions
 
