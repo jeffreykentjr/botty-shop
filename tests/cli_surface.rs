@@ -1,6 +1,6 @@
 //! The command-line and MCP surface: help text, tool schemas and the typed
 //! refusals a newcomer meets first (no project, no catalog, no Node, an
-//! unknown tool).
+//! unknown tool, a clone without stored objects or LFS files).
 use botty_shop::{Action, WRITES};
 use clap::Subcommand;
 use serde_json::{Value, json};
@@ -280,6 +280,76 @@ fn composing_without_a_supported_node_is_refused() {
     let listed = cli(keys.path(), &project, &["list", "candidates"]);
     let rows: Value = serde_json::from_slice(&listed.stdout).unwrap();
     assert_eq!(rows, json!([]));
+}
+
+/// A copy of a project without its stored objects, as a clone that never
+/// committed `.botty-shop/objects` holds it, and one whose part files are
+/// unfetched Git LFS pointers.
+#[test]
+fn missing_objects_and_lfs_pointers_are_refused_by_name() {
+    let keys = tempfile::tempdir().unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let project = dir.path().join("shop");
+    assert!(
+        cli(keys.path(), dir.path(), &["key", "new", "maker"])
+            .status
+            .success()
+    );
+    assert!(cli(keys.path(), &project, &["init"]).status.success());
+    let out = cli(keys.path(), &project, &["propose", "street", "--name", "s"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let proposed: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let sha = proposed["bom"]["file"]["sha256"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    let objects = project.join(".botty-shop").join("objects");
+    std::fs::remove_dir_all(&objects).unwrap();
+    let failure = refused(&cli(keys.path(), &project, &["stage", "s"]));
+    assert_eq!(failure["code"], "missing-object");
+    assert_eq!(failure["sha256"], sha.as_str());
+    assert_eq!(failure["record"], "candidate s");
+    assert_eq!(failure["path"], format!(".botty-shop/objects/{sha}"));
+    let (replies, _) = mcp(&project, &[call(1, "stage", json!({"candidate": "s"}))]);
+    assert_eq!(
+        replies[0]["result"]["structuredContent"]["code"],
+        "missing-object"
+    );
+
+    let part = project.join("parts").join("street-v1.glb");
+    std::fs::write(
+        &part,
+        "version https://git-lfs.github.com/spec/v1\n\
+         oid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393\n\
+         size 12345\n",
+    )
+    .unwrap();
+    for args in [
+        &["check", "street"][..],
+        &["propose", "street"],
+        &["fit-map"],
+    ] {
+        let failure = refused(&cli(keys.path(), &project, args));
+        assert_eq!(failure["code"], "lfs-pointer", "{args:?}");
+        assert_eq!(failure["file"], "parts/street-v1.glb", "{args:?}");
+        assert!(
+            failure["message"]
+                .as_str()
+                .unwrap()
+                .contains("git lfs pull"),
+            "{failure}"
+        );
+    }
+    let (replies, _) = mcp(&project, &[call(1, "check", json!({"trim": "street"}))]);
+    assert_eq!(
+        replies[0]["result"]["structuredContent"]["code"],
+        "lfs-pointer"
+    );
 }
 
 #[test]

@@ -804,6 +804,37 @@ fn immutable(path: &Path, bytes: &[u8]) -> Result<()> {
     fs::File::open(parent)?.sync_all()?;
     Ok(())
 }
+/// The first line of a Git LFS pointer file.
+const LFS_POINTER: &[u8] = b"version https://git-lfs.github.com/spec/v1";
+/// Refuse when a file that a worker request names under `dir` is an
+/// unfetched Git LFS pointer, before Node tries to parse it as glTF.
+fn refuse_lfs_pointers(dir: &Path, request: &Value) -> Result<()> {
+    match request {
+        Value::String(name) => {
+            let path = dir.join(name);
+            if !path.is_file() {
+                return Ok(());
+            }
+            let mut head = [0u8; LFS_POINTER.len()];
+            let read = fs::File::open(&path).and_then(|mut f| {
+                use std::io::Read as _;
+                f.read_exact(&mut head)
+            });
+            refuse_unless!(
+                read.is_err() || head != LFS_POINTER,
+                "lfs-pointer",
+                json!({"file": name}),
+                "{name} is an unfetched Git LFS pointer; run `git lfs pull` to fetch it"
+            );
+            Ok(())
+        }
+        Value::Array(items) => items.iter().try_for_each(|v| refuse_lfs_pointers(dir, v)),
+        Value::Object(fields) => fields
+            .values()
+            .try_for_each(|v| refuse_lfs_pointers(dir, v)),
+        _ => Ok(()),
+    }
+}
 /// The project file a failed adapter run could not open, from Node's
 /// `ENOENT: ..., '<path>'` message.
 fn missing_file(stderr: &str, root: &Path) -> Option<String> {
@@ -1144,9 +1175,29 @@ impl Session {
             .get_or_init(|| fs::read(self.root.join("botty.json")).ok())
             .as_ref()
     }
+    /// The stored GLB with digest `sha`, which `record` pins.
+    fn object(&self, sha: &str, record: &str) -> Result<Vec<u8>> {
+        let relative = format!(".botty-shop/objects/{sha}");
+        match fs::read(self.root.join(&relative)) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(refusal(
+                "missing-object",
+                format!(
+                    "The stored GLB {sha} that {record} pins is missing from .botty-shop/objects; \
+                     restore the project directory, including .botty-shop/objects, from a complete copy"
+                ),
+                json!({"sha256": sha, "record": record, "path": relative}),
+            )),
+            read => read.with_context(|| relative.clone()),
+        }
+    }
     fn export(&self, receipt: &Value) -> Result<()> {
         let sha = receipt["sha256"].as_str().context("Missing digest")?;
-        let bytes = fs::read(self.store().join("objects").join(sha))?;
+        let record = match (receipt["edition"].as_str(), receipt["candidate"].as_str()) {
+            (Some(edition), _) => format!("edition {edition}"),
+            (None, Some(candidate)) => format!("candidate {}", self.display(candidate)),
+            _ => "the release".into(),
+        };
+        let bytes = self.object(sha, &record)?;
         ensure!(digest(&bytes) == sha, "Export digest mismatch");
         immutable(
             &self
@@ -1221,6 +1272,7 @@ impl Session {
             }
             return Ok(value.clone());
         }
+        refuse_lfs_pointers(&self.root, &request)?;
         let value = self.compose_in(&self.root, COMPOSER, request, dest)?;
         let bytes = dest.map(fs::read).transpose()?;
         self.adapter
@@ -1760,7 +1812,12 @@ impl Session {
             FitMap {
                 replay,
                 write_rules,
-            } => self.fit_map(replay, write_rules),
+            } => {
+                // The fit worker reads every pinned source file.
+                let pinned: Vec<String> = self.catalog()?.pins.into_keys().collect();
+                refuse_lfs_pointers(&self.root, &json!(pinned))?;
+                self.fit_map(replay, write_rules)
+            }
             Coverage { candidate, .. } => {
                 self.coverage(&self.catalog()?.policy, &self.history(&candidate)?)
             }
@@ -2484,8 +2541,11 @@ impl Session {
         let sha = h.bom["file"]["sha256"]
             .as_str()
             .context("Missing export digest")?;
-        let object = self.store().join("objects").join(sha);
-        ensure!(digest(&fs::read(&object)?) == sha, "Export digest mismatch");
+        let pinned_by = format!("candidate {}", self.display(candidate));
+        ensure!(
+            digest(&self.object(sha, &pinned_by)?) == sha,
+            "Export digest mismatch"
+        );
         let relative = format!(".botty-shop/exports/{edition}.glb");
         if self.root.join(&relative).exists() {
             ensure!(

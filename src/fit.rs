@@ -304,6 +304,7 @@ impl Session {
             "Metre calibration failed"
         );
         let sha = bom["file"]["sha256"].as_str().context("Missing export")?;
+        self.object(sha, &format!("candidate {}", self.display(candidate)))?;
         let raw = self.worker(
             json!({"measure":self.store().join("objects").join(sha)}),
             None,
