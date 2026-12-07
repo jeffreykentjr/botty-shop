@@ -1,10 +1,10 @@
 # Release gating
 
-`publish` turns a candidate into a named edition, and it is the only operation that ships. It evaluates the evidence itself and succeeds only when live evidence satisfies the release policy. The result is an immutable release record of the BOM, GLB digest, policy and review history behind the decision.
+A car should ship only when the checks the release policy asks for were done and their evidence still stands. `publish`, the only operation that ships, turns a candidate into a named edition. It evaluates the evidence itself and succeeds only when live evidence satisfies the release policy. The result is an immutable release record of the BOM, GLB digest, policy and review history behind the decision.
 
 ## Worked example
 
-**Before you start:** sign as the demo's maker (`export BOTTY_SHOP_SIGNER="showcase maker"`, [Replay a release](demo.md#replay-a-release)) and make an `inspector` key (`botty-shop key new inspector`, [Signed transactions](model.md#signed-transactions)). [Your first project](first-project.md) walks the same steps with keys of your own.
+**Before you start:** sign as the demo's maker (`export BOTTY_SHOP_SIGNER="showcase maker"`, [Replay a release](demo.md#replay-a-release)) and make an `inspector` key (`botty-shop key new inspector`, [Signed transactions](model.md#signed-transactions)).
 
 Start a project from the starter catalog, which requires `WheelFL.fit` and `car.engine` inspections:
 
@@ -73,7 +73,7 @@ recorded stock/drive-2 (#5): car.engine observation by tester
 recorded stock/6 (#6): accept car.engine by reviewer, citing stock/drive-1, stock/drive-2
 ```
 
-With only the fit decision, `publish` still names `car.engine`. With both, every requirement is covered and publication succeeds:
+With both decisions recorded, every requirement is covered and publication succeeds:
 
 ```sh
 botty-shop coverage stock
@@ -111,9 +111,7 @@ Checks 3 and 4 are one Rust function, `support::gate` in [`crates/release`](http
 
 ### Live evidence
 
-An observation is live until withdrawn; one derived with `evidence --source-observation` is withdrawn with its source. A decision stands while any cited observation is live. When the last is withdrawn, it moves to `needs-review` and blocks the next release.
-
-Any-one-live comes from the support logic in [De Lore Is](https://github.com/jeffreykentjr/deloreis). It rewards redundant evidence: losing one of two independent drive tests leaves the decision standing.
+An observation is live until withdrawn; one derived with `evidence --source-observation` is withdrawn with its source. A decision stands while any cited observation is live, so a decision citing two independent drive tests survives the withdrawal of one. When the last is withdrawn, it moves to `needs-review` and blocks the next release. The any-one-live rule comes from the support logic in [De Lore Is](https://github.com/jeffreykentjr/deloreis).
 
 ### Inspection requirements
 
@@ -210,7 +208,7 @@ Error: Edition rally-v1 is immutable: it releases d390a5e (stock), not ac97d9a (
 
 ## Withdrawal after release
 
-Review continues after release. Suppose the first engine observation captured the wrong build. `withdraw` takes the observation alone, since it belongs to one candidate, and `why` shows each decision's live support and what withdrawing each cited observation would change:
+Suppose that after release you learn the first engine observation captured the wrong build. `withdraw` takes the observation alone, since it belongs to one candidate, and `why` shows each decision's live support and what withdrawing each cited observation would change:
 
 ```sh
 botty-shop withdraw stock/drive-1 inspector "Captured the wrong build"
@@ -231,7 +229,7 @@ rally-v1/6  accept by reviewer; 1 of 2 cited observations live
     if withdrawn: decision → needs-review, car.engine uncovered, gate closed, flags rally-v1
 ```
 
-The decision, `rally-v1/6`, stands on the second observation, whose withdrawal would send it to review and affect `rally-v1`. Withdraw it too, and `show` puts the edition at release beside now:
+Withdraw the second drive test too, and `show` puts the edition at release beside now:
 
 ```sh
 botty-shop withdraw stock/drive-2 tester "Steering test used the old build"
@@ -294,7 +292,7 @@ rally-v1/6  accept by reviewer; 2 of 2 cited observations live
     if withdrawn: no decision changes, car.engine stays covered, gate open
 ```
 
-At release both drive tests were live, and either alone kept the decision standing. `verify` replays the whole release from its record. It checks the BOM against the candidate and the GLB and export against their digest, cuts the review to the prefix the record froze, and runs the proved `replay` on it under the frozen policy and concessions: the gate must open and each decision must come out as recorded. It then reruns the effectivity and hold checks as of the transaction the record names:
+`verify` replays the whole release from its record. It checks the BOM against the candidate and the GLB and export against their digest, cuts the review to the prefix the record froze, and runs the proved `replay` on it under the frozen policy and concessions: the gate must open and each decision must come out as recorded. It then reruns the effectivity and hold checks as of the transaction the record names:
 
 ```sh
 botty-shop verify rally-v1
@@ -324,10 +322,8 @@ TX  HASH     TIME                      COMMAND   CHANNEL  SIGNER          RECORD
 12  bfa41e9  2026-12-05T22:34:42.374Z  withdraw  cli      tester          withdrawal rally-v1/8 of rally-v1/drive-2
 ```
 
-The refused publications wrote nothing and logged nothing. `why rally-v1 car.engine --as-of rally-v1` answers from the ledger as it stood at transaction 8, the publication.
+`why rally-v1 car.engine --as-of rally-v1` answers from the ledger as it stood at transaction 8, the publication.
 
 ## Two publishers, one name
 
-When two makers publish different inspected candidates under one name, `BEGIN IMMEDIATE` serializes them: the first binds the name, the second gets `edition-immutable`. `python3 tests/publication_race.py` races a CLI writer against an MCP writer and checks that exactly one wins.
-
-Because `publish` evaluates evidence itself, a withdrawal recorded after a maker's `coverage` check still blocks. [Verification](verification.md#check-the-design) models both cases.
+When two makers publish different inspected candidates under one name, `BEGIN IMMEDIATE` serializes them: the first binds the name, the second gets `edition-immutable`. `python3 tests/publication_race.py` races a CLI writer against an MCP writer and checks that exactly one wins. [Verification](verification.md#check-the-design) models this race and a withdrawal that lands between a maker's `coverage` check and `publish`.

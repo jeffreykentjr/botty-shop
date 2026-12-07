@@ -1,6 +1,6 @@
 # Change control
 
-Change control decides which cars a part change reaches and records which builds got it. A change request (ECR) lists alternatives against a baseline; a change order (ECO) carries one out as a new release candidate; an effectivity record limits it to one pack, platform and build range, enforced by publication and the package queue. Where-used and impact list what carries a part revision.
+When a part changes, someone has to decide which cars get it and from which build, and later find every car that carries it. That starts with a change request (ECR), which lists alternatives against a baseline. Carrying one out is a change order (ECO), a new release candidate. An effectivity record limits the change to one pack, platform and build range, and publication and the package queue enforce it. Where-used and impact list what carries a part revision.
 
 ## Worked example: a sport nose for winter Rally
 
@@ -68,7 +68,7 @@ WheelFL   wheel.fl@1
 …
 ```
 
-The candidate ID is the digest of the BOM, which holds the change order, so reissuing the same change order returns the same candidate, whether the baseline is named `rally-v1` or by its digest. The name is not part of the BOM.
+The candidate ID is the digest of the BOM, which holds the change order, so reissuing the same change order returns the same candidate under any `--name`, whether the baseline is named `rally-v1` or by its digest.
 
 Preflight rejects a change order that alters a preserved occurrence or cites a request with a different baseline, before any GLB is built:
 
@@ -119,7 +119,7 @@ An alternative with two proposals is refused with `ambiguous-handle`, which list
 
 ### Record the disposition
 
-Each alternative gets a disposition and a target (family, trim or stage). An accept applies to the candidate proposed for that alternative. When several were proposed, `resolve-request` refuses with `ambiguous-handle` and lists them, and `--candidate` names the one to accept; `show-request` lists every proposal.
+Each alternative gets a disposition and a target (family, trim or stage). An accept applies to the candidate proposed for that alternative. When several were proposed, `--candidate` names the one to accept; `show-request` lists every proposal.
 
 ```sh
 botty-shop resolve-request winter fleet artist reject family
@@ -146,7 +146,7 @@ winter   rally        accept   winter-sport  Front nose.sport@2  Try the sport n
 
 ## Effectivity
 
-`schedule` writes an effectivity record: the selection difference between two candidates, for one trim, pack, platform and inclusive build range. Here the stock nose becomes the sport nose for builds 1042 through 1099.
+`schedule` writes an effectivity record: the selection difference between two candidates, for one trim, pack, platform and inclusive build range:
 
 ```sh
 botty-shop schedule winter-nose rally-v1 rally-v2 maker "Revised grille" \
@@ -228,7 +228,7 @@ console-1081  winter console 1081  rally-v2   requires restaging  restore: Front
 desktop-1081  winter desktop 1081  rally-v2   selection current   -
 ```
 
-The console job needs restaging; the desktop job is outside the range and stays current. `--order restore` limits the queue to jobs one record affects. The queue record is unchanged, so it still shows what was staged. Effectivity now splits at build 1080:
+`--order restore` limits the queue to jobs one record affects. The queue record is unchanged, so it still shows what was staged. Effectivity now splits at build 1080:
 
 ```sh
 botty-shop orders rally winter console 1060
@@ -257,7 +257,7 @@ street-v1  released  1      Front  nose.stock@1  parts/rally-v1.glb
 rally-v1   released  1      Front  nose.stock@1  parts/rally-v1.glb
 ```
 
-Candidates still in review are listed too, with their status; rejected candidates are left out. `winter-sport`, the order the request accepted, carries the sport nose and was never published:
+Candidates still in review are listed too, with their status, and `--status unreleased` keeps only those; rejected candidates are left out. `winter-sport`, the order the request accepted, carries the sport nose and was never published:
 
 ```sh
 botty-shop where-used nose.sport@2
@@ -297,6 +297,4 @@ diamond-front  open    2      WheelFR/Tire  tire.diamond@1        parts/tire-dia
 no released edition or open candidate carries it
 ```
 
-The tire is found at both levels: the wheel assembly at `WheelFL`, then the tire inside it. Before the proposal no car carried it.
-
-`--as-of` takes an edition, `tx:N` or a UTC time and answers from the ledger as it stood then. `--status unreleased` keeps the candidates not yet released. Paths are full occurrence paths, such as `WheelFL/Tire` inside an assembly. Over MCP, `where-used {"part": "nose.stock@1", "fields": ["edition", "path", "source.file"]}` returns three columns as JSON. [`impact`](traceability.md#impact-of-a-part-revision) follows a revision into packaged builds and saved cars.
+`--as-of` takes an edition, `tx:N` or a UTC time and answers from the ledger as it stood then ([The transaction log](model.md#the-transaction-log)). Over MCP, `where-used {"part": "nose.stock@1", "fields": ["edition", "path", "source.file"]}` returns three columns as JSON. [`impact`](traceability.md#impact-of-a-part-revision) follows a revision into packaged builds and saved cars.
