@@ -1,34 +1,58 @@
 name: Shop checks
 on:
   pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 concurrency:
-  group: checks-${{ github.ref }}
+  # github.workflow names the caller when release.yml runs these checks.
+  group: checks-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  MDBOOK_VERSION: v0.5.2
+  MDBOOK_SHA256: 084e4342ba564db270108763e404a7d1f309d932651a22484e93c0dc1a071f6d
 jobs:
   shop:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Check documentation spelling
-        run: |
-          python3 -m pip install uv==0.10.0
-          uv run tools/check_english.py
-          python3 tests/check_english.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: rustup update stable --no-self-update && rustup default stable && rustup component add rustfmt clippy
-      - run: cargo fmt --check && cargo clippy --locked --workspace --all-targets -- -D warnings && cargo test --locked --workspace
-      - run: cargo test --locked -p botty-release --features weak
-      - run: cargo build --locked && python3 tools/club_racer.py && python3 tools/inspect_deliveries.py
-      - name: Lifecycle tests
+      - run: python3 -m pip install uv==0.10.0
+      - name: Install mdbook
         run: |
-          for test in workflow handles assemblies fit quality ledger publication_race concurrency handoff coachworks fleet_wheels fitmap; do
-            echo "::group::$test"
-            python3 "tests/$test.py"
-            echo "::endgroup::"
-          done
+          archive="mdbook-$MDBOOK_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          curl -sSfLO "https://github.com/rust-lang/mdBook/releases/download/$MDBOOK_VERSION/$archive"
+          echo "$MDBOOK_SHA256  $archive" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" && tar -xzf "$archive" -C "$HOME/.local/bin" mdbook && rm "$archive"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # No Godot or Blender here: their suites skip, and supplier runs its
+      # ledger steps against tools/stub_godot.py.
+      - run: python3 tools/check.py --skip geometry,web
+
+  bundles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Rebuild both geometry bundles and NOTICES.txt and fail on any diff,
+      # then run the headless web demo checks.
+      - run: python3 tools/check.py --only geometry,web
+
+  msrv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.88.0 --profile minimal --no-self-update
+      - run: cargo +1.88.0 check --locked --workspace --all-targets

@@ -1,0 +1,14 @@
+Third-party licenses for the Rust crates compiled into botty-shop.
+The embedded geometry worker's notices are in geometry/NOTICES.txt, and the
+starter kit's asset license is in kit/ASSET-LICENSE.txt.
+{{#each licenses}}
+
+================================================================================
+{{{name}}} ({{id}})
+Used by:
+{{#each used_by}}
+  {{crate.name}} {{crate.version}}
+{{/each}}
+--------------------------------------------------------------------------------
+{{{text}}}
+{{/each}}
