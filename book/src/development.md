@@ -1,6 +1,6 @@
 # Development
 
-This appendix covers building the shop from a checkout, running its tests and formal checks, building this book and regenerating [`evidence/`](https://github.com/jeffreykentjr/botty-shop/tree/main/evidence) and the figures. CI runs the [checks](#checks) on every pull request and push to `main`; the formal checks and the Godot and Blender suites run locally.
+CI runs the [checks](#checks) on every pull request and push to `main`; the formal checks and the Godot and Blender suites run locally.
 
 ## Build
 
@@ -47,7 +47,7 @@ The runner covers spelling (`uv run tools/check_english.py` and its tests), docu
 
 ## Formal checks
 
-[Verification](verification.md) explains the three jobs. [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models and validates runs against them, and [Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on [`crates/release`](https://github.com/jeffreykentjr/botty-shop/tree/main/crates/release), and [Kani](https://github.com/model-checking/kani) checks the fit map and date parser. Install them from crates.io:
+[Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models and validates runs against them, [Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on [`crates/release`](https://github.com/jeffreykentjr/botty-shop/tree/main/crates/release), and [Kani](https://github.com/model-checking/kani) checks the fit map and date parser; [Verification](verification.md) explains what each job proves. Install them from crates.io:
 
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --component rust-src

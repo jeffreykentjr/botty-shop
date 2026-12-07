@@ -1,10 +1,10 @@
 # Authoring and tools
 
-A car is defined by one catalog, `botty.json`, and the source GLBs it pins. This chapter covers writing the catalog, importing art, and the clients that drive the shop: CLI, MCP server, Blender adapter and [`tools/`](https://github.com/jeffreykentjr/botty-shop/tree/main/tools) scripts. All call the same Rust actions ([data flow](model.md#data-flow)), and every write they make is [signed](model.md#signed-transactions). The examples sign as the demo's `BOTTY_SHOP_SIGNER`; a new project from `init` pins that signer as its release manager, and a catalog written by a `prepare` script pins nobody until the first `trust`.
+A car is defined by one catalog, `botty.json`, and the source GLBs it pins. You write the catalog, bring in models from an art tool, and drive the shop from the CLI, the [MCP server](mcp.md), the Blender adapter or the [`tools/`](https://github.com/jeffreykentjr/botty-shop/tree/main/tools) scripts. Every operation is a CLI command and an MCP tool with the same name, arguments and result ([CLI reference](cli.md)). All of them call the same Rust actions ([data flow](model.md#data-flow)), and every write they make is [signed](model.md#signed-transactions). The examples sign as the demo's `BOTTY_SHOP_SIGNER`; a new project from `init` pins that signer as its release manager, and a catalog written by a `prepare` script pins nobody until the first `trust`.
 
 ## Worked example: a new trim and an option rule
 
-**Before you start:** set `BOTTY_SHOP_SIGNER` to a key of your own ([Your first project](first-project.md#make-signing-keys)); the project you start pins it as release manager.
+**Before you start:** set `BOTTY_SHOP_SIGNER` to a key of your own ([Your first project](first-project.md#make-signing-keys)).
 
 The starter sport nose (`nose.sport@2`) fits only the Rally body. Add a `sport` trim that selects it and an option rule that keeps it off other bodies. Option rules need catalog schema version 2.
 
@@ -50,8 +50,6 @@ WheelRL   wheel.rl@1
 WheelRR   wheel.rr@1
 ```
 
-`check` composes and validates without storing a candidate.
-
 On the Street body, preflight reports the rule violation:
 
 ```sh
@@ -83,7 +81,20 @@ Restore it with `truncate -s -1 parts/rally-v2.glb`. [Preflight codes](refusals.
 
 A part's `source` is a `subtree` (one node and its children) or `whole` (the rigid scene). Parts use meters, +Y up, −Z forward, −X left; a supplier part that points +Z forward sets `"forward": "+Z"` and the worker converts it. Bake shear, skins and fused geometry before import.
 
-Revise a part when its bytes, node or frame change. Once a candidate uses a revision, the ledger freezes it; after `propose sport --name sport`, pointing `nose.sport@2` at another node fails:
+Revise a part when its bytes, node or frame change. Once a candidate uses a revision, the ledger freezes it. Propose the sport trim:
+
+```sh
+botty-shop propose sport --name sport
+```
+
+```text
+stored sport (trim sport)
+candidate   866b7ec
+sha256      9471898 (202444 bytes)
+…
+```
+
+Then set `nose.sport@2`'s `"node"` to `"Body"` in `botty.json` and check again:
 
 ```sh
 botty-shop check sport
@@ -94,7 +105,7 @@ Error: Preflight found 1 violation
   [source-rebind] parts.nose.sport@2: Part revision nose.sport@2 already refers to different source inputs
 ```
 
-Undo the edit.
+Set it back to `"Front"` before going on; the next section traces a wheel through the `sport` candidate.
 
 ### Nested assemblies
 
@@ -257,10 +268,6 @@ touring: scene accepted for touring-stage by maker (candidate touring-scene)
 ```
 
 `compare` stages the request's two proposals and writes `retain.png` and `scene.png` (`--lighting dusk` for warm key, cool fill). A `shop_finish` scene property (`white-rims@1`) submits a finish change. `python3 tests/blender_order.py` runs the round trip.
-
-## CLI and MCP
-
-Every operation is a CLI command and an MCP tool with the same name, arguments and result. [CLI reference](cli.md) lists every command, and [Use from an agent](mcp.md) covers the MCP server, its results and failures.
 
 ## Helper scripts
 

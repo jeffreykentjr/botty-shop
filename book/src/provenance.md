@@ -1,6 +1,6 @@
 # Provenance
 
-From any saved car or released GLB, Botty Shop walks back to the exact source bytes the car was composed from. Every link names its signer, the report lists each signer's public key, every check runs offline on a copy of the project directory, and a release rebuilds byte for byte from what the ledger recorded.
+When a saved car or a shipped GLB looks wrong, you need the source files it came from and who signed off on each step. `provenance` walks from either one back to the exact source bytes the car was composed from and names the signer of each link, with each signer's public key. `verify --rebuild` rebuilds a release byte for byte from what the ledger recorded. Both run offline on a copy of the project directory.
 
 The chain has seven links:
 
@@ -14,7 +14,7 @@ The chain has seven links:
 | Part revisions | The signer of the first proposal that used them | The part's binding to its source bytes |
 | Pinned source files | The signer whose transaction first recorded the catalog that pinned them | The files in the project |
 
-This chapter continues in the `trace` project from [As-built traceability](traceability.md). That project comes from its own showcase run, so its receipts and envelopes differ from the demo's.
+**Before you start:** work in the `trace` project from [As-built traceability](traceability.md). It comes from its own showcase run, so its receipts and envelopes differ from the demo's.
 
 ## Signed package loads
 
@@ -84,7 +84,7 @@ predicate  SLSA provenance v1, 5 resolved dependencies, 8 byproducts
 signed     showcase maker, envelope 10f4514
 ```
 
-The statement is built from the ledger alone, so the same ledger always gives the same statement:
+The statement is built from the ledger alone:
 
 | Statement field | What Botty Shop records |
 | --- | --- |

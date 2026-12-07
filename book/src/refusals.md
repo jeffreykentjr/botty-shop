@@ -133,7 +133,7 @@ Error: Preflight found 4 violations
   [unknown-finish] finishes.chrome: Unknown finish chrome
 ```
 
-The CLI prints the violations as lines on stderr and exits 1. With `--json` it also prints the report on stdout as `{"code": "preflight", "violations": [{"code": …, "path": …, "detail": …}]}`, and MCP returns the same report as `structuredContent` with `isError: true`. Tests assert on codes.
+With `--json`, and over MCP, the report is `{"code": "preflight", "violations": [{"code": …, "path": …, "detail": …}]}`.
 
 | Area | Codes |
 | --- | --- |

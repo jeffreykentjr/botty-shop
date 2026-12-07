@@ -4,7 +4,7 @@
 
 ## Set up
 
-The operator, not the agent, makes the signing keys and pins them, because keys are created only with the CLI. These are the steps from [Your first project](first-project.md), which shows their output:
+Keys are created only with the CLI, so make and pin them before the agent starts ([Your first project](first-project.md) shows each step's output):
 
 ```sh
 botty-shop key new maker inspector
@@ -37,7 +37,7 @@ Keys are read from `~/.config/botty-shop/keys` unless `BOTTY_SHOP_KEYS` names an
 
 If `--project` names a directory without `botty.json`, the server still starts, prints the reason on stderr once, and refuses other tools with `no-catalog` or `project-not-found` until `init` runs.
 
-The agent skill [`skills/botty-shop/SKILL.md`](https://github.com/jeffreykentjr/botty-shop/blob/main/skills/botty-shop/SKILL.md) describes the workflow, handles and refusal codes for agents that load skills. Release archives include it.
+The agent skill [`skills/botty-shop/SKILL.md`](https://github.com/jeffreykentjr/botty-shop/blob/main/skills/botty-shop/SKILL.md) gives agents that load skills the commands in the order a release needs them, the record handles and the refusal codes. Release archives include it.
 
 ## A session
 
@@ -53,12 +53,12 @@ printf '%s\n' \
 ```
 
 ```text
-{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"tools":{}},"instructions":"Botty Shop composes modular game cars from the parts in this project's botty.json, keeps every review in a signed, append-only ledger and releases cars as immutable editions.\n\nWorkflow: inspect a supplier file's node and material names; check a trim and its part choices; propose it as a named candidate; compare it with its baseline; stage its GLB, look at it in the target engine and record evidence; decide each requirement policy lists; then publish an edition. list, show, history and why read what is recorded. Every tool also takes fields, top-level keys or dotted paths into the result or into each row of a table, and status, which keeps rows with that status (unreleased keeps all but released).\n\nHandles: name an edition or candidate (rally-v2), a hex prefix of six or more characters, CANDIDATE/LABEL or CANDIDATE/N for a review record (rally-v2/fit), CANDIDATE:SCOPE for the decision standing on a requirement (rally-v2:WheelFL.fit) or REQUEST:ALTERNATIVE for the candidate proposed for a request alternative (winter:rally).\n\nSigning: every write is signed. A tool that records an author or observer, such as evidence or decide, signs with the key of that name; other writes sign with the key BOTTY_SHOP_SIGNER names in this server's environment. Keys are created only with the CLI: run `botty-shop key new NAME`, then `botty-shop trust NAME --role ROLE` in the project.\n\nFailures carry a stable code in structuredContent.code, such as unsigned-write or no-catalog.","protocolVersion":"2025-06-18","serverInfo":{"name":"botty-shop","version":"0.1.0"}}}
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"tools":{}},"instructions":"Botty Shop composes modular game cars … such as unsigned-write or no-catalog.","protocolVersion":"2025-06-18","serverInfo":{"name":"botty-shop","version":"0.1.0"}}}
 ...
 {"id":3,"jsonrpc":"2.0","result":{"content":[{"text":"{\"rows\":[{\"editions\":[\"street-v1\"],\"names\":[\"street-v1\"],\"status\":\"released\"}]}","type":"text"}],"isError":false,"structuredContent":{"rows":[{"editions":["street-v1"],"names":["street-v1"],"status":"released"}]}}}
 ```
 
-The notification gets no reply. The second reply, left out above, is the `tools/list` result: 51 tools, each with an `inputSchema`, an `outputSchema` and annotations. To list names and annotations:
+The notification gets no reply. `tools/list` returns 51 tools, each with an `inputSchema`, an `outputSchema` and annotations. To list names and annotations:
 
 ```sh
 echo '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | botty-shop mcp | jq -c '.result.tools[] | {name, annotations}' | head -4
@@ -73,7 +73,7 @@ echo '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | botty-shop mcp | jq -c '
 
 ## Initialize instructions
 
-The `initialize` reply carries `instructions` that a client can show its model:
+The `initialize` reply's `instructions`, shortened in the session above, are text a client can show its model:
 
 > Botty Shop composes modular game cars from the parts in this project's botty.json, keeps every review in a signed, append-only ledger and releases cars as immutable editions.
 >
