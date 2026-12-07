@@ -14,7 +14,7 @@ Suites that need Godot (GODOT_BIN or `godot` on PATH) or Blender (BLENDER_BIN
 or `blender`) print `SKIP <suite>: <reason>` when the engine is missing.
 supplier then runs against tools/stub_godot.py instead, which covers its
 ledger steps but not the engine run. Checks that need another tool
-(cargo-deny, mdbook, uv, Node.js) skip the same way unless --require-tools
+(cargo-deny, mdbook, uv, Node.js, Chromium) skip the same way unless --require-tools
 is set. The formal checks in tools/verify.py
 are not run here; the `digests` check only confirms their receipts still
 match the models and sources.
@@ -187,6 +187,28 @@ def engine_suite(suite, binary, name, variable, required):
     run(PY, f"tests/{suite}.py")
 
 
+def chromium():
+    """A Chromium for the headless playtests: $CHROMIUM, else one on PATH."""
+    for candidate in (os.environ.get("CHROMIUM"), "chromium-browser", "chromium", "google-chrome"):
+        if candidate and shutil.which(candidate):
+            return shutil.which(candidate)
+    return None
+
+
+def showcase():
+    """The committed showcase site must match a fresh build; then play it headless."""
+    need("node", "install Node.js 22.12+")
+    directory = ROOT / "demos" / "showcase"
+    npm_ci(directory)
+    run("node", "build.mjs", "--check", cwd=directory)
+    browser = chromium()
+    if not browser:
+        if REQUIRE_TOOLS:
+            raise RuntimeError("Chromium not found; set CHROMIUM; --require-tools is set")
+        raise Skip("Chromium not found; set CHROMIUM to run the showcase playtests")
+    run("node", "tests/playtest.mjs", "--no-shots", cwd=directory, env={"CHROMIUM": browser})
+
+
 def checks(args):
     """(name, needs the debug binary, slow, action) in run order."""
 
@@ -225,6 +247,7 @@ def checks(args):
         ("book", False, False, book),
         ("geometry", False, False, geometry),
         ("web", False, False, web),
+        ("showcase", False, True, showcase),
     ]
     return items
 

@@ -1,0 +1,21 @@
+{
+  "name": "juice-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Game-feel primitives on a supplied clock and RNG: trauma shake, tweens, hit pause, squash, flash, number roll and three event tiers.",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./three": { "types": "./src/three.d.ts", "default": "./src/three.js" },
+    "./recipes": { "types": "./src/recipes.d.ts", "default": "./src/recipes.js" },
+    "./lint": { "types": "./src/lint.d.ts", "default": "./src/lint.js" }
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "demo": "node demo/run.mjs",
+    "demo:serve": "node demo/serve.mjs",
+    "gate": "node bin/juice-gate.mjs fixtures/events.json",
+    "gate:negative": "node bin/juice-gate.mjs --expect-fail fixtures/negative/no-feedback.json fixtures/negative/constant-shake.json fixtures/negative/flat-tiers.json"
+  },
+  "engines": { "node": ">=20" }
+}

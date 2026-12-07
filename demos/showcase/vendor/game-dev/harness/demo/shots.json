@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "seed": 7,
+  "settle_frames": 2,
+  "viewports": [[1280, 800], [1920, 1080], [390, 844]],
+  "text_scales": [1, 2],
+  "shots": [
+    { "id": "noon" },
+    { "id": "dusk", "advance_ms": 15000, "viewports": [[1280, 800]], "text_scales": [1] },
+    { "id": "night", "advance_ms": 30000, "viewports": [[1280, 800]], "text_scales": [1] },
+    { "id": "dawn", "advance_ms": 45000, "viewports": [[1280, 800]], "text_scales": [1] },
+    { "id": "after-release", "steps": [{ "act": { "type": "release" } }, { "advance_ms": 1000 }, { "act": { "type": "hold" } }, { "advance_ms": 1000 }],
+      "viewports": [[1280, 800], [390, 844]] }
+  ]
+}

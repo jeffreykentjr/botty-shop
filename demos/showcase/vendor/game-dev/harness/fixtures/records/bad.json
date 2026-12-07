@@ -1,0 +1,341 @@
+{
+ "version": 1,
+ "url": "http://127.0.0.1:5173/demo/index.html?bad=late%2Cwordy%2Cstale%2Clock&clock=fixed&seed=7",
+ "seed": 7,
+ "clock": "fixed",
+ "viewport": [
+  1280,
+  800
+ ],
+ "gap_ms": 100,
+ "route": "first-minute-bad",
+ "start": {
+  "at_ms": 0,
+  "key": "t0|w4|d0|r7",
+  "legal_count": 2,
+  "prompt": "Press Release to water the field.",
+  "hotspot": "btn-release",
+  "words": 97,
+  "agreement": [],
+  "draw_calls": 9,
+  "programs": 1,
+  "ready_ms": 136
+ },
+ "steps": [
+  {
+   "i": 0,
+   "kind": "act",
+   "at_ms": 0,
+   "idle_ms": 0,
+   "legal_before": 2,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/000-before.png",
+   "action": {
+    "type": "release"
+   },
+   "ok": true,
+   "feedback_ms": null,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.000331,
+   "frame_after": "frames/000-after.png",
+   "key": "t1|w1|d3|r7",
+   "legal_count": 0,
+   "prompt": "Press Release to water the field.",
+   "hotspot": "btn-release",
+   "expects": {
+    "type": "release"
+   },
+   "agreement": [
+    "prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)"
+   ],
+   "draw_calls": 9,
+   "programs": 1
+  },
+  {
+   "i": 1,
+   "kind": "act",
+   "at_ms": 6000,
+   "idle_ms": 5900,
+   "legal_before": 1,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/001-before.png",
+   "action": {
+    "type": "hold"
+   },
+   "ok": true,
+   "feedback_ms": null,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.000514,
+   "frame_after": "frames/001-after.png",
+   "key": "t2|w2|d3|r1025555898",
+   "legal_count": 0,
+   "prompt": "Press Release to water the field.",
+   "hotspot": "btn-release",
+   "expects": {
+    "type": "release"
+   },
+   "agreement": [
+    "prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)"
+   ],
+   "draw_calls": 15,
+   "programs": 1
+  },
+  {
+   "i": 2,
+   "kind": "act",
+   "at_ms": 12000,
+   "idle_ms": 5900,
+   "legal_before": 1,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/002-before.png",
+   "action": {
+    "type": "hold"
+   },
+   "ok": true,
+   "feedback_ms": null,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.000573,
+   "frame_after": "frames/002-after.png",
+   "key": "t3|w4|d3|r3923423697",
+   "legal_count": 0,
+   "prompt": "Press Release to water the field.",
+   "hotspot": "btn-release",
+   "expects": {
+    "type": "release"
+   },
+   "agreement": [],
+   "draw_calls": 15,
+   "programs": 1
+  },
+  {
+   "i": 3,
+   "kind": "act",
+   "at_ms": 18000,
+   "idle_ms": 5900,
+   "legal_before": 2,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/003-before.png",
+   "action": {
+    "type": "release"
+   },
+   "ok": true,
+   "feedback_ms": 16.667,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.003199,
+   "frame_after": "frames/003-after.png",
+   "key": "t4|w1|d6|r3923423697",
+   "legal_count": 0,
+   "prompt": "Press Release to water the field.",
+   "hotspot": "btn-release",
+   "expects": {
+    "type": "release"
+   },
+   "agreement": [
+    "prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)"
+   ],
+   "draw_calls": 15,
+   "programs": 1
+  },
+  {
+   "i": 4,
+   "kind": "act",
+   "at_ms": 24000,
+   "idle_ms": 5900,
+   "legal_before": 1,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/004-before.png",
+   "action": {
+    "type": "hold"
+   },
+   "ok": true,
+   "feedback_ms": null,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.000155,
+   "frame_after": "frames/004-after.png",
+   "key": "t5|w2|d6|r2630631676",
+   "legal_count": 0,
+   "prompt": "Press Release to water the field.",
+   "hotspot": "btn-release",
+   "expects": {
+    "type": "release"
+   },
+   "agreement": [
+    "prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)"
+   ],
+   "draw_calls": 21,
+   "programs": 1
+  },
+  {
+   "i": 5,
+   "kind": "act",
+   "at_ms": 30000,
+   "idle_ms": 5900,
+   "legal_before": 1,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/005-before.png",
+   "action": {
+    "type": "hold"
+   },
+   "ok": true,
+   "feedback_ms": null,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.000448,
+   "frame_after": "frames/005-after.png",
+   "key": "t6|w3|d6|r3981355051",
+   "legal_count": 0,
+   "prompt": "Press Release to water the field.",
+   "hotspot": "btn-release",
+   "expects": {
+    "type": "release"
+   },
+   "agreement": [],
+   "draw_calls": 21,
+   "programs": 1
+  },
+  {
+   "i": 6,
+   "kind": "act",
+   "at_ms": 36000,
+   "idle_ms": 5900,
+   "legal_before": 2,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/006-before.png",
+   "action": {
+    "type": "release"
+   },
+   "ok": true,
+   "feedback_ms": null,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.000759,
+   "frame_after": "frames/006-after.png",
+   "key": "t7|w0|d9|r3981355051",
+   "legal_count": 0,
+   "prompt": "Press Release to water the field.",
+   "hotspot": "btn-release",
+   "expects": {
+    "type": "release"
+   },
+   "agreement": [
+    "prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)"
+   ],
+   "draw_calls": 21,
+   "programs": 1
+  }
+ ],
+ "end": {
+  "at_ms": 36100,
+  "key": "t7|w0|d9|r3981355051",
+  "over": true,
+  "is_win": true,
+  "is_loss": false,
+  "score": 9,
+  "ended": null
+ },
+ "errors": [],
+ "run_row": {
+  "policy": "guided",
+  "seed": 7,
+  "context": "lower-field-01",
+  "initial": "t0|w4|d0|r7",
+  "at": 7,
+  "ending": "win",
+  "values": {
+   "score": 9
+  },
+  "actions": [
+   {
+    "type": "release"
+   },
+   {
+    "type": "hold"
+   },
+   {
+    "type": "hold"
+   },
+   {
+    "type": "release"
+   },
+   {
+    "type": "hold"
+   },
+   {
+    "type": "hold"
+   },
+   {
+    "type": "release"
+   }
+  ],
+  "slices": [
+   0.182,
+   0.182,
+   0.2,
+   0.222,
+   0.222,
+   0.125,
+   0.143,
+   0.143,
+   0.167,
+   0
+  ]
+ },
+ "first_minute": {
+  "ok": false,
+  "metrics": {
+   "time_to_first_input_ms": 0,
+   "words_before_first_action": 97,
+   "feedback_ms_worst": null,
+   "feedback_steps_measured": 7,
+   "time_to_first_decision_ms": null,
+   "agreement_problems": 5,
+   "longest_idle_ms": 5900,
+   "steps": 7
+  },
+  "thresholds": {
+   "first_input_ms": 30000,
+   "words": 40,
+   "feedback_ms": 100,
+   "first_decision_ms": 90000,
+   "idle_ms": 5000
+  },
+  "problems": [
+   "97 words on screen before the first action, limit 40",
+   "step 0 {\"type\":\"release\"}: no visible change within 100 ms",
+   "step 1 {\"type\":\"hold\"}: no visible change within 100 ms",
+   "step 2 {\"type\":\"hold\"}: no visible change within 100 ms",
+   "step 4 {\"type\":\"hold\"}: no visible change within 100 ms",
+   "step 5 {\"type\":\"hold\"}: no visible change within 100 ms",
+   "step 6 {\"type\":\"release\"}: no visible change within 100 ms",
+   "no unprompted choice between two or more actions was reached",
+   "step 0: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+   "step 1: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+   "step 3: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+   "step 4: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+   "step 6: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+   "longest idle gap 5900 ms, limit 5000 ms"
+  ]
+ },
+ "ok": false,
+ "problems": [
+  "first minute: 97 words on screen before the first action, limit 40",
+  "first minute: step 0 {\"type\":\"release\"}: no visible change within 100 ms",
+  "first minute: step 1 {\"type\":\"hold\"}: no visible change within 100 ms",
+  "first minute: step 2 {\"type\":\"hold\"}: no visible change within 100 ms",
+  "first minute: step 4 {\"type\":\"hold\"}: no visible change within 100 ms",
+  "first minute: step 5 {\"type\":\"hold\"}: no visible change within 100 ms",
+  "first minute: step 6 {\"type\":\"release\"}: no visible change within 100 ms",
+  "first minute: no unprompted choice between two or more actions was reached",
+  "first minute: step 0: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+  "first minute: step 1: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+  "first minute: step 3: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+  "first minute: step 4: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+  "first minute: step 6: prompt asks for {\"type\":\"release\"}, which is not a legal action (stale prompt)",
+  "first minute: longest idle gap 5900 ms, limit 5000 ms"
+ ]
+}

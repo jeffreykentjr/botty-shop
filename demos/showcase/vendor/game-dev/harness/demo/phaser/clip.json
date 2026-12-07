@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "fold",
+  "seed": 3,
+  "fps": 30,
+  "seconds": 3,
+  "viewport": [640, 360],
+  "stills": [0, 45, 89],
+  "at": [
+    { "frame": 5, "act": { "type": "walk", "x": 180, "y": 250 } },
+    { "frame": 10, "act": { "type": "herd", "dx": -1, "dy": -0.5 } },
+    { "frame": 20, "act": { "type": "herd", "dx": -1, "dy": -0.5 } },
+    { "frame": 30, "act": { "type": "herd", "dx": -1, "dy": -0.5 } },
+    { "frame": 40, "act": { "type": "herd", "dx": -1, "dy": -0.5 } },
+    { "frame": 50, "act": { "type": "herd", "dx": -1, "dy": -0.5 } },
+    { "frame": 60, "input": { "kind": "click", "selector": "#btn-pen" } },
+    { "frame": 70, "input": { "kind": "click", "x": 420, "y": 230 } }
+  ]
+}

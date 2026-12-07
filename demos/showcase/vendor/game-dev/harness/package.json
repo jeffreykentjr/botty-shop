@@ -1,0 +1,36 @@
+{
+  "name": "gd-harness",
+  "version": "1.0.0",
+  "description": "window.__game installer, Playwright capture, clip, route and diff commands, and pixel graders.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./src/install.d.mts",
+      "default": "./src/install.mjs"
+    },
+    "./phaser": {
+      "types": "./src/phaser.d.mts",
+      "default": "./src/phaser.mjs"
+    }
+  },
+  "bin": {
+    "gd-capture": "bin/gd-capture.mjs",
+    "gd-route": "bin/gd-route.mjs",
+    "gd-diff": "bin/gd-diff.mjs",
+    "gd-first-minute": "bin/gd-first-minute.mjs",
+    "gd-telemetry": "bin/gd-telemetry.mjs",
+    "gd-clip": "bin/gd-clip.mjs"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\" && python3 -m unittest discover -s tests -p 'test_*.py'",
+    "test:unit": "node --test tests/unit.test.mjs tests/engine.test.mjs && python3 -m unittest discover -s tests -p 'test_*.py'",
+    "demo": "node demo/run.mjs --variant good",
+    "gate": "node demo/run.mjs --variant good",
+    "gate:bad": "node demo/run.mjs --variant bad"
+  },
+  "devDependencies": {
+    "phaser": "4.2.1",
+    "playwright": "1.65.1"
+  }
+}

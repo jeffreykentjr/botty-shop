@@ -1,0 +1,320 @@
+{
+ "version": 1,
+ "url": "http://127.0.0.1:5173/demo/index.html?clock=fixed&seed=7",
+ "seed": 7,
+ "clock": "fixed",
+ "viewport": [
+  1280,
+  800
+ ],
+ "gap_ms": 100,
+ "route": "first-minute",
+ "start": {
+  "at_ms": 0,
+  "key": "t0|w4|d0|r7",
+  "legal_count": 2,
+  "prompt": "Press Release to water the field.",
+  "hotspot": "btn-release",
+  "words": 21,
+  "agreement": [],
+  "draw_calls": 9,
+  "programs": 1,
+  "ready_ms": 269
+ },
+ "steps": [
+  {
+   "i": 0,
+   "kind": "act",
+   "at_ms": 0,
+   "idle_ms": 0,
+   "legal_before": 2,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/000-before.png",
+   "action": {
+    "type": "release"
+   },
+   "ok": true,
+   "feedback_ms": 16.667,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.058453,
+   "frame_after": "frames/000-after.png",
+   "key": "t1|w1|d3|r7",
+   "legal_count": 1,
+   "prompt": "Press Hold to let the reservoir fill.",
+   "hotspot": "btn-hold",
+   "expects": {
+    "type": "hold"
+   },
+   "agreement": [],
+   "draw_calls": 16,
+   "programs": 1
+  },
+  {
+   "i": 1,
+   "kind": "act",
+   "at_ms": 100,
+   "idle_ms": 0,
+   "legal_before": 1,
+   "guided": true,
+   "programs_before": 1,
+   "frame_before": "frames/001-before.png",
+   "action": {
+    "type": "hold"
+   },
+   "ok": true,
+   "feedback_ms": 16.667,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.018511,
+   "frame_after": "frames/001-after.png",
+   "key": "t2|w2|d3|r1025555898",
+   "legal_count": 1,
+   "prompt": "Deliver 9 before turn 12. Keep the reservoir under 9.",
+   "hotspot": null,
+   "expects": null,
+   "agreement": [],
+   "draw_calls": 17,
+   "programs": 1
+  },
+  {
+   "i": 2,
+   "kind": "act",
+   "at_ms": 200,
+   "idle_ms": 0,
+   "legal_before": 1,
+   "guided": false,
+   "programs_before": 1,
+   "frame_before": "frames/002-before.png",
+   "action": {
+    "type": "release"
+   },
+   "ok": false,
+   "reason": "needs 3 water",
+   "key": "t2|w2|d3|r1025555898",
+   "legal_count": 1,
+   "prompt": "Deliver 9 before turn 12. Keep the reservoir under 9.",
+   "hotspot": null,
+   "expects": null,
+   "agreement": [],
+   "draw_calls": 17,
+   "programs": 1
+  },
+  {
+   "i": 3,
+   "kind": "input",
+   "at_ms": 300,
+   "idle_ms": 0,
+   "legal_before": 1,
+   "guided": false,
+   "programs_before": 1,
+   "frame_before": "frames/003-before.png",
+   "input": {
+    "kind": "click",
+    "selector": "#btn-hold"
+   },
+   "action": {
+    "type": "hold"
+   },
+   "ok": true,
+   "feedback_ms": 16.667,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.020579,
+   "frame_after": "frames/003-after.png",
+   "key": "t3|w4|d3|r3923423697",
+   "legal_count": 2,
+   "prompt": "Deliver 9 before turn 12. Keep the reservoir under 9.",
+   "hotspot": null,
+   "expects": null,
+   "agreement": [],
+   "draw_calls": 16,
+   "programs": 1
+  },
+  {
+   "i": 4,
+   "kind": "input",
+   "at_ms": 400,
+   "idle_ms": 0,
+   "legal_before": 2,
+   "guided": false,
+   "programs_before": 1,
+   "frame_before": "frames/004-before.png",
+   "input": {
+    "kind": "key",
+    "key": "r"
+   },
+   "action": {
+    "type": "release"
+   },
+   "ok": true,
+   "feedback_ms": 16.667,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.053544,
+   "frame_after": "frames/004-after.png",
+   "key": "t4|w1|d6|r3923423697",
+   "legal_count": 1,
+   "prompt": "Deliver 9 before turn 12. Keep the reservoir under 9.",
+   "hotspot": null,
+   "expects": null,
+   "agreement": [],
+   "draw_calls": 23,
+   "programs": 1
+  },
+  {
+   "i": 5,
+   "kind": "act",
+   "at_ms": 500,
+   "idle_ms": 0,
+   "legal_before": 1,
+   "guided": false,
+   "programs_before": 1,
+   "frame_before": "frames/005-before.png",
+   "action": {
+    "type": "hold"
+   },
+   "ok": true,
+   "feedback_ms": 16.667,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.012654,
+   "frame_after": "frames/005-after.png",
+   "key": "t5|w2|d6|r2630631676",
+   "legal_count": 1,
+   "prompt": "Deliver 9 before turn 12. Keep the reservoir under 9.",
+   "hotspot": null,
+   "expects": null,
+   "agreement": [],
+   "draw_calls": 23,
+   "programs": 1
+  },
+  {
+   "i": 6,
+   "kind": "act",
+   "at_ms": 600,
+   "idle_ms": 0,
+   "legal_before": 1,
+   "guided": false,
+   "programs_before": 1,
+   "frame_before": "frames/006-before.png",
+   "action": {
+    "type": "hold"
+   },
+   "ok": true,
+   "feedback_ms": 16.667,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.013346,
+   "frame_after": "frames/006-after.png",
+   "key": "t6|w3|d6|r3981355051",
+   "legal_count": 2,
+   "prompt": "Deliver 9 before turn 12. Keep the reservoir under 9.",
+   "hotspot": null,
+   "expects": null,
+   "agreement": [],
+   "draw_calls": 23,
+   "programs": 1
+  },
+  {
+   "i": 7,
+   "kind": "act",
+   "at_ms": 700,
+   "idle_ms": 0,
+   "legal_before": 2,
+   "guided": false,
+   "programs_before": 1,
+   "frame_before": "frames/007-before.png",
+   "action": {
+    "type": "release"
+   },
+   "ok": true,
+   "feedback_ms": 16.667,
+   "feedback_window_ms": 100,
+   "changed_fraction": 0.041119,
+   "frame_after": "frames/007-after.png",
+   "key": "t7|w0|d9|r3981355051",
+   "legal_count": 0,
+   "prompt": "The field is watered.",
+   "hotspot": null,
+   "expects": null,
+   "agreement": [],
+   "draw_calls": 29,
+   "programs": 1
+  }
+ ],
+ "end": {
+  "at_ms": 800,
+  "key": "t7|w0|d9|r3981355051",
+  "over": true,
+  "is_win": true,
+  "is_loss": false,
+  "score": 9,
+  "ended": "over"
+ },
+ "errors": [],
+ "run_row": {
+  "policy": "recorded",
+  "seed": 7,
+  "context": "lower-field-01",
+  "initial": "t0|w4|d0|r7",
+  "at": 7,
+  "ending": "win",
+  "values": {
+   "score": 9
+  },
+  "actions": [
+   {
+    "type": "release"
+   },
+   {
+    "type": "hold"
+   },
+   {
+    "type": "hold"
+   },
+   {
+    "type": "release"
+   },
+   {
+    "type": "hold"
+   },
+   {
+    "type": "hold"
+   },
+   {
+    "type": "release"
+   }
+  ],
+  "slices": [
+   0.182,
+   0.182,
+   0.2,
+   0.222,
+   0.222,
+   0.125,
+   0.143,
+   0.143,
+   0.167,
+   0
+  ]
+ },
+ "first_minute": {
+  "ok": true,
+  "metrics": {
+   "time_to_first_input_ms": 0,
+   "words_before_first_action": 21,
+   "feedback_ms_worst": 16.667,
+   "feedback_steps_measured": 7,
+   "time_to_first_decision_ms": 400,
+   "agreement_problems": 0,
+   "longest_idle_ms": 0,
+   "steps": 8
+  },
+  "thresholds": {
+   "first_input_ms": 30000,
+   "words": 40,
+   "feedback_ms": 100,
+   "first_decision_ms": 90000,
+   "idle_ms": 5000
+  },
+  "problems": []
+ },
+ "ok": true,
+ "problems": []
+}

@@ -1,0 +1,7 @@
+{
+  "events": {
+    "select": { "tier": 1, "sound": "tick" },
+    "footstep": { "tier": 2, "sound": "step", "maxPerSec": 4 },
+    "rumble": { "tier": 3, "sound": "rumble" }
+  }
+}

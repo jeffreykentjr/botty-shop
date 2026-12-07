@@ -1,0 +1,14 @@
+Botty Shop showcase: third-party notices
+
+The showcase code is part of Botty Shop and is MIT licensed (see LICENSE in
+the repository). It bundles or serves the following works.
+
+- three.js 0.187.0, MIT license (text below).
+- Rapier 0.21.0 (@dimforge/rapier3d-compat), Apache License 2.0 (text below).
+- Barlow and Barlow Condensed, SIL Open Font License 1.1 (text below).
+- Coachworks parts from Botty Shop's kits/coachworks, MIT license (text below).
+- The harness and juice-kit game kits by Jeffrey Kent, MIT license (text
+  below).
+- Sound effects cut from Kenney's Impact Sounds and Interface Sounds
+  (www.kenney.nl), Creative Commons Zero 1.0. No notice is required; credit
+  is given here because it is due.

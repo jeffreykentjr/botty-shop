@@ -1,0 +1,13 @@
+{
+  "events": {
+    "select": { "tier": 1, "sound": "tick", "note": "hover and select" },
+    "refuse": { "tier": 1, "sound": "refuse", "text": "not enough", "squash": -0.06 },
+    "commit": { "tier": 1, "sound": "commit", "text": "committed" },
+    "flock-startle": { "tier": 1, "sound": "flock-startle" },
+    "gate-latch": { "tier": 2, "sound": "latch", "particles": "dust", "trauma": 0, "note": "local latch beat, no camera shake" },
+    "consequence": { "tier": 2, "sound": "consequence", "particles": "dust", "maxPerSec": 1 },
+    "wolf-lunge": { "tier": 2, "sound": "lunge", "particles": "dust", "maxPerSec": 1, "actor": "threat", "telegraphMs": 450 },
+    "whistle": { "tier": 1, "sound": "whistle", "actor": "player", "anticipationMs": 50 },
+    "season-end": { "tier": 3, "sound": "season-end", "particles": "leaves", "maxPerSec": 0.2 }
+  }
+}
