@@ -1,4 +1,4 @@
-"""Print the GitHub release notes for one version: a short lead, then its CHANGELOG.md section.
+"""Print the GitHub release notes for one version: its CHANGELOG.md section, then a pointer to the book.
 
     python3 scripts/release-notes.py 0.1.0 > notes.md
 
@@ -9,14 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-LEAD = """\
-**Botty Shop is a command-line tool and MCP server for building video game cars from 3D parts.**
-
-```sh
-cargo install botty-shop --locked
-```
-
-The [book](https://jeffreykent.dev/docs/botty-shop/) starts with a five-minute demo and a first project."""
+FOOT = "Start with the [book](https://jeffreykent.dev/docs/botty-shop/): a five-minute demo, then your first project."
 
 version = sys.argv[1]
 lines = (Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text().splitlines()
@@ -32,6 +25,6 @@ end = next(
 body = "\n".join(lines[start + 1 : end]).strip()
 if not body:
     sys.exit(f"CHANGELOG.md's section for {version} is empty")
-print(LEAD)
-print()
 print(body)
+print()
+print(FOOT)
