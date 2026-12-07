@@ -1,6 +1,6 @@
 # Use from an agent
 
-`botty-shop mcp` serves every other command except `key` as an MCP tool over stdio, with the same names, arguments and results as the CLI. A coding agent can check, propose, inspect, decide and publish through it; each write is signed and logged like a CLI write.
+`botty-shop mcp` serves every other command except `key` as an MCP tool over stdio, with the same names, arguments and results as the CLI. A coding agent runs the whole release process through it; each write is signed and logged like a CLI write.
 
 ## Set up
 

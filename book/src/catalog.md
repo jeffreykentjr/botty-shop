@@ -47,7 +47,7 @@ Parts use meters, +Y up, −Z forward, −X left. Once a candidate uses a revisi
 | Field | Required | Holds |
 | --- | --- | --- |
 | `required` | yes | requirement names that need a live accept decision before `publish`, such as `WheelFL.fit` |
-| `requirements` | no | conditions per requirement (below) |
+| `requirements` | no | conditions per requirement |
 | `concessions` | no | the role that may grant a [concession](nonconformance.md#concession) on a requirement, such as `"car.clearance": "quality"` |
 
 Each entry in `requirements` restricts which observations meet it ([Requirement conditions](inspection.md#requirement-conditions)):
@@ -100,4 +100,4 @@ Keyed by the name each signer signs as:
 | `public_key` | yes | the Ed25519 public key as 64 hex digits |
 | `roles` | no | roles such as `maker`, `inspector`, `release-manager` or `packager`; a requirement's `approver_role` and a policy's `concessions` name one of these |
 
-`init` pins `BOTTY_SHOP_SIGNER` as `release-manager`. A catalog that pins nobody, such as one a `prepare` script wrote, refuses every write with `no-signers` until a `trust` pins the signer running it. The catalog must keep at least one release manager. `register-load` accepts loads signed by a `packager`, and `attest` takes a release manager. [Signed transactions](model.md#signed-transactions) explains how the ledger checks each signature against the signers in force when it was written.
+`init` pins `BOTTY_SHOP_SIGNER` as `release-manager`. A catalog that pins nobody, such as one a `prepare` script wrote, refuses every write with `no-signers` until a `trust` pins the signer running it. The catalog must keep at least one release manager. `register-load` accepts loads signed by a `packager`, and `attest` takes a release manager. The ledger checks each signature against the signers in force when it was written ([Signed transactions](model.md#signed-transactions)).

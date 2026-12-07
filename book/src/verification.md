@@ -4,7 +4,7 @@ A maker who ships a car needs to know it could not have skipped inspection. Test
 
 > Nothing is released unless every requirement in its policy has accepted evidence that still stands.
 
-So an edition cannot ship on rejected, missing or withdrawn evidence. [`tools/verify.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/verify.py) checks the rule in three jobs: the design as a TLA+ model, the Rust the service runs, and runs that Rust produced. Each job also plants a bug and must fail on it, so a check that passes for the wrong reason shows up.
+[`tools/verify.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/verify.py) runs three jobs. Each one also plants a bug and must fail on it, so a check that passes for the wrong reason shows up.
 
 | Job | What it checks | Tool | Files | Receipt |
 | --- | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Safe == IF frozen.decision = "empty" THEN TRUE ELSE
         /\ (~frozen.policy \/ (frozen.decision = "accept" /\ frozen.evidence))
 ```
 
-Once something is published, it was not rejected, and if the inspection was required it was accepted on evidence that still stood. [`models/EditionRace.tla`](https://github.com/jeffreykentjr/botty-shop/blob/main/models/EditionRace.tla) applies the same rule to two writers racing to publish one edition name, where the evidence, the build window or the concession can lapse before the winning write.
+[`models/EditionRace.tla`](https://github.com/jeffreykentjr/botty-shop/blob/main/models/EditionRace.tla) applies the same rule to two writers racing to publish one edition name, where the evidence, the build window or the concession can lapse before the winning write.
 
 Dive checks each model by visiting every state it can reach:
 
@@ -105,7 +105,7 @@ The same job runs the harnesses in `src/fitmap.rs` and `src/replay.rs` with `car
 
 ## Check real runs
 
-The proof covers `crates/release`; the service code that records reviews in the ledger and reads them back is outside it. This job checks that what actually ran is a behavior the model allows. `dive validate-trace` reads a run as a trace of model states and checks that the first state is a starting state, that every step is one of the model's actions and that each step's label names the action it took.
+The proof covers `crates/release` but not the service code in `src/` that records reviews in the ledger and reads them back into `Review`. To cover that code, `dive validate-trace` reads a run as a trace of model states and checks that the first state is a starting state, that every step is one of the model's actions and that each step's label names the action it took.
 
 It checks runs from two places:
 
@@ -143,9 +143,8 @@ The runs job has its own planted bug: a build of the transitions with the publis
 
 ## Limits
 
-- **Design.** The models are small finite instances: one candidate, one inspection, two observations, and two racing writers. They check the design, not the Rust.
-- **Code.** The Verus proof is relative to its specification, `model.rs`, and its assumption that record ids are distinct, and it trusts Verus and Z3. It does not cover SQLite, the ledger code in `src/` that reads records into `Review`, the Node geometry worker, signing or the fit measurements.
+- **Design.** The models are small finite instances: one candidate, one inspection, two observations, and two racing writers.
+- **Code.** The Verus proof is relative to its specification, `model.rs`, and its assumption that record ids are distinct, and it trusts Verus and Z3. It does not cover SQLite, the ledger code in `src/`, the Node geometry worker, signing or the fit measurements.
 - **Kani.** Results hold within the bounds in the receipt: the small catalog shapes, ASCII strings of 10 bytes and UTF-8 strings of up to 8 bytes. Kani runs with `cargo kani`, not yet through Sail.
-- **Runs.** Trace validation covers the runs it is given: every schedule of up to six events through the transitions, and the reviews the demo and tests record.
-
-Other checks protect what the proved code reads. [Preflight](refusals.md#preflight-codes) refuses a catalog that breaks its own rules, the [append-only ledger](model.md#append-only-ledger) and its [signed transactions](model.md#signed-transactions) refuse edited or unsigned records, [the fit map](inspection.md#every-orderable-car-the-fit-map) measures the parts, and [release attestations](provenance.md#release-attestations) tie a released GLB to its record.
+- **Runs.** Schedules longer than six events, and reviews that neither the demo nor the tests record, are not validated.
+- **Inputs.** The proved code trusts what it reads. [Preflight](refusals.md#preflight-codes) refuses a catalog that breaks its own rules, the [append-only ledger](model.md#append-only-ledger) and its [signed transactions](model.md#signed-transactions) refuse edited or unsigned records, [the fit map](inspection.md#every-orderable-car-the-fit-map) measures the parts, and [release attestations](provenance.md#release-attestations) tie a released GLB to its record.

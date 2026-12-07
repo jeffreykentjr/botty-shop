@@ -1,6 +1,6 @@
 # Authoring and tools
 
-A car is defined by one catalog, `botty.json`, and the source GLBs it pins. You write the catalog, bring in models from an art tool, and drive the shop from the CLI, the [MCP server](mcp.md), the Blender adapter or the [`tools/`](https://github.com/jeffreykentjr/botty-shop/tree/main/tools) scripts. Every operation is a CLI command and an MCP tool with the same name, arguments and result ([CLI reference](cli.md)). All of them call the same Rust actions ([data flow](model.md#data-flow)), and every write they make is [signed](model.md#signed-transactions). The examples sign as the demo's `BOTTY_SHOP_SIGNER`; a new project from `init` pins that signer as its release manager, and a catalog written by a `prepare` script pins nobody until the first `trust`.
+A car is defined by one catalog, `botty.json`, and the source GLBs it pins. You write the catalog, bring in models from an art tool, and drive the shop from the CLI, the [MCP server](mcp.md), the Blender adapter or the [`tools/`](https://github.com/jeffreykentjr/botty-shop/tree/main/tools) scripts; each CLI command is also an MCP tool with the same name, arguments and result ([CLI reference](cli.md)). The examples [sign](model.md#signed-transactions) every write as `BOTTY_SHOP_SIGNER`; a new project from `init` pins that signer as its release manager, and a catalog written by a `prepare` script pins nobody until the first `trust`.
 
 ## Worked example: a new trim and an option rule
 
@@ -30,7 +30,7 @@ Edit `botty.json`:
 }
 ```
 
-The trim resolves, composes and validates:
+Check the trim:
 
 ```sh
 botty-shop check sport
@@ -105,7 +105,7 @@ Error: Preflight found 1 violation
   [source-rebind] parts.nose.sport@2: Part revision nose.sport@2 already refers to different source inputs
 ```
 
-Set it back to `"Front"` before going on; the next section traces a wheel through the `sport` candidate.
+Set it back to `"Front"` before going on.
 
 ### Nested assemblies
 
@@ -133,7 +133,7 @@ botty-shop publish axle-rally rally-axle
 botty-shop where-used wheel.fl@1
 ```
 
-The last lists the wheel at each level, the axle assembly and then the wheel inside it, and the `sport` candidate, still in review, which carries the wheel at its old top-level position:
+`where-used` lists every place the wheel appears. In `rally-axle` it sits inside the axle assembly, one level down; the `sport` candidate, still in review, has it in its old top-level slot:
 
 ```text
 CANDIDATE   STATUS    LEVEL  PATH            ITEM        SOURCE
@@ -273,7 +273,7 @@ touring: scene accepted for touring-stage by maker (candidate touring-scene)
 
 | Script | What it does |
 | --- | --- |
-| `tools/showcase.py DIR` | Runs the demo on an empty project: three Rally releases, then the Panel Van's oversized-tire trial rejected and its stock-tire release in `DIR/van`. `--mcp` drives it over MCP. |
+| `tools/showcase.py DIR` | Runs the [demo](demo.md) on an empty project in `DIR`. `--mcp` drives it over MCP. |
 | [`tools/drive.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/drive.py) | Serves the browser garage, parts shelf and test track on port 8040 (`--port N` to change it). `--project P --edition E` drives your own release. |
 | `tools/fleet.py prepare CAR DIR` | Writes an editable project for one fleet car. |
 | `tools/coachworks.py prepare NAME DIR` | Writes an editable Coachworks project with its parts library. |
