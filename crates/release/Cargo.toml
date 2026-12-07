@@ -2,7 +2,7 @@
 name = "botty-release"
 version = "0.1.0"
 edition = "2024"
-description = "The Verus-verified release rule at the core of botty-shop; no API stability promise"
+description = "The Verus-verified release rule at the core of botty-shop"
 license = "MIT"
 rust-version = "1.88"
 readme = "README.md"
