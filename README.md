@@ -15,7 +15,7 @@ Botty Shop handles this the way car makers do, with product lifecycle management
 
 A released car is an ordinary GLB file, so your engine loads it like any other glTF model.
 
-<img src="https://raw.githubusercontent.com/jeffreykentjr/botty-shop/main/book/src/figures/fit-verdict.png" width="640" alt="A van's front wheel twice: the stock tire clears the wheel arch and is released; a bigger supplier tire cuts into the arch and is rejected.">
+<img src="https://raw.githubusercontent.com/jeffreykentjr/botty-shop/main/book/src/figures/fit-verdict.png" alt="A van's front wheel twice: the stock tire clears the wheel arch and is released; a bigger supplier tire cuts into the arch and is rejected.">
 
 ## Install
 

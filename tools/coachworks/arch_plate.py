@@ -135,33 +135,33 @@ def draw_hero(trials, path, title=None):
     """The same two staged cars as a landscape verdict, for the README and link cards."""
     fig = plt.figure(figsize=(12.8, 6.4), facecolor="#ffffff")
     ink = "#172f38"
-    top = 0.80 if title else 0.97
+    top = 0.80 if title else 0.99
     if title:
         fig.text(0.05, 0.885, title[0], size=34, weight="bold", color=ink)
         fig.text(0.05, 0.825, title[1], size=17, color="#415761")
     for i, (_, _, scene) in enumerate(trials):
-        left = 0.04 + 0.48 * i
-        detail = fig.add_axes([left, 0.36, 0.44, top - 0.36])
+        left = 0.03 + 0.49 * i
+        detail = fig.add_axes([left, 0.42, 0.45, top - 0.42])
         detail.imshow(imread(scene["closeup"]))
         detail.set_axis_off()
         # The measured section above the hub: a white gap, or the overlap in orange.
-        ax = fig.add_axes([left + 0.06, 0.205, 0.32, 0.13])
+        ax = fig.add_axes([left + 0.04, 0.23, 0.37, 0.17])
         along, body, tire = np.array(scene["profile"]).T
         ax.fill_between(along, body, 600, color="#d2e1e1")
         ax.fill_between(along, 245, tire, color="#526370")
         ax.fill_between(along, body, tire, where=tire > body, interpolate=True, color="#e48c54")
-        ax.plot(along, body, color="#205866", lw=1.6)
+        ax.plot(along, body, color="#205866", lw=2.2)
         ax.set(xlim=(250, -250), ylim=(290, 580))
         ax.set_axis_off()
         c = np.flatnonzero(along == 0).item()
         ax.text(0, (body[c] + tire[c]) / 2, "overlap" if i else "gap", ha="center",
-                va="center", size=11, weight="bold", color="#502100" if i else "#205866")
-        ax.text(240, 565, "arch", size=10, va="top", color="#205866")
-        ax.text(240, 300, "tire", size=10, va="bottom", color="white")
+                va="center", size=19, weight="bold", color="#502100" if i else "#205866")
+        ax.text(240, 570, "arch", size=16, va="top", color="#205866")
+        ax.text(240, 298, "tire", size=16, va="bottom", color="white")
         head, line, color = VERDICTS[i]
         assert (scene["intersections"] > 0) == bool(i)
-        fig.text(left + 0.02, 0.10, head, size=24, weight="bold", color=color)
-        fig.text(left + 0.02, 0.035, line, size=15, color=ink)
+        fig.text(left + 0.04, 0.115, head, size=34, weight="bold", color=color)
+        fig.text(left + 0.04, 0.035, line, size=21, color=ink)
     fig.savefig(path, dpi=100)
     plt.close(fig)
 
