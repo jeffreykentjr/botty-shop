@@ -1,6 +1,6 @@
 # Change control
 
-Change control decides which cars a part change reaches and records which builds got it. A change request (ECR) lists alternatives against a baseline; a change order (ECO) carries one out as a new release candidate; an effectivity record limits it to one pack, platform and build range, enforced by publication and the package queue. Where-used and impact list what carries a part revision.
+When a part changes, someone has to decide which cars get it and from which build, and later find every car that carries it. That starts with a change request (ECR), which lists alternatives against a baseline. Carrying one out is a change order (ECO), a new release candidate. An effectivity record limits the change to one pack, platform and build range, and publication and the package queue enforce it. Where-used and impact list what carries a part revision.
 
 ## Worked example: a sport nose for winter Rally
 
@@ -119,7 +119,7 @@ An alternative with two proposals is refused with `ambiguous-handle`, which list
 
 ### Record the disposition
 
-Each alternative gets a disposition and a target (family, trim or stage). An accept applies to the candidate proposed for that alternative. When several were proposed, `resolve-request` refuses with `ambiguous-handle` and lists them, and `--candidate` names the one to accept; `show-request` lists every proposal.
+Each alternative gets a disposition and a target (family, trim or stage). An accept applies to the candidate proposed for that alternative. When several were proposed, `--candidate` names the one to accept; `show-request` lists every proposal.
 
 ```sh
 botty-shop resolve-request winter fleet artist reject family

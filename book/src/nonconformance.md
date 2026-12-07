@@ -45,7 +45,7 @@ botty-shop open-ncr oversize-tires oversize-trial "Front-left arch clearance (m)
 opened oversize-tires on oversize-trial: Front-left arch clearance (m) failed in report 52202e9; reinspect against plan 7613e2c
 ```
 
-`open-ncr` takes the candidate and finds its report that fails the named characteristic. Reinspection must use the plan named here.
+`open-ncr` takes the candidate and finds its report that fails the named characteristic.
 
 ### Propose the repair
 
@@ -74,7 +74,7 @@ The repair inherits the hold, so publication is refused before inspection is con
 
 ### Reinspect
 
-`reinspect` accepts only a fresh passing report against the NCR's plan, on a descendant of the failed candidate. Measure the repair against the same plan and close the rework:
+The passing report must be new and on a descendant of the failed candidate. Measure the repair against the same plan and close the rework:
 
 ```sh
 botty-shop inspect-fit repair clearance.json
@@ -216,7 +216,7 @@ botty-shop stage rim-trial --to trial.glb
 godot --headless --fixed-fps 60 --path ../demos/godot/track -- "$PWD/trial.glb" "$PWD/drive.json"
 ```
 
-Record the run, accept the engine review and qualify the first article ([`tests/supplier.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/supplier.py) runs this example). `first-article` takes the trial's passing report for the position and its standing engine decision; `--report` and `--review` name others:
+Record the run, accept the engine review and qualify the first article ([`tests/supplier.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/supplier.py) runs this example). `first-article` uses the trial's own report and decision unless `--report` and `--review` name others:
 
 ```sh
 botty-shop evidence rim-trial car.engine inspector "Imported staged car and exercised four wheels" \
@@ -283,4 +283,4 @@ rim.basket@1 → rim.basket@2: Supplier reissued the basket rim
 Error: Cyclic supersession: rim.basket@1 already leads back to rim.basket@2
 ```
 
-Finishes use a `finish:` prefix, as in `supersede finish:mint@1 finish:blue@2 "Summer palette"`. Editions released with the old finish keep the original swatch.
+Finishes use a `finish:` prefix, as in `supersede finish:mint@1 finish:blue@2 "Summer palette"`.

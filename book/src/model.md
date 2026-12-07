@@ -55,7 +55,7 @@ The lifecycle runs past release, into quality problems found after a change and 
 | What builds and saved cars loaded | As-built record | `register-load`, `service`, `trace-forward` | `loads`, `service-events` | [As-built traceability](traceability.md) |
 | Who signed what shipped | Release attestation | `attest`, `provenance`, `verify` | `attestations` | [Provenance](provenance.md) |
 
-A release record freezes the review it saw, so later stages never rewrite earlier ones. Withdraw the fit observation behind Rally v2 and today's view says its decision needs review, while `verify rally-v2` still replays the release as recorded.
+A release record freezes the review it saw, so later stages never rewrite earlier ones. Withdraw an observation after release and today's view says its decision needs review, while `verify EDITION` still replays the release as recorded.
 
 ## Part revisions
 
@@ -199,11 +199,11 @@ A decision cites observations and stands while at least one is [live](release.md
 
 `publish CANDIDATE EDITION` binds an edition name to a release record once; the edition defaults to the candidate's name. The record freezes the BOM, GLB digest, release policy, review order, every decision's disposition and the hash of the last [logged transaction](#the-transaction-log) before it. The GLB is exported to `.botty-shop/exports/EDITION.glb`.
 
-`stage EDITION` checks the frozen record and writes the export again, byte for byte. Publishing a different candidate under a taken edition name is refused with `edition-immutable`. `show EDITION` prints the release record beside the chain's current state, so an edition can show accept at release and `needs-review` today, and `history EDITION --at-release` cuts the chain at the release.
+`stage EDITION` checks the frozen record and writes the export again, byte for byte. Publishing a different candidate under a taken edition name is refused with `edition-immutable`. `show EDITION` prints the release record beside the chain's current state, and `history EDITION --at-release` cuts the chain at the release.
 
 ## Where the records live
 
-A project is a directory with `botty.json`, the source parts and a hidden `.botty-shop/` store. Every record lives in one SQLite file; [Why SQLite](why-sqlite.md) explains the choice and how to copy it safely. The store holds:
+A project is a directory with `botty.json`, the source parts and a hidden `.botty-shop/` store. Every record lives in one SQLite file ([Why SQLite](why-sqlite.md)). The store holds:
 
 | Path | Contents |
 | --- | --- |
@@ -215,9 +215,7 @@ A project is a directory with `botty.json`, the source parts and a hidden `.bott
 
 The first proposal writes `catalogs`, `candidates`, `events`, `heads`, `parts` and `part-interfaces`; `names`, `editions`, `releases`, fit plans, samples and reports, `requests`, `orders` (effectivity records), `nonconformances`, `loads`, `service-events` and the other quality records appear on first use. Every write is one SQLite `BEGIN IMMEDIATE` transaction, so a publish freezes a consistent review state. The ledger runs in write-ahead-log mode, so queries answer from the last committed state while a write holds the lock. `propose` and `inspect-fit` compose and measure the GLB before taking the lock, so parallel agents wait only for the ledger write; under the lock the command checks that `botty.json` is the file it composed from and refuses with `catalog-changed` if it was edited in between. The review fields that queries look up, such as a record's candidate, parent, scope and edition, are indexed columns read from each record's JSON.
 
-The ledger is write-once: SQLite triggers refuse updates, replacements and deletions, a review head advances only to a child of the current head, and the transaction log catches edits made with the triggers dropped ([Append-only ledger](#append-only-ledger)).
-
-Review events, review heads and release records are read into Rust types where the ledger hands them over: an observation, ruling, withdrawal or proposal, a head's event id, and a release record with its typed dispositions. A record with a missing, extra or mistyped field fails with `malformed-record`, naming the record and the field. Each type writes back to the exact bytes it was read from, and `verify` checks that for every such record in the ledger; `--json` reports the count as `ledger.typed`.
+The ledger is write-once ([Append-only ledger](#append-only-ledger)). Each review event, review head and release record the shop reads from it is parsed into a Rust type: an observation, ruling, withdrawal or proposal, a head's event id, and a release record with its typed dispositions. A record with a missing, extra or mistyped field fails with `malformed-record`, naming the record and the field. Each type writes back to the exact bytes it was read from, and `verify` checks that for every such record in the ledger; `--json` reports the count as `ledger.typed`.
 
 <a id="data-flow"></a>
 

@@ -1,6 +1,6 @@
 # Release gating
 
-`publish` turns a candidate into a named edition, and it is the only operation that ships. It evaluates the evidence itself and succeeds only when live evidence satisfies the release policy. The result is an immutable release record of the BOM, GLB digest, policy and review history behind the decision.
+A car should ship only when the checks the release policy asks for were done and their evidence still stands. `publish`, the only operation that ships, turns a candidate into a named edition. It evaluates the evidence itself and succeeds only when live evidence satisfies the release policy. The result is an immutable release record of the BOM, GLB digest, policy and review history behind the decision.
 
 ## Worked example
 
@@ -326,6 +326,4 @@ TX  HASH     TIME                      COMMAND   CHANNEL  SIGNER          RECORD
 
 ## Two publishers, one name
 
-When two makers publish different inspected candidates under one name, `BEGIN IMMEDIATE` serializes them: the first binds the name, the second gets `edition-immutable`. `python3 tests/publication_race.py` races a CLI writer against an MCP writer and checks that exactly one wins.
-
-The gate reads evidence inside the same transaction, so a withdrawal recorded after a maker's `coverage` check still blocks the publication. [Verification](verification.md#check-the-design) models both cases.
+When two makers publish different inspected candidates under one name, `BEGIN IMMEDIATE` serializes them: the first binds the name, the second gets `edition-immutable`. `python3 tests/publication_race.py` races a CLI writer against an MCP writer and checks that exactly one wins. [Verification](verification.md#check-the-design) models this race and a withdrawal that lands between a maker's `coverage` check and `publish`.

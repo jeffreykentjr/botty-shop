@@ -14,7 +14,7 @@ python3 tools/showcase.py trace
 
 ### Build and load the packages
 
-Each command builds a Godot pack (PCK) with the track, its scripts, the requested car and a fallback car, then records the pack's inventory and runs it in a separate Godot process from an empty directory. The packager then signs the load with their key; the showcase pins `track packager` as the project's packager ([signed package loads](provenance.md#signed-package-loads)).
+Each command builds a Godot pack (PCK) with the track, its scripts, the requested car and a fallback car, then records the pack's inventory and runs it in a separate Godot process from an empty directory. `package_car.py` then signs the load with the key named in `BOTTY_SHOP_PACKAGER`; the showcase pins `track packager` as the project's packager ([signed package loads](provenance.md#signed-package-loads)).
 
 ```sh
 export BOTTY_SHOP_PACKAGER="track packager"
@@ -128,6 +128,8 @@ Rally v2 does not carry the stock nose by design, yet two of its packages shippe
 
 ## Trace an observation forward
 
+`trace-forward` lists the editions, loads and saves that rest on one observation. Before a withdrawal it also prints what withdrawing would flip, as `why` does, such as `if withdrawn: rally-v2/5 → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2`.
+
 Suppose Rally v2's fit observation came from the wrong capture. The showcase labeled it `fit`. Withdraw it and trace forward:
 
 ```sh
@@ -150,7 +152,7 @@ tour-missing  unaffected
 tour-old      unaffected  tour/second
 ```
 
-Before a withdrawal, `trace-forward` also prints what one would flip, as `why` does: `if withdrawn: rally-v2/5 → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2`. The table lists the editions whose decisions cited the observation; `--json` also lists the editions that did not, with `ground_cited: false`. Rally v2's fit decision lost its only support and needs review; its release record still shows the accept. Only the clean load ran Rally v2's bytes, so only the save's first installation relied on the observation. When loaded bytes match several releases that disagree on the observation, the status is `unknown`.
+The table lists the editions whose decisions cited the observation; `--json` also lists the editions that did not, with `ground_cited: false`. Rally v2's fit decision lost its only support and needs review; its release record still shows the accept. Only the clean load ran Rally v2's bytes, so only the save's first installation relied on the observation. When loaded bytes match several releases that disagree on the observation, the status is `unknown`.
 
 ## Trace a saved car back
 
@@ -173,7 +175,7 @@ tour/second: load tour-old installed 54695b3
   WheelFL.fit  accept      accept  inspections/godot-rally-v1.png
 ```
 
-The second installation traces to Rally v1 even though its package was built for Rally v2, and Rally v1's evidence is intact. `--json` carries each attachment's SHA-256 for checking against what reviewers saw. [Provenance](provenance.md) follows the current installation further, with the signer and a verdict for every link down to the source files.
+Rally v1's evidence behind the current installation is intact. `--json` carries each attachment's SHA-256 for checking against what reviewers saw. [Provenance](provenance.md) follows the current installation further, with the signer and a verdict for every link down to the source files.
 
 ## As-built answers from the log
 
