@@ -12,23 +12,23 @@ Botty Shop builds game cars the way a factory builds real ones. It assembles the
 
 A car is a chassis with named positions (body, nose, four wheels) and a part revision such as `nose.sport@2` fitted at each one. Botty Shop composes it into the binary glTF file (GLB) the game loads, and the file players get is the one the team inspected and approved.
 
-- **Fit across combinations.** Fit inspection measures the assembled car, so it catches a tire that cuts into its arch even when every file passes validation. `fit-map` asks the same question of every combination the catalog lets a player order. The [demo](demo.md) shows a supplier's tire refused this way.
+- **Fit across combinations.** `inspect-fit` measures the assembled car, and `fit-map` asks the same question of every combination the catalog lets a player order. The [demo](demo.md) shows a supplier's tire refused this way.
 - **A gate on release.** A car cannot ship without accepted inspection evidence, and withdrawing that evidence later flags the cars it let out. The rule is proved with Dive, Verus and Kani as well as tested; [Verification](verification.md) shows what each tool checks and where the proofs stop.
 - **Agents under the same rules.** `botty-shop mcp` serves the same operations to coding agents over MCP. An agent's writes meet the same gate and are signed and logged like yours ([Use from an agent](mcp.md)).
 - **A record of every car.** Every write is a signed transaction in a hash chain, kept in an append-only SQLite ledger that travels with the project ([Why SQLite](why-sqlite.md)). For a released car you can ask what went into it and why it was let out, and for a changed part, which shipped cars carry it.
 
 ## Borrowed from manufacturing
 
-A carmaker faces the same questions whenever a supplier revises a part: which cars already carry the old revision, does the new one fit, who checked it and with what evidence. Manufacturers answer them with two disciplines. Product lifecycle management (PLM) controls what a product is: item revisions, bills of materials (BOMs), change orders and releases. Quality management (QMS) controls what went wrong and how it was handled: inspections, nonconformance reports, concessions and traceability from a defect to every unit it reached. Botty Shop applies both to game cars.
+A carmaker faces the same questions whenever a supplier revises a part: which cars already carry the old revision, does the new one fit, who checked it and with what evidence. Manufacturers answer them with two disciplines. Product lifecycle management (PLM) controls what a product is: item revisions, bills of materials (BOMs), change orders and releases. Quality management (QMS) controls what went wrong and how it was handled: inspections, nonconformance reports, concessions and traceability from a defect to every unit it reached.
 
 ## The lifecycle at a glance
 
 1. **Change request.** `request` records a brief and the alternatives to weigh against a baseline. ([Change control](change.md))
-2. **Change order.** `propose` carries out one alternative against a baseline candidate, and `schedule` limits it to a pack, platform and build range (effectivity).
+2. **Change order.** `propose` carries out one alternative against the baseline, and `schedule` limits it to a pack, platform and build range (effectivity).
 3. **Candidate.** The resolved BOM and its composed GLB, identified by the SHA-256 of the BOM. `compare` shows which positions changed and which inspections still apply.
 4. **Inspection evidence.** `inspect-fit` measures the car against a fit plan, and `evidence` records an observation with its method, attachment and conditions. ([Inspection and evidence](inspection.md))
 5. **Decision.** `decide` accepts or rejects a requirement, citing observations. A decision stands while one of them is live, and an acceptance counts only if its signer holds the approver role the policy names.
-6. **Release.** `publish` re-checks the gate under the writer lock and freezes the edition: BOM, GLB digest, policy and every decision. ([Release gating](release.md))
+6. **Release.** `publish` re-checks the gate at the moment of release and freezes the edition: BOM, GLB digest, policy and every decision. ([Release gating](release.md))
 7. **Nonconformance and concession.** `open-ncr` holds a candidate on a failed measurement, and `concession` lets it ship only to a named target and build range. ([Nonconformance](nonconformance.md))
 8. **Where-used and as-built.** `where-used` lists the released cars that carry a part. `register-load` and `service` record what packaged builds and saved cars actually loaded, and `trace-forward` goes from a suspect observation to every release and saved car it reached. ([As-built traceability](traceability.md))
 9. **Provenance and attestation.** `provenance` walks a saved car back to its source bytes, `attest` signs an in-toto statement with SLSA provenance, and `verify --rebuild` recomposes the release byte for byte. ([Provenance](provenance.md))

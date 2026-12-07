@@ -1,6 +1,6 @@
 # Five-minute demo
 
-A supplier sends oversized tires for the Panel Van. Each one is a well-formed GLB that renders and turns in the engine, yet at 18° of steering lock it cuts 70 mm into the wheel arch above it: 441 intersecting triangle pairs, where the stock tire has none and clears the arch by 68 mm. In this demo the fit inspection measures that overlap, the inspector rejects the trial, `publish` refuses it, and the van ships on its stock tires.
+A supplier sends oversized tires for the Panel Van. Each one is a well-formed GLB that renders and turns in the engine, yet at 18° of steering lock it cuts 70 mm into the wheel arch above it, where the stock tire clears the arch by 68 mm. In this demo the fit inspection measures that overlap, the inspector rejects the trial, `publish` refuses it, and the van ships on its stock tires.
 
 One script runs the whole flow in a fresh directory. Before the van, it releases a Street car and two Rally editions through engine and fit inspections. You then ask what shipped, replay a release after its rules change, and drive the cars.
 
@@ -37,12 +37,12 @@ The script:
 5. Tries to publish Street before inspection; the release is refused.
 6. Records engine evidence from the Godot and Three.js captures in `evidence/inspections`, after confirming each capture matches the regenerated GLB, and measures each car against the Rally front fit plan.
 7. Records a decision per requirement, publishes Street v1, Rally v1 and Rally v2, and attests each release with a signed in-toto statement ([Release attestations](provenance.md#release-attestations)).
-8. Prepares the Coachworks Panel Van in `target/my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels. Each tire overlaps its arch by 70 mm; the trial is rejected and refused at publication.
+8. Prepares the Coachworks Panel Van in `target/my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels; the inspector rejects the trial and `publish` refuses it.
 9. Proposes the van again on its stock tires, measures 68 mm of clearance under every arch, accepts it and publishes `panel-van`.
 
 ![The Panel Van's front-left arch at 18° of lock: directly above the hub the stock tire clears it by 68 mm and the oversized tire cuts 70 mm into it.](figures/arch-contact.png)
 
-[Inspection and evidence](inspection.md#worked-example-tires-that-hit-the-arch) measures both tires and shows how the gate holds the trial. Its [fit map](inspection.md#every-orderable-car-the-fit-map) then checks every van the catalog can sell, about 5.6 × 10¹⁸ orderable combinations, of which 18.2% fit, and finds that the van's own stock front tires reach 20.4 mm into the arch at full lock.
+[Inspection and evidence](inspection.md#worked-example-tires-that-hit-the-arch) measures both tires and shows how the gate holds the trial. Its [fit map](inspection.md#every-orderable-car-the-fit-map) then checks every van the catalog can sell at full steering lock and finds that the van's own stock front tires reach 20 mm into the arch's front edge.
 
 ## Ask what shipped
 
@@ -120,11 +120,11 @@ rally-v2/5  accept by showcase maker; 1 of 1 cited observation live
     if withdrawn: decision → needs-review, WheelFL.fit uncovered, gate closed, flags rally-v2
 ```
 
-`rally-v2/5`, the fifth record in Rally v2's review, is the decision standing on that requirement; `rally-v2:WheelFL.fit` names it too. It rests on one live, applicable observation with no dependents (derived observations a withdrawal would also remove). [Release gating](release.md) walks the gate by hand, including a post-release withdrawal.
+`rally-v2/5`, the fifth record in Rally v2's review, is the decision standing on that requirement; `rally-v2:WheelFL.fit` names it too. It rests on one live, applicable observation with no dependents (derived observations a withdrawal would also remove).
 
 ## Replay a release
 
-Now change the policy and withdraw evidence, then ask what the release stood on. Every write is [signed](model.md#signed-transactions): a command that records an author or observer signs with that name's key, and the rest sign as `BOTTY_SHOP_SIGNER`. Sign as the showcase's maker, the release manager who may edit the policy, and require a side view under fit revision `fit-2`:
+Now change the policy and withdraw evidence, then ask what the release stood on. A command that records an author or observer [signs](model.md#signed-transactions) with that name's key, and the rest sign as `BOTTY_SHOP_SIGNER`. Sign as the showcase's maker, the release manager who may edit the policy, and require a side view under fit revision `fit-2`:
 
 ```sh
 export BOTTY_SHOP_SIGNER="showcase maker"
@@ -187,7 +187,7 @@ attested  by showcase maker, envelope 26d200e, statement matches the ledger
 verified  yes
 ```
 
-`head` is the newest transaction's hash; `verify --head` with it later fails if the log was cut back ([Signed transactions](model.md#signed-transactions)). The showcase also attested the release, and the signed attestation still matches the ledger ([Provenance](provenance.md)). `log` shows what changed since:
+`head` is the newest transaction's hash; `verify --head` with it later fails if the log was cut back ([Signed transactions](model.md#signed-transactions)). `log` shows what changed since:
 
 ```sh
 botty-shop log --since rally-v2
@@ -200,7 +200,7 @@ TX  HASH     TIME                      COMMAND   CHANNEL  SIGNER          RECORD
 30  ad138bc  2026-12-05T22:34:02.848Z  withdraw  cli      fit inspector   withdrawal rally-v2/6 of rally-v2/fit
 ```
 
-`why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte. [Core model](model.md#the-transaction-log) describes the log.
+`why`, `history` and the other review and trace queries take `--as-of` with an edition, `tx:N` or a UTC time; `why rally-v2 WheelFL.fit --as-of rally-v2` prints the original answer, and with `--json` it matches byte for byte.
 
 ## Ask why the tire trial was refused
 

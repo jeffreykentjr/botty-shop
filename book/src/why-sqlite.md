@@ -1,6 +1,6 @@
 # Why SQLite
 
-Release and quality records have to outlive the machine and often the tool that wrote them. Botty Shop keeps them in one SQLite file per project, `.botty-shop/ledger.sqlite`, and builds an immutable, signed log on top of it. The file needs no server and no network, and it moves with the project, so a copy of the directory is a complete record anyone can check.
+Release and quality records have to outlive the machine and often the tool that wrote them. Botty Shop keeps them in one SQLite file per project, `.botty-shop/ledger.sqlite`, and builds an immutable, signed log on top of it. The file needs no server and no network, and it moves with the project.
 
 ## Where SQLite came from
 
@@ -16,7 +16,7 @@ SQLite reaches 100% branch coverage and 100% MC/DC coverage, carries 590 times a
 
 ## How Botty Shop uses it
 
-The executable links SQLite into itself (rusqlite with the `bundled` feature), so there is no database to install, start or reach over a network. After `init` and one `propose` in a project `my-cars`, the ledger is one file:
+The executable links SQLite into itself (rusqlite with the `bundled` feature). After `init` and one `propose` in a project `my-cars`, the ledger is one file:
 
 ```sh
 ls my-cars/.botty-shop

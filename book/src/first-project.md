@@ -64,7 +64,7 @@ WheelRR   wheel.rr@1
 
 ## Propose a candidate
 
-Pin the inspector so the project accepts their signature, then propose the car under a name later commands can use:
+Pin the inspector so the project accepts their signature, then propose the car under a name later commands can use. A proposed car is a candidate: the resolved bill of materials plus its GLB, stored in the ledger.
 
 ```sh
 botty-shop trust inspector
@@ -93,7 +93,7 @@ WheelFL.fit  uncovered  -
 car.engine   uncovered  -
 ```
 
-The candidate is the resolved bill of materials plus its GLB, stored in the ledger. Write the GLB out to look at it in your engine or viewer:
+Write the GLB out to look at it in your engine or viewer:
 
 ```sh
 botty-shop stage street-v1 --to street.glb

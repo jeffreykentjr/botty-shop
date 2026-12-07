@@ -36,8 +36,6 @@ If `botty-shop` is not found, add `~/.local/bin` to PATH, or copy the binary to 
 cargo install botty-shop --locked
 ```
 
-This builds from source with Rust 1.89 or later.
-
 On Linux, [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) fetches the release archive instead of compiling; elsewhere it falls back to building from source:
 
 ```sh
@@ -62,11 +60,11 @@ The binary alone runs every command, starts projects from its embedded starter k
 - the browser and Godot demos in `demos/`, and the Fleet and Coachworks kits in `kits/`;
 - the recorded inspections and verification receipts in `evidence/`, and the formal checks in `tools/verify.py`.
 
-Some scripts need more: Godot 4.7 for packaged game loads, Blender for the Blender adapter, and Sail, Dive and Kani for `tools/verify.py`. Each chapter names what its commands need.
+Some scripts need more: Godot 4.7 for packaged game loads, Blender for the Blender adapter, and Sail, Dive and Kani for `tools/verify.py`.
 
 ## Status and compatibility
 
 - **Version.** 0.1.0 is the first public release.
 - **Platforms.** Each release is built and smoke-tested (`--version`, `key new`, `init`, `check`) on Ubuntu 22.04 x86_64 and aarch64, with Node.js 22. macOS is not tested in CI. The full check suite runs on Ubuntu with Node.js 22.
 - **Catalog.** `botty.json` declares `schema_version` 1 or 2; version 2 adds nested assemblies and option rules. Any other version fails preflight with `unsupported-schema`. `botty-shop schema` prints the JSON Schema, and [botty.json](catalog.md) describes each key.
-- **Ledger.** The ledger is `.botty-shop/ledger.sqlite` in the project. Opening a ledger written before the transaction log or before signing upgrades it in place: a ledger without a log records everything it holds as one `import` transaction on its next write, and a log without signatures gains the signer columns, with its earlier transactions left unsigned and named by `verify`. Every existing record is kept as it was.
+- **Ledger.** The ledger is `.botty-shop/ledger.sqlite` in the project. Opening a ledger written before the transaction log or before signing upgrades it in place and keeps every existing record: a ledger without a log records everything it holds as one `import` transaction on its next write, and a log without signatures gains the signer columns, with its earlier transactions left unsigned and named by `verify`.
