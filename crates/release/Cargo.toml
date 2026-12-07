@@ -2,17 +2,26 @@
 name = "botty-release"
 version = "0.1.0"
 edition = "2024"
-description = "Botty Shop's release gate and review transitions, proved with Verus"
+description = "The Verus-verified release rule at the core of botty-shop; no API stability promise"
 license = "MIT"
-publish = false
+rust-version = "1.88"
+readme = "README.md"
+keywords = ["verus", "verification", "release", "plm", "gamedev"]
+categories = ["development-tools", "game-development"]
+homepage = "https://jeffreykent.dev/software/botty-shop/"
+documentation = "https://jeffreykent.dev/docs/botty-shop/"
 repository = "https://github.com/jeffreykentjr/botty-shop"
 
 [dependencies]
-vstd = "=0.0.0-2026-10-18-0147"
+# vstd publishes one 0.0.0-<date> version per Verus release. Cargo.lock holds
+# the one from Verus 0.2026.10.18.7d82994, which Sail 0.4.0 verifies with;
+# newer vstd does not build under that verifier. Move the lock when Sail moves.
+vstd = "0.0.0-2026-10-18-0147"
 
 [features]
-# Drops the guard from `Review::publish`. Verus must then fail to prove its
-# postconditions, and the traces this build writes must fail validation.
+# Test-only fault injection: drops the guard from `Review::publish`. Verus
+# must then fail to prove its postconditions, and the traces this build
+# writes must fail validation. Never enable it in a real build.
 weak = []
 
 [package.metadata.verus]
