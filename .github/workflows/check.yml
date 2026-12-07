@@ -40,7 +40,10 @@ jobs:
           mkdir -p "$HOME/.local/bin" && tar -xzf "$name.tar.gz" -C "$HOME/.local/bin" --strip-components=1 "$name/cargo-deny" && rm "$name.tar.gz"
       # No Godot or Blender here: their suites skip, and supplier runs its
       # ledger steps against tools/stub_godot.py.
+      # The showcase playtests run only when the change touches demos/showcase/.
       - run: python3 tools/check.py --skip geometry,web --require-tools
+        env:
+          SHOWCASE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
   bundles:
     runs-on: ubuntu-latest
