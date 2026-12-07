@@ -29,7 +29,7 @@ Botty Shop composes game cars from revisioned GLB parts listed in a project's `b
 6. **Evidence**: record what was observed, as the observer, with a label to cite: `evidence rally-v2 WheelFL.fit inspector "Front tire clears the arch" --label fit --attachment drive.json`. Use the real tool, method and result.
 7. **Decide** each required scope, citing evidence: `decide rally-v2 WheelFL.fit maker accept "Clearance accepted" --support fit`. `--supersedes current` replaces the standing decision.
 8. **Publish** when the policy and the maker's request are satisfied: `publish rally-v2` (the edition name defaults to the candidate's). A gap refuses with `release-blocked`.
-9. **Show and why**: `show rally-v2`, `history rally-v2`, `why rally-v2 WheelFL.fit` and `where-used nose.sport@2` read what is recorded. `--as-of` (`as_of`) takes an edition, `tx:N` or a UTC date or time; `why --at-release` explains an edition under the policy its release froze.
+9. **Show and why**: `show rally-v2`, `history rally-v2`, `why rally-v2 WheelFL.fit` and `where-used nose.sport@2` read what is recorded. `history`, `why`, `coverage`, `where-used`, `holds`, `impact` and `trace-back` take `--as-of` (`as_of`): an edition, `tx:N` or a UTC date or time; `why --at-release` explains an edition under the policy its release froze.
 
 ## Command map
 
@@ -108,7 +108,7 @@ The CLI prints tables; `--json` prints the same data. In MCP, results are in `st
 
 ## Refusal codes
 
-- Project and environment: `no-catalog` (no `botty.json`; run `init` or fix `--project`), `project-not-found`, `node-not-found` and `node-too-old` (install Node.js 22.12+), `missing-object` (a GLB under `.botty-shop/objects` named by digest is missing; run `verify --rebuild` or restore the project directory), `lfs-pointer` (a part file is an unfetched Git LFS pointer; run `git lfs pull`), `path-outside-project`, `keys-inside-project`.
+- Project and environment: `no-catalog` (no `botty.json`; run `init` or fix `--project`), `project-not-found`, `node-not-found` and `node-too-old` (install Node.js 22.12+), `missing-object` (a stored GLB under `.botty-shop/objects` is missing; run the `propose` that made it again, or restore the directory), `lfs-pointer` (a part file is an unfetched Git LFS pointer; run `git lfs pull`), `path-outside-project`, `keys-inside-project`.
 - Arguments and handles: `unknown-handle` (suggests close names), `ambiguous-handle` (pass a longer prefix or the name), `unknown-field`, `unsupported-filter`, `conflicting-options`, `invalid-reference`, `unknown-transaction`, `unknown-scope`, `unknown-input`, `unknown-edition`, `unknown-glb`, `unknown-signer`, `invalid-name`, `name-taken`, `nothing-to-name`, `unnamed-edition`, `predates-log` (pick a later point than the import transaction).
 - Catalog: `preflight` (lists every violation with a code, path and detail; fix them together), `catalog-changed` (`botty.json` changed while composing; run again), `part-redefined`, `pin-mismatch`, `cyclic-supersession`, `invalid-policy-edit`.
 - Signing: `unsigned-write`, `unknown-key`, `untrusted-signer`, `signer-mismatch`, `lacks-authority`, `catalog-drift`, `last-release-manager`, `no-signers`, `invalid-public-key`, `key-exists`, `invalid-signature`, `unsigned-load` (`register-load` needs `load.dsse.json`).
@@ -119,7 +119,7 @@ The CLI prints tables; `--json` prints the same data. In MCP, results are in `st
 
 ## Project in git
 
-Commit `botty.json`, `parts/`, `.botty-shop/ledger.sqlite` and `.botty-shop/attachments/`. Don't commit derived GLBs under `.botty-shop/objects/`, `.botty-shop/exports/` or staged copies; `propose` and `verify --rebuild` recompose them. Fetch Git LFS objects before composing. See [issue #1](https://github.com/jeffreykentjr/botty-shop/issues/1).
+Commit `botty.json`, `parts/`, `.botty-shop/ledger.sqlite` and `.botty-shop/attachments/`. Don't commit derived GLBs under `.botty-shop/objects/`, `.botty-shop/exports/` or staged copies. In a clone without them, `stage`, `publish` and `inspect-fit` refuse with `missing-object`; run the same `propose` again to recompose the identical GLB, then `verify EDITION --rebuild` confirms the released bytes. Fetch Git LFS objects before composing. See [issue #1](https://github.com/jeffreykentjr/botty-shop/issues/1).
 
 ## Version
 

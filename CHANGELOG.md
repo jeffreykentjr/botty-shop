@@ -37,7 +37,7 @@ Requires Node.js 22.12 or later at runtime: commands that compose or measure a c
 
 ### Agents and MCP
 
-- `botty-shop mcp` serves every command as an MCP tool on stdio, with the same checks as the CLI and stable refusal codes in `structuredContent`.
+- `botty-shop mcp` serves the CLI's commands, all but `key`, as MCP tools on stdio, with the same checks as the CLI and stable refusal codes in `structuredContent`.
 - `skills/botty-shop/SKILL.md` is an agent skill covering setup, the workflow, handles and refusal codes.
 
 ### Verification

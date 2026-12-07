@@ -104,7 +104,7 @@ The starter policy requires evidence on `WheelFL.fit` and `car.engine` before re
 
 ## Use with an agent
 
-`botty-shop --project /abs/path mcp` serves every command as an MCP tool over stdio. Writes sign with the key that `BOTTY_SHOP_SIGNER` names in the server's environment. Keys are created only with the CLI (`botty-shop key new NAME`), so create and trust them before starting the server.
+`botty-shop --project /abs/path mcp` serves the CLI's commands, all but `key` and `mcp`, as MCP tools over stdio. Writes sign with the key that `BOTTY_SHOP_SIGNER` names in the server's environment. Keys are created only with the CLI (`botty-shop key new NAME`), so create and trust them before starting the server.
 
 ```json
 {
@@ -152,7 +152,7 @@ The release rule is: nothing is released unless every requirement in its policy 
 - [Kani](https://github.com/model-checking/kani) checks that the fit map's car counts are exact or refused, never wrapped, and that the `--as-of` date parser never panics.
 - Dive validates recorded runs, from the proved code and the demo, against the TLA+ model.
 
-`python3 tools/verify.py` runs these jobs; it needs Dive, Sail and Kani. It writes one receipt per job to `evidence/verification/`. See the [Verification](https://jeffreykent.dev/docs/botty-shop/verification.html) chapter.
+`python3 tools/verify.py` runs these checks; it needs Dive, Sail and Kani. It writes a receipt for each of its three jobs (design, code and runs) to `evidence/verification/`. See the [Verification](https://jeffreykent.dev/docs/botty-shop/verification.html) chapter.
 
 ## Record integrity
 
@@ -173,7 +173,7 @@ cargo build --locked
 python3 tools/check.py
 ```
 
-`tools/check.py` runs every check CI runs and skips the engine suites when Godot or Blender is missing. The [Development appendix](https://jeffreykent.dev/docs/botty-shop/contributing.html) lists each check and suite.
+`tools/check.py` runs every check CI runs and skips the engine suites when Godot or Blender is missing. The [Development appendix](https://jeffreykent.dev/docs/botty-shop/development.html) lists each check and suite.
 
 ## Roadmap
 
