@@ -1,11 +1,11 @@
 # Install
 
-Botty Shop is one executable, `botty-shop`. It embeds the starter kit, the catalog schema and the glTF worker that composes and measures each GLB, and it runs that worker with Node.js.
+To run Botty Shop you need the `botty-shop` executable on your PATH and Node.js. The executable carries the rest: the starter kit, the catalog schema and the glTF worker that composes and measures each GLB.
 
 ## Requirements
 
 - **Node.js 22.12 or later on PATH**, at runtime. Every command that composes or measures a car (`check`, `propose`, `inspect-fit`, `fit-map` and the rest) starts `node` to run the embedded worker. Without it they refuse with `node-not-found` or `node-too-old`; commands that only read the ledger work without Node.
-- **Linux x86_64 or aarch64, glibc 2.35 or later.** Release archives are built for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`. On macOS, install with `cargo install botty-shop --locked`; macOS is not tested in CI. Windows is not supported in 0.1.0.
+- **Linux x86_64 or aarch64 with glibc 2.35 or later, or macOS.** Release archives are built for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`; on macOS, `botty-shop` builds [from crates.io](#from-cratesio). Windows is not supported in 0.1.0.
 - **Rust 1.89 or later**, only to build from source or install with `cargo install`.
 
 ## Release archive
@@ -36,7 +36,7 @@ If `botty-shop` is not found, add `~/.local/bin` to PATH, or copy the binary to 
 cargo install botty-shop --locked
 ```
 
-This builds from source and is the way to install on macOS.
+This builds from source with Rust 1.89 or later.
 
 On Linux, [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) fetches the release archive instead of compiling; elsewhere it falls back to building from source:
 
@@ -69,4 +69,4 @@ Some scripts need more: Godot 4.7 for packaged game loads, Blender for the Blend
 - **Version.** 0.1.0 is the first public release.
 - **Platforms.** Each release is built and smoke-tested (`--version`, `key new`, `init`, `check`) on Ubuntu 22.04 x86_64 and aarch64, with Node.js 22. macOS is not tested in CI. The full check suite runs on Ubuntu with Node.js 22.
 - **Catalog.** `botty.json` declares `schema_version` 1 or 2; version 2 adds nested assemblies and option rules. Any other version fails preflight with `unsupported-schema`. `botty-shop schema` prints the JSON Schema, and [botty.json](catalog.md) describes each key.
-- **Ledger.** The ledger is `.botty-shop/ledger.sqlite` in the project. Opening a ledger written before the transaction log or before signing upgrades it in place: a ledger without a log records everything it holds as one `import` transaction on its next write, and a log without signatures gains the signer columns, with its earlier transactions left unsigned and named by `verify`. Nothing is rewritten or dropped.
+- **Ledger.** The ledger is `.botty-shop/ledger.sqlite` in the project. Opening a ledger written before the transaction log or before signing upgrades it in place: a ledger without a log records everything it holds as one `import` transaction on its next write, and a log without signatures gains the signer columns, with its earlier transactions left unsigned and named by `verify`. Every existing record is kept as it was.

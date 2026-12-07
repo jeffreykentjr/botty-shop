@@ -1,6 +1,6 @@
 # Your first project
 
-This chapter takes an empty directory to a published edition using only the `botty-shop` binary and the starter kit it embeds. You need `botty-shop` on PATH and Node.js 22.12 or later ([Install](install.md)). Hashes of the starter kit's files match your run; keys, receipts, times and transaction hashes will differ.
+Take an empty directory to a published edition using only the `botty-shop` binary and the starter kit it embeds. You need `botty-shop` on PATH and Node.js 22.12 or later ([Install](install.md)). Hashes of the starter kit's files match your run; keys, receipts, times and transaction hashes will differ.
 
 ## Make signing keys
 
@@ -38,7 +38,7 @@ required  WheelFL.fit, car.engine
 rule      publish needs a live accept decision on each requirement, citing a live observation that meets it
 ```
 
-`init` writes the starter catalog, `botty.json`, and its three source GLBs in `parts/`, and pins `maker` as the project's release manager. The policy requires two inspections before any car ships: a fit check on the front-left wheel and an engine check of the whole car. [botty.json](catalog.md) describes every key in the catalog.
+`init` writes the starter catalog, [`botty.json`](catalog.md), and its three source GLBs in `parts/`, and pins `maker` as the project's release manager. The policy requires two inspections before any car ships: a fit check on the front-left wheel and an engine check of the whole car.
 
 ## Check a car
 
@@ -60,7 +60,7 @@ WheelRL   wheel.rl@1
 WheelRR   wheel.rr@1
 ```
 
-`check` resolves the `street` trim to a part revision at each position, composes the GLB, runs the Khronos validator and stores nothing. `--set Front=nose.sport@2` swaps one part; [Bring a model from an art tool](authoring.md#bring-a-model-from-an-art-tool) adds your own parts with `inspect` and `add-part`.
+`check` resolves the `street` trim to a part revision at each position, composes the GLB and runs the Khronos validator. `--set Front=nose.sport@2` swaps one part; [Bring a model from an art tool](authoring.md#bring-a-model-from-an-art-tool) adds your own parts with `inspect` and `add-part`.
 
 ## Propose a candidate
 
