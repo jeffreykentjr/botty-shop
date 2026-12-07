@@ -10,7 +10,7 @@ This crate exists so botty-shop can depend on it. It makes no API stability prom
 
 ## Verification
 
-Verus runs through Sail 0.4.0, whose verifier matches the vstd version in botty-shop's `Cargo.lock`. See `tools/verify.py` in the repository.
+Verus runs through Sail 0.4.0, whose verifier matches the vstd version in botty-shop's `Cargo.lock`. From a botty-shop clone, `python3 tools/verify.py code` runs the Verus proof and the Kani checks and refreshes `evidence/verification/code.json`.
 
 ## License
 

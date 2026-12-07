@@ -2,7 +2,7 @@
 name = "botty-shop"
 version = "0.1.0"
 edition = "2024"
-description = "Local workbench for composing and releasing rigid game cars"
+description = "Build video game cars from versioned parts, inspect their fit and ship only what passed"
 license = "MIT"
 rust-version = "1.89"
 readme = "README.md"

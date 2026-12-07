@@ -1,4 +1,4 @@
-"""Print the CHANGELOG.md section for one version, as the GitHub release notes.
+"""Print the GitHub release notes for one version: a short lead, then its CHANGELOG.md section.
 
     python3 scripts/release-notes.py 0.1.0 > notes.md
 
@@ -8,6 +8,15 @@ Fails if the section is missing, empty or still headed "(unreleased)".
 from pathlib import Path
 import re
 import sys
+
+LEAD = """\
+**Botty Shop manufactures video game cars with quality control and lifecycle management.**
+
+```sh
+cargo install botty-shop --locked
+```
+
+The [book](https://jeffreykent.dev/docs/botty-shop/) starts with a five-minute demo and a first project."""
 
 version = sys.argv[1]
 lines = (Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text().splitlines()
@@ -23,4 +32,6 @@ end = next(
 body = "\n".join(lines[start + 1 : end]).strip()
 if not body:
     sys.exit(f"CHANGELOG.md's section for {version} is empty")
+print(LEAD)
+print()
 print(body)
