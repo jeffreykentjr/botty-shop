@@ -3,17 +3,26 @@ use super::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, clap::Args)]
 pub struct OrderSpec {
+    /// Name for the scheduled change, such as winter-nose.
     name: String,
+    /// Candidate or edition the builds use before the change, such as rally-v1.
     pub(super) baseline: String,
+    /// Candidate or edition the builds use instead, such as rally-v2.
     pub(super) candidate: String,
+    /// Who schedules it; must be the signer, such as maker.
     author: String,
+    /// Why, such as "Revised grille".
     reason: String,
+    /// Content pack, such as winter.
     #[arg(long)]
     pack: String,
+    /// Platform, such as console.
     #[arg(long)]
     platform: String,
+    /// First game build in the range, such as 1042.
     #[arg(long)]
     first: u64,
+    /// Last game build in the range, inclusive, such as 1099.
     #[arg(long)]
     last: u64,
     /// Replace a prior order on the overlapping part of its range.

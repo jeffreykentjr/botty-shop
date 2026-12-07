@@ -3,10 +3,13 @@ use super::*;
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema, clap::Args)]
 pub struct ArticleSpec {
+    /// Name for the approval, such as rear-turbine.
     name: String,
-    /// The trial candidate.
+    /// The trial candidate, such as rim-trial.
     pub(super) candidate: String,
+    /// Position the supplier part fills, such as WheelRL__Rim.
     pub(super) role: String,
+    /// Who approves it; must be the signer, such as maker.
     author: String,
     /// The fit report; defaults to the trial's one passing report for the position.
     #[arg(long)]

@@ -90,3 +90,46 @@ pub fn error_text(e: &anyhow::Error) -> String {
     }
     format!("{e:#}")
 }
+
+/// Up to three of `known` close enough to `given` to suggest, nearest first.
+pub fn close_matches<S: AsRef<str>>(given: &str, known: &[S]) -> Vec<String> {
+    let mut close: Vec<(usize, &str)> = known
+        .iter()
+        .map(|k| (distance(given, k.as_ref()), k.as_ref()))
+        .filter(|(d, k)| *d <= (k.len() / 3).max(2))
+        .collect();
+    close.sort();
+    close.dedup_by(|a, b| a.1 == b.1);
+    close.iter().take(3).map(|(_, k)| (*k).to_owned()).collect()
+}
+
+/// Levenshtein distance between two short names.
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut previous = row[0];
+        row[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let next = (row[j] + 1)
+                .min(row[j + 1] + 1)
+                .min(previous + usize::from(ca != *cb));
+            previous = row[j + 1];
+            row[j + 1] = next;
+        }
+    }
+    row[b.len()]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn close_matches_are_near_names() {
+        assert_eq!(distance("tall-tyre", "tall-tire"), 1);
+        assert_eq!(distance("", "abc"), 3);
+        assert_eq!(close_matches("chek", &["check", "propose"]), ["check"]);
+        assert!(close_matches("zzzzzz", &["check"]).is_empty());
+    }
+}

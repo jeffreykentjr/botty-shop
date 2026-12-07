@@ -130,13 +130,10 @@ pub fn check_load(row: &Value, signers: &signing::Signers) -> Result<String> {
 /// The record `propose` keeps beside a new candidate: the tool, composer
 /// bundle and Node version that composed its GLB.
 pub(super) fn build_record(candidate: &str) -> Result<Value> {
-    let node = Command::new("node")
-        .arg("--version")
-        .output()
-        .context("Start Node")?;
+    let node = crate::node::version()?;
     Ok(json!({"candidate": candidate, "builder": builder_id(),
         "version": env!("CARGO_PKG_VERSION"), "composer_sha256": digest(COMPOSER),
-        "node": String::from_utf8_lossy(&node.stdout).trim()}))
+        "node": node}))
 }
 
 /// The public keys each signer signed with.
