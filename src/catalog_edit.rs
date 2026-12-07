@@ -7,20 +7,21 @@ use crate::refusal::{refusal, refuse, refuse_unless};
 #[derive(Debug, Default, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PolicyEdit {
-    /// Require a live accepted decision on this scope before publishing.
+    /// Require a live accepted decision on this scope before publishing, such as car.clearance.
     #[arg(long)]
     #[serde(default)]
     require: Vec<String>,
-    /// Stop requiring a scope.
+    /// Stop requiring a scope, such as car.engine.
     #[arg(long)]
     #[serde(default)]
     unrequire: Vec<String>,
-    /// Name the role that may grant concessions on a scope: SCOPE=ROLE.
+    /// Name the role that may grant concessions on a scope: SCOPE=ROLE, such as car.clearance=quality.
     #[arg(long)]
     #[serde(default)]
     concession: Vec<String>,
     /// Set one condition of a requirement: SCOPE.KEY=VALUE, where KEY is revision,
-    /// camera, lighting, fit_plan, approver_role, loaded or independent.
+    /// camera, lighting, fit_plan, approver_role, loaded or independent, such as
+    /// WheelFL.fit.camera=side.
     #[arg(long)]
     #[serde(default)]
     condition: Vec<String>,
@@ -39,15 +40,15 @@ impl PolicyEdit {
 #[derive(Debug, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PartSpec {
-    /// Part revision, such as tire.tall@1.
+    /// Part revision to add, such as tire.tall@1.
     name: String,
-    /// GLB or glTF file in the project.
+    /// GLB or glTF file in the project, such as delivery.glb.
     #[arg(long)]
     file: String,
-    /// Node whose subtree is the part; omit to use the whole scene.
+    /// Node whose subtree is the part, such as body; omit to use the whole scene.
     #[arg(long)]
     node: Option<String>,
-    /// Copy the kind and forward direction of an existing revision.
+    /// Copy the kind and forward direction of an existing revision, such as van.body@1.
     #[arg(long, conflicts_with = "kind")]
     like: Option<String>,
     /// Part kind, such as tire or body.

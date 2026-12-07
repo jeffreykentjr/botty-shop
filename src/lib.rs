@@ -11,6 +11,7 @@ mod fitmap;
 mod handles;
 mod ledger;
 mod listing;
+mod node;
 mod preflight;
 pub mod provenance;
 mod quality;
@@ -37,7 +38,7 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Stdio,
 };
 
 type Map<T> = BTreeMap<String, T>;
@@ -130,58 +131,68 @@ struct ReleasePolicy {
 #[derive(Debug, Serialize, Deserialize, JsonSchema, Subcommand)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub enum Action {
-    /// Authorize one open nonconformance for a scoped preview build range.
-    Concession(quality::Concession),
     /// Install the starter catalog, editable kit, and release policy.
     Init {},
-    /// Check every car the catalog can build for wheel clearance through steering and travel.
-    FitMap {
-        /// Rebuild the base car, the deepest clash and the tightest fit through the
-        /// composer and check them with an independent overlap test.
-        #[arg(long)]
-        #[serde(default)]
-        replay: bool,
-        /// Add the proposed exclusion rules to botty.json, then report again.
-        #[arg(long)]
-        #[serde(default)]
-        write_rules: bool,
-    },
-    /// List the selected scene's real node and material names and all input file hashes.
-    Inspect { file: String },
-    /// Check a resolved configuration and build a transient GLB.
+    /// Check a trim and its part choices, and build a throwaway GLB.
     Check(Selection),
-    /// Freeze a candidate GLB and its resolved bill of materials.
+    /// Build a candidate GLB and store it with its bill of materials.
     Propose(Selection),
-    /// Materialize the exact GLB: an edition's released export or a candidate's inspection copy.
+    /// List the selected scene's real node and material names and all input file hashes.
+    Inspect {
+        /// GLB or glTF file in the project, such as delivery.glb.
+        file: String,
+    },
+    /// Show which fitted parts changed between two candidates and which observations those changes affect.
+    Compare {
+        /// The earlier candidate or edition, such as rally-v1.
+        before: String,
+        /// The later candidate or edition, such as rally-v2.
+        after: String,
+    },
+    /// Write out the exact GLB: an edition's released export or a candidate's inspection copy.
     Stage {
-        /// Edition, candidate name, hex prefix or digest.
+        /// Edition, candidate name, hex prefix or digest, such as rally-v2.
         candidate: String,
-        /// Also write an immutable copy to this path in the project.
+        /// Also write an immutable copy to this path in the project, such as rally.glb.
         #[arg(long)]
         to: Option<String>,
     },
-    /// Identify changed fitted parts and observations whose declared asset inputs changed.
-    Compare { before: String, after: String },
     /// Record an attributed observation for a candidate property.
     Evidence(Observation),
-    /// Explain the live inspection grounds covering each current release requirement.
-    Coverage {
-        candidate: String,
-        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
-        #[arg(long)]
-        as_of: Option<String>,
-    },
     /// Accept or reject a property, optionally citing independent observations.
     Decide(Decision),
-    /// Withdraw an observation or decision with its reason.
-    Withdraw {
-        /// CANDIDATE/LABEL, CANDIDATE/N, CANDIDATE:SCOPE, prefix or digest.
-        record: String,
-        author: String,
-        reason: String,
+    /// Release a candidate as a named edition, freezing its review.
+    Publish(Release),
+    /// List candidates, editions, fit reports, nonconformances or requests.
+    List {
+        /// What to list: candidates, editions, reports, ncrs or requests.
+        kind: listing::Kind,
+        /// Only rows about this candidate, such as rally-v2.
+        #[arg(long)]
+        candidate: Option<String>,
+        /// Only candidates released as this edition, such as rally-v1.
+        #[arg(long)]
+        edition: Option<String>,
+        /// Only rows whose selection includes this part revision, such as nose.sport@2.
+        #[arg(long)]
+        part: Option<String>,
+        /// Only fit reports on this requirement, such as WheelFL.fit.
+        #[arg(long)]
+        scope: Option<String>,
+        /// Only rows of this trim, such as rally.
+        #[arg(long)]
+        trim: Option<String>,
     },
+    /// Summarize an edition, candidate, review record or fit report.
+    Show {
+        /// Any record handle, such as rally-v2, rally-v2/engine or a hex prefix.
+        handle: String,
+    },
+    /// Show the release policy, or edit it in botty.json.
+    Policy(catalog_edit::PolicyEdit),
     /// Show a candidate's numbered review log, or an edition's with its release record.
     History {
+        /// Candidate or edition, such as rally-v1.
         candidate: String,
         /// Cut an edition's review to what its release record froze.
         #[arg(long)]
@@ -194,7 +205,9 @@ pub enum Action {
     /// Explain one requirement on a candidate or edition: the live evidence behind
     /// each current decision and what withdrawing each cited observation would flip.
     Why {
+        /// Candidate or edition, such as rally-v2.
         candidate: String,
+        /// Requirement scope, such as WheelFL.fit or car.engine.
         requirement: String,
         /// Explain an edition as its release record froze it: the policy, review and concessions in force at publication.
         #[arg(long)]
@@ -204,120 +217,203 @@ pub enum Action {
         #[arg(long)]
         as_of: Option<String>,
     },
-    /// Show one requirement's review on a candidate or edition as steps of
-    /// models/Release.tla; --json prints them as a Dive trace.
-    Trace {
+    /// Show, for each current release requirement, the decisions and live evidence that cover it.
+    Coverage {
+        /// Candidate or edition, such as rally-v2.
         candidate: String,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
+    },
+    /// Step through how one requirement's review on a candidate or edition reached its state.
+    #[command(
+        after_long_help = "With --json, prints the steps as a Dive trace of models/Release.tla."
+    )]
+    Trace {
+        /// Candidate or edition, such as rally-v2.
+        candidate: String,
+        /// Requirement scope, such as WheelFL.fit.
         requirement: String,
     },
-    /// Freeze the current candidate and review IDs for one named edition.
-    Publish(Release),
+    /// Withdraw an observation or decision with its reason.
+    Withdraw {
+        /// CANDIDATE/LABEL, CANDIDATE/N, CANDIDATE:SCOPE, prefix or digest, such as rally-v2/fit.
+        record: String,
+        /// Who withdraws it; must be the signer, such as inspector.
+        author: String,
+        /// Why it no longer holds, such as "Measured the wrong hub".
+        reason: String,
+    },
     /// List released editions and candidates in review that carry a part or assembly revision, at every assembly level.
     WhereUsed {
+        /// Part or assembly revision, such as nose.sport@2.
         part: String,
         /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
         #[arg(long)]
         as_of: Option<String>,
     },
-    /// Measure the candidate against a revisioned chassis plan.
+    /// Check every car the catalog can build for wheel clearance through steering and suspension travel.
+    FitMap {
+        /// Rebuild the base car, the deepest clash and the tightest fit through the
+        /// composer and check them with an independent overlap test.
+        #[arg(long)]
+        #[serde(default)]
+        replay: bool,
+        /// Add the proposed exclusion rules to botty.json, then report again.
+        #[arg(long)]
+        #[serde(default)]
+        write_rules: bool,
+    },
+    /// Measure a candidate's wheel clearance against a revisioned chassis plan and keep the fit report.
     InspectFit {
+        /// Candidate to measure, such as rally-v2.
         candidate: String,
+        /// Fit plan file in the project, such as clearance.json.
         plan: String,
         /// Reuse an earlier measurement: a fit sample digest, a fit report, or a candidate whose reports measured one sample.
         #[arg(long)]
         reuse: Option<String>,
     },
-    /// Qualify a trial fit using a scoped dimension plan and a grounded engine review.
+    /// Open a nonconformance (NCR) that holds a candidate on a failed measurement.
+    OpenNcr {
+        /// Name for the nonconformance, such as oversize-tires.
+        name: String,
+        /// A fit report, or the candidate whose report fails the characteristic.
+        report: String,
+        /// The measured characteristic that failed, as the fit report names it, such as "Front-left arch clearance (m)".
+        characteristic: String,
+        /// What must change, such as "Fit tires that clear the arches".
+        reason: String,
+    },
+    /// Close a nonconformance once a repaired candidate passes fresh measurements.
+    Reinspect {
+        /// The nonconformance, such as oversize-tires.
+        ncr: String,
+        /// A fit report, or the repaired candidate whose report passes the nonconformance's plan.
+        report: String,
+        /// What was done to fix it, such as "Refitted the stock tires and remeasured".
+        instruction: String,
+    },
+    /// List unresolved holds on a candidate and the baselines it descends from.
+    Holds {
+        /// Candidate or edition, such as oversize-trial.
+        candidate: String,
+        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
+        #[arg(long)]
+        as_of: Option<String>,
+    },
+    /// Let a candidate with an open nonconformance ship in a limited range of preview builds.
+    Concession(quality::Concession),
+    /// Approve a supplier part for first use at one position, citing a passing fit report and an engine review.
     FirstArticle {
         #[command(flatten)]
         #[serde(flatten)]
         article: supplier::ArticleSpec,
     },
     /// Show supplier substitutions currently supported at this position.
-    Substitutes { candidate: String, role: String },
+    Substitutes {
+        /// Candidate or edition, such as rally-v2.
+        candidate: String,
+        /// Position in the car, such as WheelFL__Rim.
+        role: String,
+    },
     /// Name the successor of a supplier part or revisioned finish.
     Supersede {
+        /// The revision being replaced, such as rim.basket@1.
         previous: String,
+        /// The revision to use instead, such as rim.basket@2.
         successor: String,
+        /// Why, such as "Supplier reissued the basket rim".
         reason: String,
     },
     /// Look up the recommended successor for a revision.
-    Successor { revision: String },
-    /// Open a nonconformance that holds a fitment on a measured characteristic.
-    OpenNcr {
-        name: String,
-        /// A fit report, or the candidate whose report fails the characteristic.
-        report: String,
-        characteristic: String,
-        reason: String,
+    Successor {
+        /// Part or finish revision, such as rim.basket@1.
+        revision: String,
     },
-    /// Close rework for a corrected descendant with fresh measurements.
-    Reinspect {
-        ncr: String,
-        /// A fit report, or the repaired candidate whose report passes the nonconformance's plan.
-        report: String,
-        instruction: String,
-    },
-    /// List unresolved holds on a candidate and the baselines it descends from.
-    Holds {
-        candidate: String,
-        /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
-        #[arg(long)]
-        as_of: Option<String>,
-    },
-    /// Record an effectivity record: a selection change for a pack, platform and inclusive build range.
+    /// Schedule a selection change for a pack, platform and inclusive range of game builds.
     Schedule {
         #[command(flatten)]
         #[serde(flatten)]
         order: delivery::OrderSpec,
     },
-    /// List the effectivity records in force for one game build.
+    /// List the scheduled selection changes in force for one game build.
     Orders {
+        /// Trim, such as rally.
         trim: String,
+        /// Content pack, such as winter.
         pack: String,
+        /// Platform, such as console.
         platform: String,
+        /// Game build number, such as 1042.
         build: u64,
     },
     /// Queue a candidate for a particular pack, platform and build.
     QueuePackage {
+        /// Name for the package job, such as console-1081.
         name: String,
+        /// Candidate or edition to package, such as rally-v2.
         candidate: String,
+        /// Content pack, such as winter.
         pack: String,
+        /// Platform, such as console.
         platform: String,
+        /// Game build number, such as 1081.
         build: u64,
     },
-    /// Find queued selections invalidated by an effectivity record or rollback.
+    /// List queued packages that a scheduled change or rollback has made stale.
     PackageQueue {
+        /// Only jobs affected by this scheduled change, such as winter-nose.
         #[arg(long)]
         order: Option<String>,
     },
-    /// Append an observed installation or replacement to a saved car.
-    Service {
-        instance: String,
+    /// Record a package load: a game build loading a released car, signed by its packager.
+    RegisterLoad {
+        /// Name for the load, such as tour-clean.
         event: String,
+        /// Directory in the project holding load.json and load.dsse.json, such as loads/tour.
+        directory: String,
+    },
+    /// Inspect package loads for a released edition or staged candidate.
+    Loads {
+        /// Edition or candidate, such as rally-v2.
+        edition: String,
+    },
+    /// Record that a saved car installed or replaced its car from a registered load.
+    Service {
+        /// The saved car, such as tour.
+        instance: String,
+        /// Name for this service event, such as first.
+        event: String,
+        /// The registered load it installed, such as tour-clean.
         load: String,
+        /// Why, such as "New save".
         reason: String,
+        /// The saved car's previous service event, such as first.
         #[arg(long)]
         previous: Option<String>,
     },
-    /// Recover the installation sequence for a saved car.
-    GarageHistory { instance: String },
+    /// Show the installation sequence for a saved car.
+    GarageHistory {
+        /// The saved car, such as tour.
+        instance: String,
+    },
     /// Trace a part revision through candidates, editions, loads and saved cars.
     Impact {
+        /// Part revision, such as nose.stock@1.
         part: String,
         /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
         #[arg(long)]
         as_of: Option<String>,
     },
-    /// Recover maker decisions for exactly one family, trim, or stage target.
-    Handoff {
-        #[arg(value_name = "TARGET")]
-        scope: String,
-    },
     /// Trace an observation forward through dependent decisions, releases and observed installations.
-    TraceForward { observation: String },
+    TraceForward {
+        /// Observation handle, such as rally-v2/fit.
+        observation: String,
+    },
     /// Trace a saved car back to the possible source editions and their supporting evidence.
     TraceBack {
+        /// The saved car, such as tour.
         instance: String,
         /// Read the ledger as of an edition's publication, transaction tx:N, or a UTC date or time.
         #[arg(long)]
@@ -325,42 +421,76 @@ pub enum Action {
     },
     /// Record an artist brief and the alternatives under consideration.
     Request {
+        /// Name for the request, such as winter.
         name: String,
+        /// Candidate or edition the alternatives start from, such as rally-v1.
         baseline: String,
+        /// The brief, such as "Try the sport nose for winter Rally".
         brief: String,
+        /// Names of the alternatives, such as fleet and rally.
         #[arg(long = "alternative", required = true)]
         alternatives: Vec<String>,
     },
     /// Record the disposition for one alternative on a request.
     ResolveRequest {
+        /// The request, such as winter.
         request: String,
+        /// The alternative, such as rally.
         alternative: String,
+        /// Who decides; must be the signer, such as artist.
         author: String,
+        /// accept or reject.
         verdict: Verdict,
-        /// Family, trim or stage the disposition applies to.
+        /// Family, trim or stage the disposition applies to, such as winter-pack.
         #[arg(value_name = "TARGET")]
         scope: String,
         /// The candidate that implements the alternative; an accept defaults to the newest one proposed for it.
         #[arg(long)]
         candidate: Option<String>,
     },
-    /// Inspect the request, the candidate proposed for each alternative and each decision.
-    ShowRequest { request: String },
-    /// Import the observed package load and bind it to the released edition.
-    RegisterLoad { event: String, directory: String },
-    /// Inspect package loads for a released edition or staged candidate.
-    Loads { edition: String },
-    /// Check the transaction log's hash chain, every signature against the signers in force
-    /// and every record against its logged digest. Given an edition, also replay its release
-    /// from the release record.
+    /// Show a request, the candidate proposed for each alternative and each decision.
+    ShowRequest {
+        /// The request, such as winter.
+        request: String,
+    },
+    /// List the maker's request decisions for one family, trim or stage target.
+    Handoff {
+        /// Family, trim or stage, such as winter-pack.
+        #[arg(value_name = "TARGET")]
+        scope: String,
+    },
+    /// Add a part revision to botty.json and pin every file its source reads.
+    AddPart(catalog_edit::PartSpec),
+    /// Pin trusted signers in botty.json with their public keys and roles.
+    Trust {
+        /// Signer names; each must match the name its holder signs as, such as inspector.
+        #[arg(required = true)]
+        names: Vec<String>,
+        /// The signer's public key; omit to read it from the local key of that name.
+        #[arg(long)]
+        key: Option<String>,
+        /// A role such as maker, inspector, release-manager or packager. Given roles replace the
+        /// signer's roles; with none, a pinned signer keeps its roles.
+        #[arg(long)]
+        #[serde(default)]
+        role: Vec<String>,
+    },
+    /// Remove a trusted signer from botty.json.
+    Untrust {
+        /// Signer name, such as inspector.
+        name: String,
+    },
+    /// Check that the ledger is intact: its hash chain, every signature and every record.
+    /// Given an edition, also replay its release from the release record.
     Verify {
+        /// Edition to replay, such as rally-v2; omit to check only the ledger.
         edition: Option<String>,
         /// Require the first transaction to be signed by this public key, or by the public key of
         /// the local key with this name.
         #[arg(long)]
         trust: Option<String>,
         /// Require the log to contain the transaction with this hash, such as the head an earlier
-        /// `verify` printed, so a log cut back to before it fails.
+        /// verify printed, so a log cut back to before it fails.
         #[arg(long)]
         head: Option<String>,
         /// Recompose the edition's GLB in a scratch directory from its pinned source files and
@@ -375,12 +505,16 @@ pub enum Action {
         #[arg(long)]
         attestation: Option<String>,
     },
-    /// Sign an in-toto statement with SLSA provenance for a released edition as a release
+    /// Sign a provenance statement (in-toto, SLSA) for a released edition as a release
     /// manager, keep it in the ledger and write it beside the released GLB.
-    Attest { edition: String },
+    Attest {
+        /// Edition, such as rally-v2.
+        edition: String,
+    },
     /// Walk a saved car, an edition, or a GLB file or digest back to its pinned source files,
     /// with the signer of every link and whether it verifies.
     Provenance {
+        /// A saved car, edition, GLB file or digest, such as tour.
         #[arg(value_name = "SAVE|EDITION|GLB")]
         target: String,
         /// Require the first transaction to be signed by this public key, or by the public key of
@@ -388,57 +522,58 @@ pub enum Action {
         #[arg(long)]
         trust: Option<String>,
     },
-    /// Pin trusted signers in botty.json with their public keys and roles.
-    Trust {
-        /// Signer names; each must match the name its holder signs as.
-        #[arg(required = true)]
-        names: Vec<String>,
-        /// The signer's public key; omit to read it from the local key of that name.
-        #[arg(long)]
-        key: Option<String>,
-        /// A role such as maker, inspector, release-manager or packager. Given roles replace the
-        /// signer's roles; with none, a pinned signer keeps its roles.
-        #[arg(long)]
-        #[serde(default)]
-        role: Vec<String>,
-    },
-    /// Remove a trusted signer from botty.json.
-    Untrust { name: String },
     /// List logged transactions with their time, command, channel, catalog and the records each wrote.
     Log {
         /// Only transactions after an edition's publication, transaction tx:N, or a UTC date or time.
         #[arg(long)]
         since: Option<String>,
     },
-    /// List candidates, editions, fit reports, nonconformances or requests.
-    List {
-        kind: listing::Kind,
-        /// Only rows about this candidate.
-        #[arg(long)]
-        candidate: Option<String>,
-        /// Only candidates released as this edition.
-        #[arg(long)]
-        edition: Option<String>,
-        /// Only rows whose selection includes this part revision.
-        #[arg(long)]
-        part: Option<String>,
-        /// Only fit reports on this requirement.
-        #[arg(long)]
-        scope: Option<String>,
-        /// Only rows of this trim.
-        #[arg(long)]
-        trim: Option<String>,
-    },
-    /// Summarize an edition, candidate, review record or fit report.
-    Show { handle: String },
-    /// Show the release policy, or edit it in botty.json.
-    Policy(catalog_edit::PolicyEdit),
-    /// Add a part revision to botty.json and pin every file its source reads.
-    AddPart(catalog_edit::PartSpec),
     /// Show machine-readable catalog and operation schemas.
     Schema {},
 }
+/// Commands that can write. Each appends to the ledger, edits botty.json
+/// through it, or writes a new file in the project; none overwrites or
+/// deletes a record. `policy` and `fit-map` write only when asked to edit,
+/// and `stage` only with `to`, which writes a file but no transaction.
+pub const WRITES: &[&str] = &[
+    "init",
+    "propose",
+    "stage",
+    "evidence",
+    "decide",
+    "publish",
+    "policy",
+    "withdraw",
+    "fit-map",
+    "inspect-fit",
+    "open-ncr",
+    "reinspect",
+    "concession",
+    "first-article",
+    "supersede",
+    "schedule",
+    "queue-package",
+    "register-load",
+    "service",
+    "request",
+    "resolve-request",
+    "add-part",
+    "trust",
+    "untrust",
+    "attest",
+];
+
 impl Action {
+    /// Whether this request writes a signed transaction to the ledger.
+    fn writes(&self) -> bool {
+        match self {
+            Action::Policy(edit) => edit.edits(),
+            Action::FitMap { write_rules, .. } => *write_rules,
+            Action::Stage { .. } => false,
+            action => WRITES.contains(&action.name().as_str()),
+        }
+    }
+
     /// The command name, as the CLI and MCP spell it.
     pub fn name(&self) -> String {
         serde_json::to_value(self)
@@ -469,59 +604,71 @@ impl Action {
 #[derive(Debug, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Selection {
+    /// Trim from botty.json to build, such as street or rally.
     trim: String,
-    /// Name the stored candidate so later commands can use the name (propose only).
+    /// Name the stored candidate so later commands can use it, such as rally-v2 (propose only).
     #[arg(long)]
     name: Option<String>,
-    /// Optional named request matching this order's baseline.
+    /// Named request this change answers, sharing its baseline, such as winter.
     #[arg(long)]
     request: Option<String>,
-    /// The request alternative this order implements.
+    /// The request alternative this change implements, such as rally.
     #[arg(long)]
     alternative: Option<String>,
-    /// Maker's change request, kept in the candidate BOM.
+    /// Maker's change request, kept in the candidate BOM, such as "Sport nose for winter".
     #[arg(long)]
     intent: Option<String>,
-    /// Prior candidate providing the reference for preservation checks.
+    /// Prior candidate the preservation checks compare against, such as rally-v1.
     #[arg(long)]
     baseline: Option<String>,
-    /// Occurrence whose selected revision, local geometry and mount must match the baseline.
+    /// Occurrence whose selected revision, local geometry and mount must match the baseline, such as Body.
     #[arg(long)]
     #[serde(default)]
     preserve: Vec<String>,
-    /// Override one fitted occurrence using ROLE=PART_REVISION.
+    /// Override one fitted occurrence using ROLE=PART_REVISION, such as Front=nose.sport@2.
     #[arg(long = "set")]
     #[serde(default)]
     set: Vec<String>,
-    /// Set a hub in chassis space, meters, with ROLE=X,Y,Z.
+    /// Set a hub in chassis space, meters, with ROLE=X,Y,Z, such as WheelFL=0.8,0.3,1.2.
     #[arg(long)]
     #[serde(default)]
     mount: Vec<String>,
+    /// Finish revision to apply, such as mint@1.
     #[arg(long)]
     finish: Option<String>,
 }
 #[derive(Debug, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Observation {
+    /// Candidate observed, such as rally-v2.
     candidate: String,
+    /// Requirement or property observed, such as WheelFL.fit or car.engine.
     scope: String,
+    /// Who observed it; must be the signer, such as inspector.
     observer: String,
-    /// Label the observation, unique in the candidate's chain, so it can be named CANDIDATE/LABEL.
+    /// Label the observation, unique in the candidate's chain, so it can be named CANDIDATE/LABEL, such as side-view.
     #[arg(long)]
     label: Option<String>,
+    /// Asset input the observation relies on, so a change to it makes the observation stale, such as part:WheelFL or mount:WheelFL.
     #[arg(long)]
     #[serde(default)]
     depends_on: Vec<String>,
+    /// What was seen, such as "Front tire clears the arch".
     note: String,
+    /// Evidence file in the project, such as drive.json.
     #[arg(long)]
     attachment: Option<String>,
+    /// How it was observed, such as "Drive and steer".
     #[arg(long, default_value = "inspection")]
     #[serde(default = "inspection")]
     method: String,
+    /// Game engine and version used, such as "Godot 4.7".
     #[arg(long)]
     engine: Option<String>,
+    /// Camera setup used, such as orbit.
     #[arg(long)]
     camera: Option<String>,
+    /// Lighting setup used, such as dusk.
     #[arg(long)]
     lighting: Option<String>,
     #[command(flatten)]
@@ -531,15 +678,20 @@ pub struct Observation {
 #[derive(Debug, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Decision {
+    /// Candidate decided on, such as rally-v2.
     candidate: String,
+    /// Requirement or property decided, such as WheelFL.fit.
     scope: String,
+    /// Who decides; must be the signer, such as reviewer.
     author: String,
+    /// accept or reject.
     verdict: Verdict,
+    /// The reason, such as "Arch clearance accepted".
     note: String,
-    /// Label the decision, unique in the candidate's chain, so it can be named CANDIDATE/LABEL.
+    /// Label the decision, unique in the candidate's chain, so it can be named CANDIDATE/LABEL, such as fit-ok.
     #[arg(long)]
     label: Option<String>,
-    /// Observations this decision cites: labels, positions or other record handles.
+    /// Observations this decision cites: labels, positions or other record handles, such as side-view.
     #[arg(long)]
     #[serde(default)]
     support: Vec<String>,
@@ -550,13 +702,17 @@ pub struct Decision {
 #[derive(Debug, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Release {
+    /// Candidate to release, such as rally-v2.
     candidate: String,
     /// Edition name; defaults to the candidate's name.
     edition: Option<String>,
+    /// Content pack the edition ships in, such as winter; give pack, platform and build together.
     #[arg(long)]
     pack: Option<String>,
+    /// Platform the edition ships on, such as console.
     #[arg(long)]
     platform: Option<String>,
+    /// Game build the edition ships in, such as 1042.
     #[arg(long)]
     build: Option<u64>,
 }
@@ -711,6 +867,29 @@ impl Shop {
             signer: None,
         })
     }
+    /// Refuse before touching the project when it has no directory
+    /// (`project-not-found`) or no botty.json (`no-catalog`), so a mistyped
+    /// path leaves no `.botty-shop/` behind. `init` creates both, and `schema`
+    /// needs neither.
+    pub fn require_project(&self, action: &Action) -> Result<()> {
+        if matches!(action, Action::Init {}) {
+            return Ok(());
+        }
+        let root = self.root.display().to_string();
+        refuse_unless!(
+            self.root.is_dir(),
+            "project-not-found",
+            json!({"project": root}),
+            "No project directory at {root}; point the shop at an existing project, or run init to create one"
+        );
+        refuse_unless!(
+            matches!(action, Action::Schema {}) || self.root.join("botty.json").is_file(),
+            "no-catalog",
+            json!({"project": root}),
+            "{root} has no botty.json; run init to start a project there, or point the shop at an existing project"
+        );
+        Ok(())
+    }
     /// Sign writes as `signer`. A command that records an author or observer
     /// must name this signer there.
     pub fn signed_by(mut self, signer: Option<String>) -> Self {
@@ -791,6 +970,7 @@ impl Shop {
             return Prepared::default();
         }
         let attempt = || -> Result<Prepared> {
+            self.require_project(action)?;
             let root = self.root.canonicalize()?;
             let session = Session {
                 db: Ledger::open(&root.join(".botty-shop"), None)?,
@@ -825,37 +1005,12 @@ impl Shop {
         pick: &view::Pick,
         human: bool,
     ) -> Result<Output> {
+        self.require_project(&action)?;
         if matches!(action, Action::Init {}) {
             std::fs::create_dir_all(&self.root)?;
         }
         let root = self.root.canonicalize()?;
-        let write = match &action {
-            Action::Policy(edit) => edit.edits(),
-            Action::FitMap { write_rules, .. } => *write_rules,
-            Action::Propose(_)
-            | Action::Evidence(_)
-            | Action::Decide(_)
-            | Action::Withdraw { .. }
-            | Action::Schedule { .. }
-            | Action::Service { .. }
-            | Action::QueuePackage { .. }
-            | Action::FirstArticle { .. }
-            | Action::Supersede { .. }
-            | Action::Concession(_)
-            | Action::Reinspect { .. }
-            | Action::OpenNcr { .. }
-            | Action::InspectFit { .. }
-            | Action::Request { .. }
-            | Action::ResolveRequest { .. }
-            | Action::RegisterLoad { .. }
-            | Action::Attest { .. }
-            | Action::Publish(_)
-            | Action::AddPart(_)
-            | Action::Trust { .. }
-            | Action::Untrust { .. }
-            | Action::Init {} => true,
-            _ => false,
-        };
+        let write = action.writes();
         let command = action.name();
         let writer = if write {
             Some(ledger::Writer {
@@ -1085,7 +1240,7 @@ impl Session {
     ) -> Result<Value> {
         let worker = tempfile::Builder::new().suffix(".mjs").tempfile()?;
         worker.as_file().write_all(bundle)?;
-        let mut cmd = Command::new("node");
+        let mut cmd = node::command()?;
         cmd.arg(worker.path());
         if let Some(p) = dest {
             cmd.arg(p);

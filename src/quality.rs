@@ -16,19 +16,19 @@ pub(super) struct Requirement {
 
 #[derive(Debug, clap::Args, Serialize, Deserialize, JsonSchema, Default)]
 pub struct ObservationContext {
-    /// Revision of the requirement this method exercises.
+    /// Revision of the requirement this method exercises, such as fit-2.
     #[arg(long)]
     pub requirement: Option<String>,
-    /// Existing observation this interpretation relies on.
+    /// Existing observation this interpretation relies on, such as night/garage-shot.
     #[arg(long)]
     pub source_observation: Option<String>,
-    /// Retained inspection report.
+    /// Fit report this observation reads, or the candidate whose report it reads, such as rally-v1.
     #[arg(long)]
     pub fit_report: Option<String>,
-    /// Observed load event.
+    /// Registered package load this observation saw, such as tour-clean.
     #[arg(long)]
     pub load_event: Option<String>,
-    /// Stable reference in the artist's review tool.
+    /// Stable reference in the artist's review tool, such as REVIEW-42.
     #[arg(long)]
     pub review_ref: Option<String>,
 }
@@ -863,18 +863,25 @@ impl Session {
 #[derive(Debug, Clone, clap::Args, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Concession {
+    /// The open nonconformance, such as tight-arches.
     pub(super) ncr: String,
+    /// Who grants it; must be the signer, such as lea.
     author: String,
+    /// Why, such as "Static garage preview".
     reason: String,
     /// The held candidate: defaults to the nonconformance's own; name a descendant to cover it.
     #[arg(long)]
     pub(super) candidate: Option<String>,
+    /// Content pack, such as preview.
     #[arg(long)]
     pack: String,
+    /// Platform, such as desktop.
     #[arg(long)]
     platform: String,
+    /// First game build in the range, such as 4.
     #[arg(long)]
     first: u64,
+    /// Last game build in the range, inclusive, such as 5.
     #[arg(long)]
     last: u64,
 }

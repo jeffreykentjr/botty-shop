@@ -993,14 +993,7 @@ impl Session {
 /// An unknown handle, with close names as suggestions.
 fn unknown(handle: &str, kind: &str, message: &str, known: &[String]) -> anyhow::Error {
     let local = handle.rsplit(['/', ':']).next().unwrap_or(handle);
-    let mut close: Vec<(usize, &String)> = known
-        .iter()
-        .map(|k| (distance(local, k), k))
-        .filter(|(d, k)| *d <= (k.len() / 3).max(2))
-        .collect();
-    close.sort();
-    close.dedup_by(|a, b| a.1 == b.1);
-    let suggestions: Vec<&String> = close.iter().take(3).map(|(_, k)| *k).collect();
+    let suggestions = crate::refusal::close_matches(local, known);
     let hint = match suggestions.as_slice() {
         [] => String::new(),
         some => format!(
@@ -1016,24 +1009,6 @@ fn unknown(handle: &str, kind: &str, message: &str, known: &[String]) -> anyhow:
         format!("{message}{hint}"),
         json!({"handle": handle, "kind": kind, "suggestions": suggestions}),
     )
-}
-
-/// Levenshtein distance between two short names.
-fn distance(a: &str, b: &str) -> usize {
-    let b: Vec<char> = b.chars().collect();
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.chars().enumerate() {
-        let mut previous = row[0];
-        row[0] = i + 1;
-        for (j, cb) in b.iter().enumerate() {
-            let next = (row[j] + 1)
-                .min(row[j + 1] + 1)
-                .min(previous + usize::from(ca != *cb));
-            previous = row[j + 1];
-            row[j + 1] = next;
-        }
-    }
-    row[b.len()]
 }
 
 #[cfg(test)]
@@ -1052,8 +1027,6 @@ mod tests {
 
     #[test]
     fn suggestions_are_close_names() {
-        assert_eq!(distance("tall-tyre", "tall-tire"), 1);
-        assert_eq!(distance("", "abc"), 3);
         let known = ["tall-tire".to_owned(), "stock".to_owned()];
         let e = unknown(
             "tall-tyre",

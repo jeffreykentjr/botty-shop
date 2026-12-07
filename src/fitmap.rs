@@ -360,7 +360,7 @@ impl Session {
     pub(super) fn fit_worker(&self, request: &Value) -> Result<Value> {
         let worker = tempfile::Builder::new().suffix(".mjs").tempfile()?;
         worker.as_file().write_all(FIT_WORKER)?;
-        let mut child = Command::new("node")
+        let mut child = crate::node::command()?
             .arg(worker.path())
             .current_dir(&self.root)
             .stdin(Stdio::piped())
