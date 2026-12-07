@@ -1,6 +1,6 @@
 # What Botty Shop is
 
-Botty Shop assembles cars for video games from revisioned parts and decides which of them may ship. A car is a chassis with named positions (body, nose, four wheels) and a part revision such as `nose.sport@2` fitted at each one. A game ships new car editions every week, and players see the binary glTF file (GLB) the game actually loads. Botty Shop makes sure that file is the one the team inspected and approved, and keeps the record of why it was allowed out.
+Botty Shop assembles cars for video games from revisioned parts and decides which of them may ship. A car is a chassis with named positions (body, nose, four wheels) and a part revision such as `nose.sport@2` fitted at each one. A live game can ship new car editions every week, and players see the binary glTF file (GLB) the game actually loads. Botty Shop makes sure that file is the one the team inspected and approved, and keeps the record of why it was allowed out.
 
 ![Rally v2, Panel Van and Paddock Sprint in the garage](figures/garage.webp)
 
@@ -19,7 +19,7 @@ A carmaker faces the same questions whenever a supplier revises a part: which ca
 ## The lifecycle at a glance
 
 1. **Change request.** `request` records a brief and the alternatives to weigh against a baseline. ([Change control](change.md))
-2. **Change order.** `propose` carries out one alternative against a baseline candidate, and `schedule` limits it to a trim, pack, platform and build range (effectivity).
+2. **Change order.** `propose` carries out one alternative against a baseline candidate, and `schedule` limits it to a pack, platform and build range (effectivity).
 3. **Candidate.** The resolved BOM and its composed GLB, identified by the SHA-256 of the BOM. `compare` shows which positions changed and which inspections still apply.
 4. **Inspection evidence.** `inspect-fit` measures the car against a fit plan, and `evidence` records an observation with its method, attachment and conditions. ([Inspection and evidence](inspection.md))
 5. **Decision.** `decide` accepts or rejects a requirement, citing observations. A decision stands while one of them is live, and an acceptance counts only if its signer holds the approver role the policy names.
