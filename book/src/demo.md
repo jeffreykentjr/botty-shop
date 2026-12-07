@@ -4,24 +4,26 @@ One script runs the whole flow in a fresh directory: a Rally change order releas
 
 ## Install
 
-Requires stable Rust, Node.js 22.12+ or 24 and Python 3.11+. From the checkout:
+The demo runs scripts from the repository, so it needs a checkout as well as the binary: Rust 1.88+, Node.js 22.12+ and Python 3.11+ ([Install](install.md) lists what each is for).
 
 ```sh
+git clone https://github.com/jeffreykentjr/botty-shop
+cd botty-shop
 cargo install --locked --path .
 ```
 
-The executable embeds the starter kit, catalog schema and the geometry worker that Node runs to compose and measure each GLB.
+The executable embeds the starter kit, catalog schema and the geometry worker that Node runs to compose and measure each GLB. Run the commands below from the checkout; the demo writes its projects under `target/`.
 
 ## Run the showcase
 
 ```sh
-python3 tools/showcase.py my-garage
+python3 tools/showcase.py target/my-garage
 ```
 
 ```text
-Released Street v1, Rally v1 and Rally v2 in my-garage.
-Rejected the oversized tires on the Panel Van and released it on its stock tires in my-garage/van:
-  botty-shop --project my-garage/van list candidates
+Released Street v1, Rally v1 and Rally v2 in target/my-garage.
+Rejected the oversized tires on the Panel Van and released it on its stock tires in target/my-garage/van:
+  botty-shop --project target/my-garage/van list candidates
 ```
 
 The script:
@@ -33,7 +35,7 @@ The script:
 5. Tries to publish Street before inspection; the release is refused.
 6. Records engine evidence from the Godot and Three.js captures in `evidence/inspections`, after confirming each capture matches the regenerated GLB, and measures each car against the Rally front fit plan.
 7. Records a decision per requirement, publishes Street v1, Rally v1 and Rally v2, and attests each release with a signed in-toto statement ([Release attestations](provenance.md#release-attestations)).
-8. Prepares the Coachworks Panel Van in `my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels. Each tire overlaps its arch by 70 mm; the trial is rejected and refused at publication.
+8. Prepares the Coachworks Panel Van in `target/my-garage/van` with a policy requiring `car.clearance`, and trials the supplier's oversized tires on all four wheels. Each tire overlaps its arch by 70 mm; the trial is rejected and refused at publication.
 9. Proposes the van again on its stock tires, measures 68 mm of clearance under every arch, accepts it and publishes `panel-van`.
 
 ![The Panel Van's front-left arch at 18° of lock: directly above the hub the stock tire clears it by 68 mm and the oversized tire cuts 70 mm into it.](figures/arch-contact.png)
@@ -43,7 +45,7 @@ The script:
 ## Ask what shipped
 
 ```sh
-cd my-garage
+cd target/my-garage
 botty-shop show rally-v2
 ```
 
@@ -268,15 +270,15 @@ oversize-trial/clearance  car.clearance  export      no
 ## Drive the cars
 
 ```sh
-cd ../..
+cd ../../..
 python3 tools/drive.py
 ```
 
-Open <http://127.0.0.1:8040/> (or `--port N`) and choose an edition. W/S accelerate and reverse, A/D steer, P repaints, R resets; touch controls are on screen. The server checks each GLB against its release digest before serving, and the bundle runs offline.
+Open `http://127.0.0.1:8040/` (or `--port N`) and choose an edition. W/S accelerate and reverse, A/D steer, P repaints, R resets; touch controls are on screen. The server checks each GLB against its release digest before serving, and the bundle runs offline.
 
 ![Every released edition in the garage](figures/fleet.webp)
 
-In <http://127.0.0.1:8040/garage>, choose **Rally V1**, select **Front** and set **Compare with** to Rally V2 to see both noses under one camera.
+In `http://127.0.0.1:8040/garage`, choose **Rally V1**, select **Front** and set **Compare with** to Rally V2 to see both noses under one camera.
 
 ![Rally v1 and v2 with their noses installed. The lower row isolates nose.stock@1 and nose.sport@2 from the same released cars.](figures/matched-noses.png)
 
@@ -285,22 +287,22 @@ In <http://127.0.0.1:8040/garage>, choose **Rally V1**, select **Front** and set
 To drive an edition from your own project:
 
 ```sh
-python3 tools/drive.py --project my-garage --edition rally-v2
+python3 tools/drive.py --project target/my-garage --edition rally-v2
 ```
 
-In Godot 4.7, run `demos/godot/track/project.godot`; Rally v2 is the default car and arrow keys drive.
+In Godot 4.7, run [`demos/godot/track/project.godot`](https://github.com/jeffreykentjr/botty-shop/blob/main/demos/godot/track/project.godot); Rally v2 is the default car and arrow keys drive.
 
 ## Fit a part from the shelf
 
-At <http://127.0.0.1:8040/shelf>, pick **Panel Van**, open **Racks & cargo** and choose the extension ladder. **Explode assembly** shows the mount; the URL restores the trial.
+At `http://127.0.0.1:8040/shelf`, pick **Panel Van**, open **Racks & cargo** and choose the extension ladder. **Explode assembly** shows the mount; the URL restores the trial.
 
 ![Exploded Panel Van with a trial ladder fitted](figures/van-exploded.png)
 
 To release it, prepare the Coachworks kit, pin yourself as its first signer and propose the change at `Equipment__Cargo`, the roof fitting:
 
 ```sh
-python3 tools/coachworks.py prepare panel-van my-van
-cd my-van
+python3 tools/coachworks.py prepare panel-van target/my-van
+cd target/my-van
 botty-shop trust "showcase maker" --role release-manager
 botty-shop propose panel-van --set Equipment__Cargo=cargo.extension-ladder@1 --name ladder
 botty-shop publish ladder ladder-van
@@ -332,7 +334,7 @@ ladder-van  released  1      Equipment        equipment.panel-van@1     assembly
 ladder-van  released  2      Equipment/Cargo  cargo.extension-ladder@1  parts/cargo-extension-ladder.glb
 ```
 
-A prepared catalog pins no signers, so the first `trust` pins its own signer. Coachworks kits require no inspections, so a valid candidate publishes directly. Every chassis takes the same shelf of rims, tires, axles, front fittings, lamps, wings and cargo; `kits/coachworks/README.md` describes the kit.
+A prepared catalog pins no signers, so the first `trust` pins its own signer. Coachworks kits require no inspections, so a valid candidate publishes directly. Every chassis takes the same shelf of rims, tires, axles, front fittings, lamps, wings and cargo; [`kits/coachworks/README.md`](https://github.com/jeffreykentjr/botty-shop/blob/main/kits/coachworks/README.md) describes the kit.
 
 ![Twelve released Coachworks cars with their fitted equipment](figures/shelf-bodies.webp)
 

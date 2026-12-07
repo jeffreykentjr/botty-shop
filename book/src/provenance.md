@@ -18,7 +18,7 @@ This chapter continues in the `trace` project from [As-built traceability](trace
 
 ## Signed package loads
 
-A package load says which bytes a game ran, so it carries its own signature. After the Godot run, `tools/package_car.py` signs `load.json` with the packager's key into `load.dsse.json`, a [DSSE](https://github.com/secure-systems-lab/dsse) envelope, and `register-load` accepts a load only when a signer pinned with the `packager` role signed exactly that `load.json`. The showcase pins `track packager` for that role. A load without the envelope is refused:
+A package load says which bytes a game ran, so it carries its own signature. After the Godot run, [`tools/package_car.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/package_car.py) signs `load.json` with the packager's key into `load.dsse.json`, a [DSSE](https://github.com/secure-systems-lab/dsse) envelope, and `register-load` accepts a load only when a signer pinned with the `packager` role signed exactly that `load.json`. The showcase pins `track packager` for that role. A load without the envelope is refused:
 
 ```sh
 cp -r clean unsigned
@@ -132,7 +132,7 @@ Error: Verification found 1 problem
 
 ## Check an attestation without Botty Shop
 
-`tools/intoto_verify.py` checks an envelope with the in-toto project's own Python libraries: [securesystemslib](https://github.com/secure-systems-lab/securesystemslib) verifies the DSSE signature, and [in-toto-attestation](https://github.com/in-toto/attestation) parses the statement and its SLSA predicate against their published schemas. Give it the public key `botty.json` pins for the release manager, and the GLB with `--artifact` to require the subject's SHA-256 too:
+[`tools/intoto_verify.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/intoto_verify.py) checks an envelope with the in-toto project's own Python libraries: [securesystemslib](https://github.com/secure-systems-lab/securesystemslib) verifies the DSSE signature, and [in-toto-attestation](https://github.com/in-toto/attestation) parses the statement and its SLSA predicate against their published schemas. Give it the public key `botty.json` pins for the release manager, and the GLB with `--artifact` to require the subject's SHA-256 too:
 
 ```sh
 key=$(python3 -c 'import json; print(json.load(open("botty.json"))["signers"]["showcase maker"]["public_key"])')
@@ -146,4 +146,4 @@ builder   https://github.com/jeffreykentjr/botty-shop
 inputs    5 resolved dependencies
 ```
 
-`tests/provenance.py` runs both verifiers on the real envelope, which both accept, and on tampered copies. A changed subject under the original signature fails both, and `intoto_verify.py` rejects the real envelope when `--artifact` names another release's GLB. A statement the release manager signed that the ledger does not support passes the signature check and fails `verify`, which names the field that differs.
+[`tests/provenance.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/provenance.py) runs both verifiers on the real envelope, which both accept, and on tampered copies. A changed subject under the original signature fails both, and `intoto_verify.py` rejects the real envelope when `--artifact` names another release's GLB. A statement the release manager signed that the ledger does not support passes the signature check and fails `verify`, which names the field that differs.

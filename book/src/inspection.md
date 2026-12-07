@@ -8,6 +8,8 @@ For dimensional checks, a **fit plan** is a revisioned list of measured characte
 
 ![Panel Van at 18° of steering lock. The stock tire clears the arch by 68 mm directly above the hub. The oversized tire overlaps it by 70 mm at the same point.](figures/arch-contact.png)
 
+**Before you start:** run from the checkout after the [demo](demo.md), signing as its maker (`export BOTTY_SHOP_SIGNER="showcase maker"`).
+
 The oversized tire renders and turns, and cuts 70 mm into every wheel arch. The supplier offers the Panel Van's herringbone tire in two larger sizes with the same bead and width: `tire.plus-size@1` raises the sidewall by 53 mm and `tire.oversize@1` by 138 mm. `tools/coachworks.py prepare` offers both alongside the shelf parts and writes `clearance.json`, a plan that measures each tire against the arch above its hub. Propose the van on its stock tires and on the oversized set, and measure both:
 
 ```sh
@@ -60,7 +62,7 @@ stock.glb: 0 intersecting triangle pairs at 18° lock; arch 474 mm, tire 406 mm 
 oversize.glb: 441 intersecting triangle pairs at 18° lock; arch 474 mm, tire 544 mm above the hub: 70 mm overlap
 ```
 
-The shop's measurement on the composed GLB and Blender's section agree. `tools/coachworks/arch_plate.py` reruns both cars and redraws the figure.
+The shop's measurement on the composed GLB and Blender's section agree. [`tools/coachworks/arch_plate.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/coachworks/arch_plate.py) reruns both cars and redraws the figure.
 
 The plus-size tire clears the arch by 15 mm at rest, short of the plan's 25 mm minimum, and Blender finds 216 intersecting triangle pairs on it at full lock. The margin is there for steering and suspension travel. [Nonconformance](nonconformance.md#concession) ships it to a static garage preview under a concession.
 
@@ -104,7 +106,7 @@ The van's own herringbone tire clears the arch by 68 mm above the hub, and at fu
 
 **How it counts.** Wheels are the only parts that move, and a spinning wheel can only reach the body and the parts fitted near its hub. `fit-map` measures each rim and tire once, as the largest radius it sweeps in each 2 mm lateral band, and each nearby obstacle once per hub, as its smallest radius in each band through the steering lock and travel in the catalog's `motion`. Steering moves a point on a circle about the vertical axis, so the worst angle in a band has a closed form and no angle is sampled. Once the body and nose are chosen, every hub's rim and tire choices are independent, so the fitting cars are a sum of products rather than a search. Every product and sum is checked, so each count is exact or refused with `The catalog builds more cars than the fit map can count`. The same pass gives each option's best clearance and a witness car.
 
-**Checked independently.** `--replay` rebuilds the base car, the deepest clash and the tightest fit through the composer and counts intersecting triangle pairs with the wheel posed as the game poses it. A prediction the replay contradicts is a `replay-divergence` finding. Across all twelve Coachworks bodies, 68 of 68 replays agree (`evidence/fitmap.json`, from `tools/fit_fleet.py --replay`).
+**Checked independently.** `--replay` rebuilds the base car, the deepest clash and the tightest fit through the composer and counts intersecting triangle pairs with the wheel posed as the game poses it. A prediction the replay contradicts is a `replay-divergence` finding. Across all twelve Coachworks bodies, 68 of 68 replays agree ([`evidence/fitmap.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/evidence/fitmap.json), from `tools/fit_fleet.py --replay`).
 
 **Closing the offer.** Each clash becomes an option rule, `Body=body.panel-van@1 excludes WheelFL__Tire=tire.herringbone@1`. After `fit-map --write-rules` every orderable van fits, and `check` refuses the base car until its front tires change:
 
@@ -154,10 +156,10 @@ A plan names its requirement, its revision and a list of checks, each with a cha
 
 `arch-clearance` sections the tire in its own center plane and takes the largest radius its surface reaches there, so the reading does not depend on where the tread blocks sit as the wheel turns. Interface measures read supplier declarations such as bead diameter; a part without them gives an `unmeasured` finding.
 
-The showcase measured each Rally edition against `kit/inspection/rally-fit.json`, which checks rolling radius, ground clearance, axle alignment and the swept envelope of the front-left wheel, and cited each report from its fit observation. Run the plan again in `my-garage` against Rally v2:
+The showcase measured each Rally edition against [`kit/inspection/rally-fit.json`](https://github.com/jeffreykentjr/botty-shop/blob/main/kit/inspection/rally-fit.json), which checks rolling radius, ground clearance, axle alignment and the swept envelope of the front-left wheel, and cited each report from its fit observation. Run the plan again in `target/my-garage` against Rally v2:
 
 ```sh
-cd ../my-garage
+cd ../target/my-garage
 botty-shop inspect-fit rally-v2 rally-fit.json
 ```
 
@@ -259,7 +261,7 @@ With `--json` the refusal is `{"code": "new-measurement-required", "input": "par
 
 A policy can attach conditions to a requirement. This one requires a chase-camera view at dusk under revision `night-1`, approved by an independent `quality` reviewer. A requirement can also pin a fit-plan digest (`fit_plan`) or require a registered package load (`loaded`). These requirements are gated like `required`. An interpretation cites its capture with `--source-observation`, and view and lighting must agree along the source chain, so a caption on a garage photo cannot satisfy a dusk requirement.
 
-From the checkout, start a project, make keys for two more observers and `lea` beside the artist's from [Change control](change.md), and pin them, with `lea` as the quality reviewer:
+**Before you start:** this uses the `artist` key from [Change control](change.md). From the checkout, start a project, make keys for two more observers and `lea`, and pin them, with `lea` as the quality reviewer:
 
 ```sh
 botty-shop --project dusk init

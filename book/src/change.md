@@ -4,7 +4,7 @@ Change control decides which cars a part change reaches and records which builds
 
 ## Worked example: a sport nose for winter Rally
 
-Run these in a fresh showcase project, so Rally v2 still has its fit evidence and the original policy, signing as the showcase's maker (`BOTTY_SHOP_SIGNER`, set in the [five-minute demo](demo.md#replay-a-release)). An artist rules on the request and a maker schedules the change; make their keys and pin them:
+**Before you start:** run from the checkout, signing as the demo's maker (`export BOTTY_SHOP_SIGNER="showcase maker"`, [Replay a release](demo.md#replay-a-release)). A fresh showcase project keeps Rally v2's fit evidence and the original policy. An artist rules on the request and a maker schedules the change; make their keys and pin them:
 
 ```sh
 python3 tools/showcase.py winter-garage

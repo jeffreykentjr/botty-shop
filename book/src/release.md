@@ -4,17 +4,13 @@
 
 ## Worked example
 
-The starter catalog requires two inspections:
+**Before you start:** sign as the demo's maker (`export BOTTY_SHOP_SIGNER="showcase maker"`, [Replay a release](demo.md#replay-a-release)) and make an `inspector` key (`botty-shop key new inspector`, [Signed transactions](model.md#signed-transactions)). [Your first project](first-project.md) walks the same steps with keys of your own.
+
+Start a project from the starter catalog, which requires `WheelFL.fit` and `car.engine` inspections:
 
 ```sh
 botty-shop --project garage init
 cd garage
-botty-shop policy
-```
-
-```text
-required  WheelFL.fit, car.engine
-rule      publish needs a live accept decision on each requirement, citing a live observation that meets it
 ```
 
 Propose the stock Rally build and check coverage:
@@ -111,7 +107,7 @@ From here on, output names the candidate's records by its edition: `rally-v1/dri
 4. **Coverage.** Every required inspection needs an accept citing a live observation that meets the requirement. Gaps are the required inspections in the error.
 5. **Bytes.** The stored GLB must match its digest, and any file at the export path must be identical.
 
-Checks 3 and 4 are one Rust function, `support::gate` in `crates/release`, shared by `publish`, `coverage`, `why` and `verify` and proved with Verus in [Verification](verification.md). With `--json`, a refusal prints `{"code": "release-blocked", "blocking": […], "missing": […]}`.
+Checks 3 and 4 are one Rust function, `support::gate` in [`crates/release`](https://github.com/jeffreykentjr/botty-shop/tree/main/crates/release), shared by `publish`, `coverage`, `why` and `verify` and proved with Verus in [Verification](verification.md). With `--json`, a refusal prints `{"code": "release-blocked", "blocking": […], "missing": […]}`.
 
 ### Live evidence
 
