@@ -10,6 +10,7 @@
 # Concepts
 
 - [Core model](model.md)
+- [Why SQLite](why-sqlite.md)
 
 # Guides
 

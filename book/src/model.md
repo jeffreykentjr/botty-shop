@@ -37,6 +37,26 @@ Part revisions and occurrences define what a car is made of. Release candidates 
 </g>
 </svg>
 
+## The lifecycle
+
+The diagram covers what a car is and how it gets released. The full lifecycle runs further, into quality problems found after a change and into the builds and saved cars that carry a release. Each stage writes its own record to the ledger, and each record names the ones it depends on by digest:
+
+| Stage | PLM/QMS term | Command | Ledger collection | Guide |
+| --- | --- | --- | --- | --- |
+| A brief with alternatives against a baseline | Change request (ECR) | `request`, `resolve-request` | `requests` | [Change control](change.md#raise-the-change-request) |
+| One alternative carried out | Change order (ECO) | `propose --baseline` | `candidates` (as `work_order`) | [Change control](change.md#issue-the-change-order) |
+| Where and when the change applies | Effectivity | `schedule` | `orders` | [Effectivity](change.md#effectivity) |
+| The resolved BOM and its GLB | Release candidate | `propose`, `compare` | `candidates`, `names` | [Release candidates](#release-candidates) |
+| What an inspector measured or saw | Supporting evidence | `inspect-fit`, `evidence` | `fit-reports`, `events` | [Inspection and evidence](inspection.md) |
+| Accept or reject one requirement | Inspection decision | `decide`, `withdraw` | `events` | [The review chain](#the-review-chain) |
+| The frozen release | Release record | `publish` | `editions`, `releases` | [Release gating](release.md) |
+| A failed characteristic and its handling | Nonconformance, concession, FAI | `open-ncr`, `reinspect`, `concession`, `first-article` | `nonconformances`, `concessions`, `first-articles` | [Nonconformance](nonconformance.md) |
+| Which releases carry a part | Where-used | `where-used`, `impact` | read from release records | [Where-used](change.md#where-used) |
+| What builds and saved cars loaded | As-built record | `register-load`, `service`, `trace-forward` | `loads`, `service-events` | [As-built traceability](traceability.md) |
+| Who signed what shipped | Release attestation | `attest`, `provenance`, `verify` | `attestations` | [Provenance](provenance.md) |
+
+A release record freezes the review it saw, so later stages never rewrite earlier ones. Withdraw the fit observation behind Rally v2 and today's view says its decision needs review, while `verify rally-v2` still replays the release as recorded. "Why did we release it then?" and "What needs attention today?" each get their own answer.
+
 ## Part revisions
 
 A part revision such as `nose.sport@2` binds one node subtree, or a whole scene, of a source GLB. The catalog pins each source file's SHA-256. From the starter kit's `botty.json`:
@@ -183,7 +203,7 @@ A decision cites observations and stands while at least one is [live](release.md
 
 ## Where the records live
 
-A project is a directory with `botty.json`, the source parts and a hidden `.botty-shop/` store:
+A project is a directory with `botty.json`, the source parts and a hidden `.botty-shop/` store. Every record lives in one SQLite file; [Why SQLite](why-sqlite.md) explains the choice and how to copy it safely. The store holds:
 
 | Path | Contents |
 | --- | --- |
@@ -205,7 +225,7 @@ Review events, review heads and release records are read into Rust types where t
 
 Top row, authoring: the Rust resolver combines catalog, trim and change order, the Node worker composes the GLB and signatures, and `stage` hands the exact bytes to an engine. The staged GLB and inspection records land in the ledger, and `publish` reads requirements and live decisions inside the writer transaction before binding the edition. Bottom row: packaged builds and saved cars point back to the release they loaded ([As-built traceability](traceability.md)).
 
-To move a project, copy the whole directory, including `.botty-shop/`, after writers finish.
+To move a project, copy the whole directory, including `.botty-shop/`, after writers finish ([Copying the ledger is the handoff](why-sqlite.md#copying-the-ledger-is-the-handoff)).
 
 ## The transaction log
 
