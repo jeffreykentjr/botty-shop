@@ -5,12 +5,12 @@ description: Use when a project has a botty.json or the user asks to assemble, c
 
 # Botty Shop
 
-Botty Shop composes game cars from revisioned GLB parts listed in a project's `botty.json`, keeps every review in a signed, append-only ledger under `.botty-shop/`, and releases a candidate as an immutable edition only when live evidence covers every requirement in the project's policy. The CLI and the MCP tools share one resolver, ledger and release check. MCP tools are the CLI commands except `key` and `mcp`, and take the CLI's argument names with underscores (`to`, `as_of`, `at_release`).
+Botty Shop assembles game cars from revisioned GLB parts listed in a project's `botty.json` and releases a car only when live evidence covers every requirement in the project's policy. Every review goes into a signed, append-only ledger under `.botty-shop/`, and a release is an immutable edition. The CLI and the MCP tools act on the same ledger under the same release check. MCP tools are the CLI commands except `key` and `mcp`, and take the CLI's argument names with underscores (`to`, `as_of`, `at_release`).
 
 ## Setup
 
 1. Install `botty-shop` from a Linux x86_64 or aarch64 release archive, `cargo binstall botty-shop`, or `cargo install botty-shop --locked` (the way on macOS; needs Rust 1.89+). Commands that compose or measure a car need Node.js 22.12 or later on `PATH`.
-2. Create a key and sign as it: `botty-shop key new maker`, then `export BOTTY_SHOP_SIGNER=maker`. Keys live in `BOTTY_SHOP_KEYS`, by default `~/.config/botty-shop/keys`, never inside the project. Keys are created only with the CLI; MCP has no key tool.
+2. Create a key and sign as it: `botty-shop key new maker`, then `export BOTTY_SHOP_SIGNER=maker`. Keys live in `BOTTY_SHOP_KEYS`, by default `~/.config/botty-shop/keys`, never inside the project.
 3. Make a project: `botty-shop --project DIR init` installs the starter catalog, kit and policy and pins the signer as release manager.
 4. Add other signers: `botty-shop key new inspector`, then `botty-shop --project DIR trust inspector --role inspector`.
 5. For MCP, run `botty-shop --project /abs/path mcp` on stdio with `BOTTY_SHOP_SIGNER` in its environment:
@@ -26,7 +26,7 @@ Botty Shop composes game cars from revisioned GLB parts listed in a project's `b
 3. **Propose** the change order: `propose rally --name rally-v2 --intent "..." --baseline rally-v1 --preserve Body --set Front=nose.sport@2`.
 4. **Compare** it with its baseline: `compare rally-v1 rally-v2`.
 5. **Stage** the exact GLB and load it in the target engine: `stage rally-v2 --to rally.glb` (a path inside the project).
-6. **Evidence**: record what was observed, as the observer, with a label to cite: `evidence rally-v2 WheelFL.fit inspector "Front tire clears the arch" --label fit --attachment drive.json`. Use the real tool, method and result.
+6. **Evidence**: record what was observed, as the observer, with a label to cite: `evidence rally-v2 WheelFL.fit inspector "Front tire clears the arch" --label fit --attachment drive.json`. In the text, name the tool you used, how you measured and what you found.
 7. **Decide** each required scope, citing evidence: `decide rally-v2 WheelFL.fit maker accept "Clearance accepted" --support fit`. `--supersedes current` replaces the standing decision.
 8. **Publish** when the policy and the maker's request are satisfied: `publish rally-v2` (the edition name defaults to the candidate's). A gap refuses with `release-blocked`.
 9. **Show and why**: `show rally-v2`, `history rally-v2`, `why rally-v2 WheelFL.fit` and `where-used nose.sport@2` read what is recorded. `history`, `why`, `coverage`, `where-used`, `holds`, `impact` and `trace-back` take `--as-of` (`as_of`): an edition, `tx:N` or a UTC date or time; `why --at-release` explains an edition under the policy its release froze.
@@ -119,8 +119,8 @@ The CLI prints tables; `--json` prints the same data. In MCP, results are in `st
 
 ## Project in git
 
-Commit `botty.json`, `parts/`, `.botty-shop/ledger.sqlite` and `.botty-shop/attachments/`. Don't commit derived GLBs under `.botty-shop/objects/`, `.botty-shop/exports/` or staged copies. In a clone without them, `stage`, `publish` and `inspect-fit` refuse with `missing-object`; run the same `propose` again to recompose the identical GLB, then `verify EDITION --rebuild` confirms the released bytes. Fetch Git LFS objects before composing. See [issue #1](https://github.com/jeffreykentjr/botty-shop/issues/1).
+Commit `botty.json`, `parts/`, `.botty-shop/ledger.sqlite` and `.botty-shop/attachments/`. Don't commit derived GLBs under `.botty-shop/objects/`, `.botty-shop/exports/` or staged copies. In a clone without them, `stage`, `publish` and `inspect-fit` refuse with `missing-object`; run the same `propose` again to recompose the identical GLB, then `verify EDITION --rebuild` confirms the released bytes. Fetch Git LFS objects before composing. [Issue #1](https://github.com/jeffreykentjr/botty-shop/issues/1) tracks the full guide to keeping a project in git with Git LFS.
 
 ## Version
 
-This skill describes botty-shop 0.1.0; check `botty-shop --version`.
+Written for botty-shop 0.1.0; check `botty-shop --version`.

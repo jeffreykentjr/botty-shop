@@ -1,6 +1,6 @@
 # Development
 
-This appendix covers building the shop from a checkout, running its tests and formal checks, building this book and regenerating [`evidence/`](https://github.com/jeffreykentjr/botty-shop/tree/main/evidence) and the figures. CI runs the [checks](#checks) on every pull request and push to `main`; the formal checks and the Godot and Blender suites run locally.
+CI runs the [checks](#checks) on every pull request and push to `main`; the formal checks and the Godot and Blender suites run locally.
 
 ## Build
 
@@ -24,11 +24,11 @@ python3 tools/check.py --require-engines  # fail, rather than skip, without Godo
 
 The runner covers spelling (`uv run tools/check_english.py` and its tests), documentation prose (`python3 tools/check_prose.py` and its tests), `cargo fmt --check`, clippy with `-D warnings`, `cargo test` in both builds of `botty-release`, `club_racer.py`, `inspect_deliveries.py`, every suite below, the generated [CLI reference](cli.md), `mdbook build book` with a local link check, the receipt digests (`python3 tools/verify.py --check-digests`), the package contents, a byte-for-byte rebuild of the geometry bundles, and the headless web demo checks. CI runs the same runner without engines. Without Godot, `supplier.py` runs against [`tools/stub_godot.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/stub_godot.py), which checks the staged car's body and wheels but drives nothing; `packages.py` and `blender_order.py` print `SKIP`.
 
-`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, key handling and signer admission, [`tests/signed_ledger.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/signed_ledger.rs) (tampered copies of a signed project and refused unsigned or wrongly signed writes), field selection and table layout, the `botty-release` event schedules in both builds, the proved replay on edited release records, [`tests/prepared_writes.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/prepared_writes.rs) (a catalog edit between composing and committing a proposal is refused), and [`tests/release_guard.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/release_guard.rs): missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the weakened-model replay, `why` and `trace`. Each Python suite builds temporary projects, signs with keys in a temporary `BOTTY_SHOP_KEYS` ([`tools/keys.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/keys.py)), and asserts on JSON fields and error codes, never on message text:
+`cargo test` covers preflight serialization, ledger triggers, the transaction log's hash chain and the import of older ledgers, key handling and signer admission, [`tests/signed_ledger.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/signed_ledger.rs) (tampered copies of a signed project and refused unsigned or wrongly signed writes), field selection and table layout, the `botty-release` event schedules in both builds, the proved `replay` behind `verify EDITION` on edited release records, [`tests/prepared_writes.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/prepared_writes.rs) (a catalog edit between composing and committing a proposal is refused), and [`tests/release_guard.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/release_guard.rs): missing-inspection refusal, per-requirement checks, preflight codes over CLI and MCP, the design job's guard-removed counterexample replayed through the CLI and refused, `why` and `trace`. Each Python suite builds temporary projects, signs with keys in a temporary `BOTTY_SHOP_KEYS` ([`tools/keys.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tools/keys.py)), and asserts on JSON fields and error codes, never on message text:
 
 | Suite | What it exercises |
 | --- | --- |
-| `workflow.py` | Concurrent writers, interrupted writes, stale pins, changed policy, names, labels and staged exports, corrupted release records and attachments, raw-SQL tampering, evidence withdrawal and export recovery, then the showcase over MCP |
+| `workflow.py` | Concurrent writers, interrupted writes, stale pins, changed policy, names, labels and staged exports, corrupted release records and attachments, raw-SQL tampering, evidence withdrawal and export recovery, then the [demo](demo.md) over MCP |
 | `handles.py` | Every candidate, record and report handle form, ambiguous and unknown handles within and across kinds, a request alternative with two proposals, `REQUEST:ALTERNATIVE` handles, name and label rules, IDs that do not depend on spelling, and `--fields` and `--status` matching MCP on every read command, with each result checked against its tool's output schema |
 | `assemblies.py` | Nested mounts, revision binding, a local override, incompatible options, and where-used through three assembly levels on released and open candidates, now and `--as-of` |
 | `fit.py` | Fit measurement on rescaled wheel meshes, arch clearance at both sizes and a chassis datum |
@@ -47,7 +47,7 @@ The runner covers spelling (`uv run tools/check_english.py` and its tests), docu
 
 ## Formal checks
 
-[Verification](verification.md) explains the three jobs. [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models and validates runs against them, and [Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on [`crates/release`](https://github.com/jeffreykentjr/botty-shop/tree/main/crates/release), and [Kani](https://github.com/model-checking/kani) checks the fit map and date parser. Install them from crates.io:
+The [verification](verification.md) jobs need three tools: [Dive](https://github.com/Chelis-Lang/dive) checks the TLA+ models and validates runs against them, [Sail](https://github.com/Chelis-Lang/sail) 0.4.0 runs Verus on [`crates/release`](https://github.com/jeffreykentjr/botty-shop/tree/main/crates/release), and [Kani](https://github.com/model-checking/kani) checks the fit map and date parser. Install them from crates.io:
 
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --component rust-src
@@ -75,7 +75,7 @@ Inspection and publication changes start in the model:
 1. Update [`models/Release.tla`](https://github.com/jeffreykentjr/botty-shop/blob/main/models/Release.tla) or [`models/EditionRace.tla`](https://github.com/jeffreykentjr/botty-shop/blob/main/models/EditionRace.tla) until `python3 tools/verify.py design` passes.
 2. Mirror the change in [`crates/release/src/model.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/crates/release/src/model.rs) and the transitions in `review.rs`, then change the rules in `support.rs` until `python3 tools/verify.py code runs` passes.
 3. If a model action changes, update its mapping in [`src/trace.rs`](https://github.com/jeffreykentjr/botty-shop/blob/main/src/trace.rs), `tests/release_guard.rs` or [`tests/publication_race.py`](https://github.com/jeffreykentjr/botty-shop/blob/main/tests/publication_race.py) so ledger traces still validate and the replay tests still pass.
-4. Exercise the behavior through CLI and MCP.
+4. Run `cargo test --test release_guard` and `python3 tests/workflow.py`, which drive the change through the CLI and over MCP.
 
 ## The book
 

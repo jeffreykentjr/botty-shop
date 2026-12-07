@@ -1,6 +1,8 @@
 # Provenance
 
-From any saved car or released GLB, Botty Shop walks back to the exact source bytes the car was composed from. Every link names its signer, the report lists each signer's public key, every check runs offline on a copy of the project directory, and a release rebuilds byte for byte from what the ledger recorded.
+When a saved car or a shipped GLB looks wrong, you need the source files it came from and who signed off on each step. `provenance` walks from either one back to the exact source bytes the car was composed from and names the signer of each link, with each signer's public key. `verify --rebuild` rebuilds a release byte for byte from what the ledger recorded. Both run offline on a copy of the project directory.
+
+**Before you start:** work in the `trace` project from [As-built traceability](traceability.md). It comes from its own showcase run, so its receipts and envelopes differ from the demo's.
 
 The chain has seven links:
 
@@ -13,8 +15,6 @@ The chain has seven links:
 | Observations | Their observers | The stored attachment bytes |
 | Part revisions | The signer of the first proposal that used them | The part's binding to its source bytes |
 | Pinned source files | The signer whose transaction first recorded the catalog that pinned them | The files in the project |
-
-This chapter continues in the `trace` project from [As-built traceability](traceability.md). That project comes from its own showcase run, so its receipts and envelopes differ from the demo's.
 
 ## Signed package loads
 
@@ -34,7 +34,7 @@ A load signed by a key `botty.json` does not pin, or edited after signing, is re
 
 ## Walk a saved car back
 
-`provenance` takes a saved car, an edition, or a GLB file or SHA-256 and prints the chain with each link's signer, the transaction that recorded it and whether it verifies. The save `tour` now runs the stale pack:
+`provenance` takes a saved car, an edition, or a GLB file or SHA-256 and prints the chain with each link's signer, the transaction that recorded it and whether it verifies. The saved car `tour` now runs `tour-old`, the load with Rally v1's bytes under the `rally-v2` name ([As-built traceability](traceability.md#register-the-loads)):
 
 ```sh
 botty-shop provenance tour
@@ -84,7 +84,7 @@ predicate  SLSA provenance v1, 5 resolved dependencies, 8 byproducts
 signed     showcase maker, envelope 10f4514
 ```
 
-The statement is built from the ledger alone, so the same ledger always gives the same statement:
+The statement is built from the ledger alone:
 
 | Statement field | What Botty Shop records |
 | --- | --- |
@@ -99,7 +99,7 @@ The envelope is kept in the ledger and written to `.botty-shop/exports/EDITION.i
 
 ## Verify and rebuild a release
 
-`verify EDITION` checks the attestation with the release replay: a release manager in force when it was recorded signed it, its statement matches the one the ledger gives now, and the exported `.intoto.jsonl` beside the GLB is the ledger's copy byte for byte, as the exported GLB must be the released bytes. `--attestation FILE` checks another copy instead. `--rebuild` recomposes the GLB in a scratch directory from the pinned source files and the bundled composer, and requires the released bytes:
+`verify EDITION` checks the attestation with the release replay: a release manager in force when it was recorded signed it, its statement matches the one the ledger gives now, and the exported `.intoto.jsonl` beside the GLB is the ledger's copy byte for byte. `--attestation FILE` checks another copy instead. `--rebuild` recomposes the GLB in a scratch directory from the pinned source files and the bundled composer, and requires the released bytes:
 
 ```sh
 botty-shop verify rally-v2 --rebuild
