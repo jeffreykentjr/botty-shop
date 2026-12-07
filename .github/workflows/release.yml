@@ -53,18 +53,26 @@ jobs:
     strategy:
       matrix:
         include:
-          # The oldest supported Ubuntu runner, for the widest glibc reach.
+          # The oldest supported Ubuntu runners, for the widest glibc reach.
+          # Each target builds natively, so the smoke test runs the archived binary.
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-22.04
-          - target: aarch64-apple-darwin
-            os: macos-14
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-22.04-arm
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
       ARCHIVE: botty-shop-${{ needs.version.outputs.version }}-${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable --no-self-update && rustup default stable && rustup target add ${{ matrix.target }}
+      - name: Rust toolchain
+        run: |
+          if ! command -v rustup > /dev/null; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup update stable --no-self-update && rustup default stable && rustup target add ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - uses: actions/setup-node@v4
         with:
@@ -92,7 +100,7 @@ jobs:
           cp geometry/NOTICES.txt "$ARCHIVE/geometry/"
           cp kit/ASSET-LICENSE.txt "$ARCHIVE/kit/"
           tar -czf "$ARCHIVE.tar.gz" "$ARCHIVE"
-          shasum -a 256 "$ARCHIVE.tar.gz" > "$ARCHIVE.tar.gz.sha256"
+          sha256sum "$ARCHIVE.tar.gz" > "$ARCHIVE.tar.gz.sha256"
           cat "$ARCHIVE.tar.gz.sha256"
       - uses: actions/upload-artifact@v4
         with:
@@ -119,7 +127,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           python3 scripts/release-notes.py "$VERSION" > notes.md
-          (cd dist && sha256sum -c *.sha256)
+          (cd dist && sha256sum -c -- *.sha256)
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Botty Shop $VERSION" --notes-file notes.md \
             dist/*.tar.gz dist/*.sha256 skills/botty-shop/SKILL.md

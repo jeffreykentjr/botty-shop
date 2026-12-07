@@ -2,7 +2,7 @@
 # tools/check.py runs it as the advisories step.
 
 [graph]
-targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 all-features = false
 
 [advisories]
