@@ -11,10 +11,10 @@
 
 Suites that need Godot (GODOT_BIN or `godot` on PATH) or Blender (BLENDER_BIN
 or `blender`) print `SKIP <suite>: <reason>` when the engine is missing.
-Checks that need another tool (cargo-deny, mdbook, uv, Node.js) skip the
-same way unless --require-tools is set.
 supplier then runs against tools/stub_godot.py instead, which covers its
-ledger steps but not the engine run. The formal checks in tools/verify.py
+ledger steps but not the engine run. Checks that need another tool
+(cargo-deny, mdbook, uv, Node.js) skip the same way unless --require-tools
+is set. The formal checks in tools/verify.py
 are not run here; the `digests` check only confirms their receipts still
 match the models and sources.
 """

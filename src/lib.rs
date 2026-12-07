@@ -806,6 +806,15 @@ fn immutable(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 /// The first line of a Git LFS pointer file.
 const LFS_POINTER: &[u8] = b"version https://git-lfs.github.com/spec/v1";
+/// Why a source file's bytes differ from its pinned digest, when the
+/// cause is an unfetched Git LFS pointer.
+fn lfs_hint(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(LFS_POINTER) {
+        ": it is an unfetched Git LFS pointer; run `git lfs pull` to fetch it"
+    } else {
+        ""
+    }
+}
 /// Refuse when a file that a worker request names under `dir` is an
 /// unfetched Git LFS pointer, before Node tries to parse it as glTF.
 fn refuse_lfs_pointers(dir: &Path, request: &Value) -> Result<()> {

@@ -166,6 +166,11 @@ with tempfile.TemporaryDirectory() as tmp:
     error = cli("verify", "rally-v2", "--rebuild", fail="verification-failed")
     assert "Source parts/rally-v2.glb differs from its pinned digest" in error["problems"], error
     assert error["rebuild"]["sha256"] is None
+    # An unfetched Git LFS pointer in place of a source says how to fetch it.
+    source.write_bytes(b"version https://git-lfs.github.com/spec/v1\noid sha256:" + b"0" * 64 + b"\nsize 1\n")
+    error = cli("verify", "rally-v2", "--rebuild", fail="verification-failed")
+    assert any(p.startswith("Source parts/rally-v2.glb differs") and "git lfs pull" in p
+               for p in error["problems"]), error
     source.write_bytes(original)
     # A changed composer bundle is named, and so are the bytes it makes.
     bundle = (ROOT / "geometry/worker.mjs").read_text()

@@ -644,9 +644,13 @@ impl Session {
             .as_object()
             .context("Missing source list")?
         {
+            let mut hint = "";
             let state = match fs::read(self.root.join(file)) {
                 Err(_) => "missing",
-                Ok(bytes) if digest(&bytes) != *sha => "differs",
+                Ok(bytes) if digest(&bytes) != *sha => {
+                    hint = lfs_hint(&bytes);
+                    "differs"
+                }
                 Ok(bytes) => {
                     let to = dir.join(file);
                     fs::create_dir_all(to.parent().context("Missing parent")?)?;
@@ -656,7 +660,9 @@ impl Session {
             };
             if state != "matches" {
                 refused = true;
-                problems.push(format!("Source {file} {state} from its pinned digest"));
+                problems.push(format!(
+                    "Source {file} {state} from its pinned digest{hint}"
+                ));
             }
             sources.push(json!({"file": file, "sha256": sha, "state": state}));
         }
@@ -863,13 +869,19 @@ impl Session {
             .into_iter()
             .flatten()
         {
+            let mut hint = "";
             let state = match fs::read(self.root.join(file)) {
                 Err(_) => "missing",
-                Ok(bytes) if digest(&bytes) != *sha => "differs",
+                Ok(bytes) if digest(&bytes) != *sha => {
+                    hint = lfs_hint(&bytes);
+                    "differs"
+                }
                 Ok(_) => "matches",
             };
             if state != "matches" {
-                problems.push(format!("Source {file} {state} from its pinned digest"));
+                problems.push(format!(
+                    "Source {file} {state} from its pinned digest{hint}"
+                ));
             }
             let mut row = json!({"file": file, "sha256": sha, "state": state});
             merge(&mut row, pinned_by.clone());
