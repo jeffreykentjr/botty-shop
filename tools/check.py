@@ -196,6 +196,8 @@ def checks(args):
     items = [
         ("english", False, False, lambda: with_uv("uv", "run", "tools/check_english.py")),
         ("english-tests", False, False, lambda: with_uv(PY, "tests/check_english.py")),
+        ("prose", False, False, lambda: (
+            run(PY, "tools/check_prose.py", "--quiet"), run(PY, "tests/test_check_prose.py"))[0]),
         ("fmt", False, False, lambda: run("cargo", "fmt", "--check")),
         ("clippy", False, False, lambda: run(
             "cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings")),
