@@ -6,11 +6,11 @@
 
 It is for game developers, solo or in small teams and often working with coding agents, whose players pick or customize vehicles built from modular 3D parts: asset packs, supplier models or their own CAD.
 
-Every part file can be fine on its own while some combinations of parts clip or break. Once a part changes, nobody can say which shipped cars carry it or whether that combination was checked, and an agent swapping assets makes both harder to answer.
+Every part file can pass a validator on its own while some combinations of parts clip or break. Once a part changes, nobody can say which shipped cars carry it or whether that combination was checked, and an agent swapping assets makes both harder to answer.
 
 Botty Shop builds game cars the way a factory builds real ones. It assembles each car from versioned GLB parts, inspects the combinations for fit, releases only what passed as a GLB file your game loads, and keeps a signed record of what went into each car.
 
-- **Fit across the catalog.** It measures how each wheel and tire clears the body through steering lock and suspension travel, for one car or for every combination the catalog allows. File validators check each part alone and can't see these clashes.
+- **Fit across the catalog.** It measures how each wheel and tire clears the body through steering lock and suspension travel, for one car or for every combination the catalog allows.
 - **No release without evidence.** A car ships only when every inspection its policy requires has an accepted decision backed by recorded evidence. That rule is model-checked and proved; [Verification](https://jeffreykent.dev/docs/botty-shop/verification.html) shows how Dive, Verus and Kani check it.
 - **Agents under the same gate.** Coding agents run the same commands through MCP, and their writes are signed and gated like a person's.
 
