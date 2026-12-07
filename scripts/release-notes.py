@@ -10,7 +10,7 @@ import re
 import sys
 
 LEAD = """\
-**Botty Shop manufactures video game cars with quality control and lifecycle management.**
+**Botty Shop is a command-line tool and MCP server for building video game cars from 3D parts.**
 
 ```sh
 cargo install botty-shop --locked
