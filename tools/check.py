@@ -262,7 +262,7 @@ def main():
         except Skip as reason:
             print(f"SKIP {name}: {reason}")
             status, note = "SKIP", str(reason)
-        except (RuntimeError, OSError) as error:
+        except Exception as error:  # report it, then run the remaining checks
             print(f"FAIL {name}: {error}")
             status, note = "FAIL", str(error).splitlines()[0]
         results.append((name, status, time.monotonic() - start, note))
