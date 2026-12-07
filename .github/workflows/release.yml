@@ -12,7 +12,21 @@ env:
   CARGO_ABOUT_SHA256: 3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4
 jobs:
   checks:
-    uses: ./.github/workflows/check.yml
+    # Tag only a commit whose push to main already passed check.yml; the release reuses that run.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Shop checks passed on main for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success" --jq .total_count)
+          if [ "$passed" -lt 1 ]; then
+            echo "::error::check.yml has not passed on main for $GITHUB_SHA; push to main, wait for it to pass, then tag"
+            exit 1
+          fi
 
   version:
     runs-on: ubuntu-latest

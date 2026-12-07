@@ -4,12 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  workflow_call:
 permissions:
   contents: read
 concurrency:
-  # github.workflow names the caller when release.yml runs these checks.
-  group: checks-${{ github.workflow }}-${{ github.ref }}
+  group: checks-${{ github.ref }}
   cancel-in-progress: true
 env:
   MDBOOK_VERSION: v0.5.2

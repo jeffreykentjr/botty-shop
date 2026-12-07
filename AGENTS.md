@@ -7,3 +7,5 @@ Before submitting, run `python3 tools/check.py`: fmt, clippy, the cargo tests, t
 Document maker-facing changes in the book in the same change. Run each documented command on a fresh project and paste its real output. Write American English (tire, center, catalog, license) and copy commands, identifiers, filenames and upstream notices exactly. If a caption is drawn into an image, update its generator and regenerate the figure.
 
 Keep build output under `target/`, keep new assets and notices redistributable, and leave AI attribution trailers out of commit messages.
+
+To release, push the version bump to `main`, wait for Shop checks to pass on that commit, then push the `vX.Y.Z` tag. `release.yml` refuses a commit whose push to `main` has not passed and does not rerun the checks.
