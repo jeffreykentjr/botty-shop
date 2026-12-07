@@ -26,7 +26,7 @@ botty-shop --json show rally-v9
 | `no-catalog` | The project directory has no `botty.json`. | Run `init` there, or point `--project` at an existing project. |
 | `node-not-found` | No `node` on PATH, or it would not start. Composing and measuring need it. | Install Node.js 22.12 or later and put it on PATH. |
 | `node-too-old` | `node --version` is older than 22.12. | Upgrade Node.js; the detail gives `required` and `found`. |
-| `missing-object` | A content-addressed GLB under `.botty-shop/objects`, named by its digest, is missing. | Follow the message: `verify EDITION --rebuild`, or restore the project directory from a copy that has it. |
+| `missing-object` | A stored GLB under `.botty-shop/objects`, named by its digest, is missing; the detail gives `sha256`, `record` and `path`. | Restore the project directory, including `.botty-shop/objects`, from a complete copy. |
 | `lfs-pointer` | A part file is an unfetched Git LFS pointer, not a GLB. | Run `git lfs pull` in the repository that holds the project. |
 | `path-outside-project` | A file argument resolves outside the project directory. | Copy the file into the project and name it by its path there. |
 | `catalog-changed` | `botty.json` changed while a command was composing its GLB. | Run the command again. |

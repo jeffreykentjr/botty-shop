@@ -261,7 +261,7 @@ With `--json` the refusal is `{"code": "new-measurement-required", "input": "par
 
 A policy can attach conditions to a requirement. This one requires a chase-camera view at dusk under revision `night-1`, approved by an independent `quality` reviewer. A requirement can also pin a fit-plan digest (`fit_plan`) or require a registered package load (`loaded`). These requirements are gated like `required`. An interpretation cites its capture with `--source-observation`, and view and lighting must agree along the source chain, so a caption on a garage photo cannot satisfy a dusk requirement.
 
-**Before you start:** this continues from [Change control](change.md), which made the `artist` key. From the checkout, start a project, make keys for two more observers and `lea` beside the artist's from [Change control](change.md), and pin them, with `lea` as the quality reviewer:
+**Before you start:** this uses the `artist` key from [Change control](change.md). From the checkout, start a project, make keys for two more observers and `lea`, and pin them, with `lea` as the quality reviewer:
 
 ```sh
 botty-shop --project dusk init
