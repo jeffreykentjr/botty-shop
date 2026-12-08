@@ -1,6 +1,6 @@
 [package]
 name = "botty-shop"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Product lifecycle and quality control tools for video game car development"
 license = "MIT"
