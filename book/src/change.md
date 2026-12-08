@@ -46,7 +46,7 @@ alternatives fleet, rally
 
 ### Issue the change order
 
-`--set` replaces the revision at one occurrence. `--preserve` requires an occurrence's revision, geometry and mount to match the baseline. `--request` and `--alternative` link the order to the alternative it implements; the request must share its baseline and offer that alternative.
+`--set` replaces the revision at one occurrence. `--set-all tire.oversize@1` puts a revision at every occurrence of its kind, such as all four tires, and a `--set` for one of them still wins. `--preserve` requires an occurrence's revision, geometry and mount to match the baseline. `--request` and `--alternative` link the order to the alternative it implements; the request must share its baseline and offer that alternative.
 
 ```sh
 botty-shop propose rally --request winter --alternative rally --baseline rally-v1 \

@@ -114,9 +114,7 @@ A **concession** ships a held, rejected candidate to one pack and platform over 
 The plus-size tires clear each arch by 15 mm at rest, 10 mm short of the plan's minimum, and touch the body at full lock. A static garage preview never steers or compresses its suspension. Propose them, measure, open the NCR and reject:
 
 ```sh
-botty-shop propose panel-van --name plus-size \
-  --set WheelFL__Tire=tire.plus-size@1 --set WheelFR__Tire=tire.plus-size@1 \
-  --set WheelRL__Tire=tire.plus-size@1 --set WheelRR__Tire=tire.plus-size@1
+botty-shop propose panel-van --name plus-size --set-all tire.plus-size@1
 botty-shop inspect-fit plus-size clearance.json
 botty-shop open-ncr tight-arches plus-size "Front-left arch clearance (m)" "Fit tires that keep 25 mm of clearance"
 botty-shop evidence plus-size car.clearance tester "Clears each arch by 15 mm at rest" \
@@ -268,8 +266,7 @@ A **supersession** names a revision's successor. `supersede` records it as the r
 
 ```sh
 botty-shop propose panel-van --baseline base --intent "Reissued basket rims" \
-  --set WheelFL__Rim=rim.basket@2 --set WheelFR__Rim=rim.basket@2 \
-  --set WheelRL__Rim=rim.basket@2 --set WheelRR__Rim=rim.basket@2
+  --set-all rim.basket@2
 botty-shop supersede rim.basket@1 rim.basket@2 "Supplier reissued the basket rim"
 botty-shop successor rim.basket@1
 botty-shop supersede rim.basket@2 rim.basket@1 "Reverse"

@@ -17,9 +17,7 @@ python3 tools/coachworks.py prepare panel-van arch
 cd arch
 botty-shop trust "showcase maker" --role release-manager
 botty-shop propose panel-van --name stock-tires
-botty-shop propose panel-van --name oversize-trial \
-  --set WheelFL__Tire=tire.oversize@1 --set WheelFR__Tire=tire.oversize@1 \
-  --set WheelRL__Tire=tire.oversize@1 --set WheelRR__Tire=tire.oversize@1
+botty-shop propose panel-van --name oversize-trial --set-all tire.oversize@1
 botty-shop inspect-fit stock-tires clearance.json
 botty-shop inspect-fit oversize-trial clearance.json
 ```

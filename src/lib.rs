@@ -2,6 +2,7 @@
 use anyhow::{Context, Result, ensure};
 use clap::Subcommand;
 mod assembly;
+use assembly::Fill;
 mod audit;
 mod catalog_edit;
 mod changes;
@@ -629,6 +630,10 @@ pub struct Selection {
     #[arg(long = "set")]
     #[serde(default)]
     set: Vec<String>,
+    /// Fit one part revision in every position of its kind, nested ones included, such as tire.oversize@1. A --set for a position wins.
+    #[arg(long = "set-all")]
+    #[serde(default)]
+    set_all: Vec<String>,
     /// Set a hub in chassis space, meters, with ROLE=X,Y,Z, such as WheelFL=0.8,0.3,1.2.
     #[arg(long)]
     #[serde(default)]
@@ -1402,10 +1407,12 @@ impl Session {
                 trim: s.trim.clone(),
             }),
         }
+        let mut fill = Fill::default();
         for pair in &s.set {
             match pair.split_once('=') {
                 Some((role, id)) => {
                     selected.insert(role.into(), id.into());
+                    fill.pinned.insert(role.into());
                 }
                 None => found.push(PreflightError::MalformedArgument {
                     path: format!("--set {pair}"),
@@ -1413,7 +1420,34 @@ impl Session {
                 }),
             }
         }
-        let resolved = self.resolve_assembly(&catalog, &selected, keep, &mut found)?;
+        for id in &s.set_all {
+            let kind = match (catalog.parts.get(id), catalog.assemblies.get(id)) {
+                (Some(part), _) => &part.kind,
+                (None, Some(assembly)) => &assembly.kind,
+                (None, None) => {
+                    found.push(PreflightError::UnknownPart {
+                        path: format!("--set-all {id}"),
+                        part: id.clone(),
+                    });
+                    continue;
+                }
+            };
+            if let Some(other) = fill.by_kind.insert(kind.0.clone(), id.clone()) {
+                found.push(PreflightError::MalformedArgument {
+                    path: format!("--set-all {other} --set-all {id}"),
+                    expected: "one --set-all revision per kind",
+                });
+            }
+        }
+        let resolved = self.resolve_assembly(&catalog, &selected, &fill, keep, &mut found)?;
+        for (kind, id) in &fill.by_kind {
+            if !resolved.filled.contains(kind) {
+                found.push(PreflightError::SetAllUnmatched {
+                    part: id.clone(),
+                    kind: kind.clone(),
+                });
+            }
+        }
         let mut slots = resolved.leaves;
         for spec in &s.mount {
             let Some((role, coords)) = spec.split_once('=') else {

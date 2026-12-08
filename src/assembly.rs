@@ -34,7 +34,16 @@ pub(super) struct Rule {
     pub(super) excludes: Map<String>,
 }
 
+/// `--set-all` choices: a revision for every position of a kind, except positions a `--set` pins.
+#[derive(Default)]
+pub(super) struct Fill {
+    pub by_kind: Map<String>,
+    pub pinned: BTreeSet<String>,
+}
+
 pub(super) struct Resolution {
+    /// Kinds whose `--set-all` revision filled at least one position.
+    pub filled: BTreeSet<String>,
     pub leaves: Map<Value>,
     pub assemblies: Map<String>,
     pub used_rules: Map<Value>,
@@ -71,12 +80,14 @@ impl Session {
         &self,
         catalog: &Catalog,
         selected: &Map<String>,
+        fill: &Fill,
         keep: bool,
         found: &mut Vec<PreflightError>,
     ) -> Result<Resolution> {
         let mut pending = Vec::new();
         let mut choices = Map::new();
         let mut result = Resolution {
+            filled: BTreeSet::new(),
             leaves: Map::new(),
             assemblies: Map::new(),
             used_rules: Map::new(),
@@ -86,7 +97,7 @@ impl Session {
                 found.push(PreflightError::ReservedSeparator { path: role.clone() });
                 continue;
             }
-            let Some(id) = selected.get(role) else {
+            let Some(id) = selected.get(role).or(fill.by_kind.get(&kind.0)) else {
                 found.push(PreflightError::MissingSelection { path: role.clone() });
                 continue;
             };
@@ -99,7 +110,13 @@ impl Session {
             ));
         }
         while let Some((path, kind, default, frames, ancestors)) = pending.pop() {
-            let id = selected.get(&path).unwrap_or(&default);
+            let id = match fill.by_kind.get(&kind.0) {
+                Some(id) if !fill.pinned.contains(&path) => {
+                    result.filled.insert(kind.0.clone());
+                    id
+                }
+                _ => selected.get(&path).unwrap_or(&default),
+            };
             choices.insert(path.clone(), id.clone());
             if let Some(assembly) = catalog.assemblies.get(id) {
                 if catalog.parts.contains_key(id)

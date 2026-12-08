@@ -48,6 +48,11 @@ pub enum PreflightError {
     UnknownRequest {
         request: String,
     },
+    /// A `--set-all` revision matches no position of its kind.
+    SetAllUnmatched {
+        part: String,
+        kind: String,
+    },
     /// A root mount has no selected part or assembly.
     MissingSelection {
         path: String,
@@ -168,6 +173,7 @@ impl PreflightError {
             UnknownMount { .. } => "unknown-mount",
             UnknownPart { .. } => "unknown-part",
             UnknownRequest { .. } => "unknown-request",
+            SetAllUnmatched { .. } => "set-all-unmatched",
             MissingSelection { .. } => "missing-selection",
             UndeclaredOccurrence { .. } => "undeclared-occurrence",
             KindMismatch { .. } => "kind-mismatch",
@@ -211,6 +217,7 @@ impl PreflightError {
             | InvalidRotation { path }
             | DuplicatePlacement { path, .. }
             | NonFinite { path, .. } => path.clone(),
+            SetAllUnmatched { part, .. } => format!("--set-all {part}"),
             UnknownTrim { trim } => format!("trims.{trim}"),
             UnknownFinish { finish } => format!("finishes.{finish}"),
             UnknownMount { role } | PreservedChanged { role, .. } => role.clone(),
@@ -250,6 +257,9 @@ impl PreflightError {
             UnknownMount { role } => format!("Expected a declared mount, got {role}"),
             UnknownPart { part, .. } => format!("Unknown part {part}"),
             UnknownRequest { request } => format!("Unknown request {request}"),
+            SetAllUnmatched { part, kind } => {
+                format!("No position takes a {kind}, so --set-all {part} fits nothing")
+            }
             MissingSelection { path } => format!("Missing base selection for {path}"),
             UndeclaredOccurrence { path } => {
                 format!("Fitted role {path} differs from the declared mounts")
