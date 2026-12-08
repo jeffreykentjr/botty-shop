@@ -138,7 +138,7 @@ With `--json`, and over MCP, the report is `{"code": "preflight", "violations": 
 | Area | Codes |
 | --- | --- |
 | Catalog | `invalid-catalog`, `unsupported-schema`, `schema-feature`, `no-mounts`, `invalid-identifier`, `empty-rule`, `inert-rule`, `trim-invalid` |
-| Selection | `malformed-argument`, `unknown-trim`, `unknown-finish`, `unknown-mount`, `unknown-part`, `unknown-request`, `missing-selection`, `undeclared-occurrence`, `kind-mismatch`, `missing-required`, `excluded-option` |
+| Selection | `malformed-argument`, `unknown-trim`, `unknown-finish`, `unknown-mount`, `unknown-part`, `set-all-unmatched`, `unknown-request`, `missing-selection`, `undeclared-occurrence`, `kind-mismatch`, `missing-required`, `excluded-option` |
 | Assemblies and geometry | `invalid-assembly`, `cycle`, `reserved-separator`, `duplicate-placement`, `invalid-rotation`, `non-finite` |
 | Sources and revisions | `stale-pin`, `missing-source`, `revision-rebind`, `source-rebind` |
 | Change orders | `preserve-without-baseline`, `preserved-changed`, `request-baseline`, `unknown-alternative` |

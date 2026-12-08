@@ -214,6 +214,7 @@ Options:
       --baseline <BASELINE>        Prior candidate the preservation checks compare against, such as rally-v1
       --preserve <PRESERVE>        Occurrence whose selected revision, local geometry and mount must match the baseline, such as Body
       --set <SET>                  Override one fitted occurrence using ROLE=PART_REVISION, such as Front=nose.sport@2
+      --set-all <SET_ALL>          Fit one part revision in every position of its kind, nested ones included, such as tire.oversize@1. A --set for a position wins
       --mount <MOUNT>              Set a hub in chassis space, meters, with ROLE=X,Y,Z, such as WheelFL=0.8,0.3,1.2
       --finish <FINISH>            Finish revision to apply, such as mint@1
   -h, --help                       Print help
@@ -244,6 +245,7 @@ Options:
       --baseline <BASELINE>        Prior candidate the preservation checks compare against, such as rally-v1
       --preserve <PRESERVE>        Occurrence whose selected revision, local geometry and mount must match the baseline, such as Body
       --set <SET>                  Override one fitted occurrence using ROLE=PART_REVISION, such as Front=nose.sport@2
+      --set-all <SET_ALL>          Fit one part revision in every position of its kind, nested ones included, such as tire.oversize@1. A --set for a position wins
       --mount <MOUNT>              Set a hub in chassis space, meters, with ROLE=X,Y,Z, such as WheelFL=0.8,0.3,1.2
       --finish <FINISH>            Finish revision to apply, such as mint@1
   -h, --help                       Print help

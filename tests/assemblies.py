@@ -55,6 +55,7 @@ def run(p):
     c["slots"]["FrontAxle"] = "axle"
     c["base"]["FrontAxle"] = "axle@1"
     c["parts"]["wide@1"] = c["parts"]["wheel.fl@1"]
+    c["parts"]["spoiler@1"] = {**c["parts"]["wheel.fl@1"], "kind": "spoiler"}
     c["rules"] = {
         "sport-arch@1": {
             "when": {"FrontAxle__Left": "wide@1"},
@@ -64,6 +65,26 @@ def run(p):
     f.write_text(json.dumps(c))
     a = cli("propose", "street", "--name", "stock")
     cli("publish", "stock")
+    # --set-all fills every wheel position, nested or not; a --set for one
+    # position wins, and a kind no position takes is refused.
+    def wheels(*flags):
+        # The rule wants the sport nose with a wide front-left wheel, and the
+        # rear hubs move so the front-left geometry doesn't sit on itself.
+        apart = ["--set", "Front=nose.sport@2",
+                 "--mount", "WheelRL=0.8,0.3,1.2", "--mount", "WheelRR=-0.8,0.3,1.2"]
+        slots = cli("check", "street", *apart, *flags)["bom"]["slots"]
+        return {k: v["id"] for k, v in slots.items() if v["part"]["kind"] == "wheel"}
+
+    assert wheels("--set-all", "wide@1") == dict.fromkeys(
+        ["FrontAxle__Left", "FrontAxle__Right", "WheelRL", "WheelRR"], "wide@1")
+    assert wheels("--set-all", "wide@1", "--set", "FrontAxle__Right=wheel.fr@1") == {
+        "FrontAxle__Left": "wide@1", "FrontAxle__Right": "wheel.fr@1",
+        "WheelRL": "wide@1", "WheelRR": "wide@1"}
+    assert violations("check", "street", "--set-all", "spoiler@1") == {
+        ("set-all-unmatched", "--set-all spoiler@1")}
+    assert violations("check", "street", "--set-all", "nope@1") == {
+        ("unknown-part", "--set-all nope@1")}
+
     def levels(part, *flags):
         return [(u["status"], u["level"], "/".join(u["path"]), u["item"])
                 for u in cli("where-used", part, *flags)["uses"]]
@@ -144,7 +165,7 @@ def run(p):
     f.write_text(json.dumps(c))
     assert ("revision-rebind", "assembly-revisions.axle@1") in violations("propose", "rally")
     print(
-        "Nested fit, option conflict, where-used, cycle and revision binding verified."
+        "Nested fit, --set-all, option conflict, where-used, cycle and revision binding verified."
     )
 
 

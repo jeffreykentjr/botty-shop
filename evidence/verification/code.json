@@ -443,7 +443,7 @@
     ],
     "command": "cargo kani --lib -p botty-shop",
     "sources": {
-      "src/fitmap.rs": "b270aaee58ac844bb7192106bcbd2fa7f3056f1e0a47001c3c8796d667a3e2ea",
+      "src/fitmap.rs": "0ba8c8629b2c01ded0f0a16da4b3df0cbbe736d9a9d0fd1e0917359aca774046",
       "src/replay.rs": "5b9230dc64a1b20d2aafcf68483b773f46dec45a6ca726d71317f60d55cbea4f"
     },
     "harnesses": [

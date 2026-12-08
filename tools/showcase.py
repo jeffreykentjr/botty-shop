@@ -255,7 +255,7 @@ def van(project, call):
         "propose",
         "panel-van",
         name="oversize-trial",
-        set=[f"Wheel{c}__Tire=tire.oversize@1" for c in CORNERS],
+        set_all=["tire.oversize@1"],
         intent="Trial the supplier's oversized tires",
     )
     failed = call("inspect-fit", "oversize-trial", "clearance.json")

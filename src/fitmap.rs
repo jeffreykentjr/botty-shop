@@ -187,7 +187,7 @@ impl Session {
             let mut selected = catalog.base.clone();
             selected.extend(trim.select.clone());
             let mut errors = Vec::new();
-            self.resolve_assembly(catalog, &selected, false, &mut errors)?;
+            self.resolve_assembly(catalog, &selected, &Fill::default(), false, &mut errors)?;
             for e in errors {
                 if !matches!(e, PreflightError::ExcludedOption { .. }) {
                     out.push(PreflightError::TrimInvalid {
@@ -198,7 +198,8 @@ impl Session {
             }
         }
         let mut errors = Vec::new();
-        let base = self.resolve_assembly(catalog, &catalog.base, false, &mut errors)?;
+        let base =
+            self.resolve_assembly(catalog, &catalog.base, &Fill::default(), false, &mut errors)?;
         let mut kinds: Map<Kind> = catalog.slots.clone();
         for (path, leaf) in &base.leaves {
             kinds.insert(
@@ -239,7 +240,8 @@ impl Session {
 
     fn fit_space(&self, catalog: &Catalog, found: &mut Vec<FitFinding>) -> Result<Space> {
         let mut errors = Vec::new();
-        let base = self.resolve_assembly(catalog, &catalog.base, false, &mut errors)?;
+        let base =
+            self.resolve_assembly(catalog, &catalog.base, &Fill::default(), false, &mut errors)?;
         // The base car may break an exclusion rule; the map still describes it.
         errors.retain(|e| !matches!(e, PreflightError::ExcludedOption { .. }));
         PreflightReport::check(errors)?;
@@ -256,7 +258,13 @@ impl Session {
                 let mut selected = catalog.base.clone();
                 selected.insert(slot.clone(), id.clone());
                 let mut errors = Vec::new();
-                let alt = self.resolve_assembly(catalog, &selected, false, &mut errors)?;
+                let alt = self.resolve_assembly(
+                    catalog,
+                    &selected,
+                    &Fill::default(),
+                    false,
+                    &mut errors,
+                )?;
                 errors.retain(|e| !matches!(e, PreflightError::ExcludedOption { .. }));
                 if !errors.is_empty() {
                     continue;
@@ -502,7 +510,7 @@ impl Session {
             car.extend(set.clone());
             let mut errors = Vec::new();
             let leaves = self
-                .resolve_assembly(catalog, &car, false, &mut errors)?
+                .resolve_assembly(catalog, &car, &Fill::default(), false, &mut errors)?
                 .leaves;
             errors.retain(|e| !matches!(e, PreflightError::ExcludedOption { .. }));
             PreflightReport::check(errors)?;
