@@ -123,4 +123,4 @@ Commit `botty.json`, `parts/`, `.botty-shop/ledger.sqlite` and `.botty-shop/atta
 
 ## Version
 
-Written for botty-shop 0.1.0; check `botty-shop --version`.
+Written for botty-shop 0.1.1; check `botty-shop --version`.

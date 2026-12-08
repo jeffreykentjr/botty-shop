@@ -53,7 +53,7 @@ printf '%s\n' \
 ```
 
 ```text
-{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"tools":{}},"instructions":"Botty Shop composes modular game cars … such as unsigned-write or no-catalog.","protocolVersion":"2025-06-18","serverInfo":{"name":"botty-shop","version":"0.1.0"}}}
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"tools":{}},"instructions":"Botty Shop composes modular game cars … such as unsigned-write or no-catalog.","protocolVersion":"2025-06-18","serverInfo":{"name":"botty-shop","version":"0.1.1"}}}
 ...
 {"id":3,"jsonrpc":"2.0","result":{"content":[{"text":"{\"rows\":[{\"editions\":[\"street-v1\"],\"names\":[\"street-v1\"],\"status\":\"released\"}]}","type":"text"}],"isError":false,"structuredContent":{"rows":[{"editions":["street-v1"],"names":["street-v1"],"status":"released"}]}}}
 ```

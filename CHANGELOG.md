@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-08)
+
+- `check` and `propose` take `--set-all PART_REVISION`, which fits one revision at every position of its kind, nested ones included: `--set-all tire.oversize@1` replaces four `--set WheelXX__Tire=…` flags. A `--set` for one position still wins, and a revision that no position takes is refused (`set-all-unmatched`). Over MCP the field is `set_all`. ([Change control](https://jeffreykent.dev/docs/botty-shop/change.html))
+
 ## 0.1.0 (2026-12-07)
 
 The first release. Botty Shop assembles game cars from versioned GLB part files and releases a car only after the checks you require have passed. A coding agent can do every step over MCP.

@@ -5,7 +5,7 @@ To run Botty Shop you need the `botty-shop` executable on your PATH and Node.js.
 ## Requirements
 
 - **Node.js 22.12 or later on PATH**, at runtime. Every command that composes or measures a car (`check`, `propose`, `inspect-fit`, `fit-map` and the rest) starts `node` to run the embedded worker. Without it they refuse with `node-not-found` or `node-too-old`; commands that only read the ledger work without Node.
-- **Linux x86_64 or aarch64 with glibc 2.35 or later, or macOS.** Release archives are built for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`; on macOS, `botty-shop` builds [from crates.io](#from-cratesio). Windows is not supported in 0.1.0.
+- **Linux x86_64 or aarch64 with glibc 2.35 or later, or macOS.** Release archives are built for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`; on macOS, `botty-shop` builds [from crates.io](#from-cratesio). Windows is not supported yet.
 - **Rust 1.89 or later**, only to build from source or install with `cargo install`.
 
 ## Release archive
@@ -14,21 +14,21 @@ Each [GitHub release](https://github.com/jeffreykentjr/botty-shop/releases) has 
 
 ```sh
 target=x86_64-unknown-linux-gnu   # or aarch64-unknown-linux-gnu
-base=https://github.com/jeffreykentjr/botty-shop/releases/download/v0.1.0
-curl -LO "$base/botty-shop-0.1.0-$target.tar.gz"
-curl -LO "$base/botty-shop-0.1.0-$target.tar.gz.sha256"
-sha256sum -c "botty-shop-0.1.0-$target.tar.gz.sha256"
-tar -xzf "botty-shop-0.1.0-$target.tar.gz"
+base=https://github.com/jeffreykentjr/botty-shop/releases/download/v0.1.1
+curl -LO "$base/botty-shop-0.1.1-$target.tar.gz"
+curl -LO "$base/botty-shop-0.1.1-$target.tar.gz.sha256"
+sha256sum -c "botty-shop-0.1.1-$target.tar.gz.sha256"
+tar -xzf "botty-shop-0.1.1-$target.tar.gz"
 mkdir -p ~/.local/bin
-cp "botty-shop-0.1.0-$target/botty-shop" ~/.local/bin/
+cp "botty-shop-0.1.1-$target/botty-shop" ~/.local/bin/
 botty-shop --version
 ```
 
 ```text
-botty-shop 0.1.0
+botty-shop 0.1.1
 ```
 
-If `botty-shop` is not found, add `~/.local/bin` to PATH, or copy the binary to another directory on it. The archive directory `botty-shop-0.1.0-<target>/` also holds `LICENSE`, `README.md`, `CHANGELOG.md`, `THIRD-PARTY-LICENSES`, the agent skill `skills/botty-shop/SKILL.md`, and the notices for the embedded worker (`geometry/NOTICES.txt`) and starter kit (`kit/ASSET-LICENSE.txt`).
+If `botty-shop` is not found, add `~/.local/bin` to PATH, or copy the binary to another directory on it. The archive directory `botty-shop-0.1.1-<target>/` also holds `LICENSE`, `README.md`, `CHANGELOG.md`, `THIRD-PARTY-LICENSES`, the agent skill `skills/botty-shop/SKILL.md`, and the notices for the embedded worker (`geometry/NOTICES.txt`) and starter kit (`kit/ASSET-LICENSE.txt`).
 
 ## From crates.io
 
@@ -64,7 +64,7 @@ Some scripts need more: Godot 4.7 for packaged game loads, Blender for the Blend
 
 ## Status and compatibility
 
-- **Version.** 0.1.0 is the first public release.
+- **Version.** 0.1.1 adds `--set-all` to 0.1.0, the first public release.
 - **Platforms.** Each release is built and smoke-tested (`--version`, `key new`, `init`, `check`) on Ubuntu 22.04 x86_64 and aarch64, with Node.js 22. macOS is not tested in CI. The full check suite runs on Ubuntu with Node.js 22.
 - **Catalog.** `botty.json` declares `schema_version` 1 or 2; version 2 adds nested assemblies and option rules. Any other version fails preflight with `unsupported-schema`. `botty-shop schema` prints the JSON Schema, and [botty.json](catalog.md) describes each key.
 - **Ledger.** The ledger is `.botty-shop/ledger.sqlite` in the project. Opening a ledger written before the transaction log or before signing upgrades it in place and keeps every existing record: a ledger without a log records everything it holds as one `import` transaction on its next write, and a log without signatures gains the signer columns, with its earlier transactions left unsigned and named by `verify`.
