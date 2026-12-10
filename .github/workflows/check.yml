@@ -20,6 +20,10 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - name: No AI authorship markers
+        run: |
+          git fetch --quiet --unshallow
+          bash tools/check-ai-markers.sh all HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

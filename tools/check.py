@@ -248,6 +248,9 @@ def checks(args):
         ("english-tests", False, False, lambda: with_uv(PY, "tests/check_english.py")),
         ("prose", False, False, lambda: (
             run(PY, "tools/check_prose.py", "--quiet"), run(PY, "tests/test_check_prose.py"))[0]),
+        ("ai-markers", False, False, lambda: (
+            run("bash", "tools/check-ai-markers.sh", "all", "HEAD"),
+            run(PY, "tests/test_commit_authorship.py"))[0]),
         ("fmt", False, False, lambda: run("cargo", "fmt", "--check")),
         ("clippy", False, False, lambda: run(
             "cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings")),
