@@ -25,8 +25,13 @@ SHEBANG = re.compile(rb"^#!\s*(?:\S*/)?(?:env\s+(?:-\S+\s+)*)?(?:sh|bash|dash|ks
 
 
 def git(root: Path, *args: str) -> bytes:
-    """Run git in ``root`` and return stdout; raise on failure."""
-    return subprocess.run(["git", *args], cwd=root, capture_output=True, check=True).stdout
+    """Run git in ``root`` and return stdout; raise on failure.
+
+    ``root`` is marked safe for this read-only call, so a checkout owned by
+    another user (a CI container) can still be listed.
+    """
+    safe = f"safe.directory={root.resolve()}"
+    return subprocess.run(["git", "-c", safe, *args], cwd=root, capture_output=True, check=True).stdout
 
 
 def is_shell(path: Path) -> bool:
@@ -90,7 +95,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         root = Path(git(args.root, "rev-parse", "--show-toplevel").decode().strip())
         problems = findings(root, args.base)
-    except (subprocess.CalledProcessError, OSError) as error:
+    except subprocess.CalledProcessError as error:
+        print(f"check_shell: {error}: {error.stderr.decode(errors='replace').strip()}", file=sys.stderr)
+        return 2
+    except OSError as error:
         print(f"check_shell: {error}", file=sys.stderr)
         return 2
     for problem in problems:
