@@ -1,4 +1,4 @@
-"""Exercise the commit-msg hook and the history check in tools/check-ai-markers.sh."""
+"""Exercise the commit-msg hook and the history check of the pinned ai-markers binary."""
 
 import os
 from pathlib import Path
@@ -50,7 +50,7 @@ class CommitAuthorshipTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr.decode())
 
     def test_ci_rejects_bad_commit_even_without_the_hook(self):
-        checker = ROOT / "tools" / "check-ai-markers.sh"
+        checker = ROOT / "tools" / "bin" / "ai-markers"
         with tempfile.TemporaryDirectory() as directory:
             def run(*command):
                 return subprocess.run(command, cwd=directory, capture_output=True, text=True)

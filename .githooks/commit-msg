@@ -1,14 +1,69 @@
-#!/bin/sh
-{
-# Tracked commit-msg hook. Install with git config --local core.hooksPath .githooks.
-# The whole body is one brace group so a truncated copy fails loudly rather
-# than silently accepting the commit (pattern from Chelis-Lang/chelis and Chelis-Lang/dive).
-set -eu
-repo_root=$(git rev-parse --show-toplevel)
-checker="$repo_root/tools/check-ai-markers.sh"
-if [ ! -f "$checker" ]; then
-    printf '%s\n' "commit-msg hook: $checker is missing" >&2
-    exit 2
-fi
-exec bash "$checker" message "$1"
-}
+#!/usr/bin/env -S python3 -I
+"""Tracked commit-msg hook: run ``ai-markers message <file>``.
+
+Install with ``git config core.hooksPath .githooks``. The checker is the
+``ai-markers`` binary: first from PATH, then ``~/.local/bin``, then the pinned
+copy in ``tools/bin`` when its sha256 matches ``tools/bin/ai-markers.sha256``
+and this machine can run it. Exit 2 when none is found. Copied from the
+ai-markers repository (hooks/commit-msg); edit it there.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+PINNED_ARCH = {"x86_64": "x86_64", "amd64": "x86_64"}
+
+
+def pinned_copy(root: Path) -> Path | None:
+    """The repository's pinned binary, if it matches its pin and runs here."""
+    binary, pin = root / "tools/bin/ai-markers", root / "tools/bin/ai-markers.sha256"
+    if sys.platform != "linux" or PINNED_ARCH.get(platform.machine().lower()) != "x86_64":
+        return None
+    try:
+        expected = pin.read_text(encoding="utf-8").split()[0]
+        actual = hashlib.sha256(binary.read_bytes()).hexdigest()
+    except (OSError, IndexError):
+        return None
+    return binary if actual == expected else None
+
+
+def find_checker() -> str | None:
+    """Locate ai-markers: PATH, then ~/.local/bin, then the pinned copy."""
+    found = shutil.which("ai-markers")
+    if found:
+        return found
+    local = Path.home() / ".local/bin/ai-markers"
+    if os.access(local, os.X_OK):
+        return str(local)
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if top.returncode == 0:
+        pinned = pinned_copy(Path(top.stdout.strip()))
+        if pinned:
+            return str(pinned)
+    return None
+
+
+def main(argv: list[str]) -> int:
+    """Hand the message file to ai-markers, or exit 2 if it cannot run."""
+    parser = argparse.ArgumentParser(prog="commit-msg", description=__doc__.split("\n\n")[0])
+    parser.add_argument("message_file", help="the file git passes to the commit-msg hook")
+    args = parser.parse_args(argv)
+    checker = find_checker()
+    if checker is None:
+        print("commit-msg hook: ai-markers is not installed; put it on PATH "
+              "(release binaries: the ai-markers repository)", file=sys.stderr)
+        return 2
+    os.execv(checker, [checker, "message", args.message_file])
+    return 2  # not reached
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))
