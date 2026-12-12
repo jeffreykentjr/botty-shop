@@ -1,4 +1,31 @@
-#!/bin/sh
-set -eu
-uv run tools/check_english.py --staged
-exec python3 tools/check_prose.py --staged --quiet
+#!/usr/bin/env python3
+"""Tracked pre-commit hook: the staged spelling check, then the staged prose check.
+
+Install with ``git config core.hooksPath .githooks``. Runs, from the
+repository top, ``uv run tools/check_english.py --staged`` and then
+``python3 tools/check_prose.py --staged --quiet``. The first failing check's
+exit status is the hook's status.
+"""
+
+import argparse
+import subprocess
+import sys
+
+CHECKS = (
+    ["uv", "run", "tools/check_english.py", "--staged"],
+    ["python3", "tools/check_prose.py", "--staged", "--quiet"],
+)
+
+
+def main(argv: list[str]) -> int:
+    argparse.ArgumentParser(description=__doc__.split("\n\n")[0]).parse_args(argv)
+    for check in CHECKS:
+        sys.stdout.flush()
+        status = subprocess.run(check).returncode
+        if status:
+            return status
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

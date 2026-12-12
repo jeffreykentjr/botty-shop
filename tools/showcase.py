@@ -148,7 +148,7 @@ def rally(project, call, capture):
         assert digest(CARS / (name + ".glb")) == sha, name
     if capture:
         subprocess.run(["node", "tools/three/probe.mjs"], cwd=ROOT, check=True)
-        subprocess.run(["bash", "demos/godot/inspections/run.sh"], cwd=ROOT, check=True)
+        subprocess.run([sys.executable, "demos/godot/inspections/run.py"], cwd=ROOT, check=True)
     three = json.loads((INSPECTIONS / "three.json").read_text())
     godot = json.loads((INSPECTIONS / "godot.json").read_text())
     assert not godot["errors"]
