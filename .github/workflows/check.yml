@@ -23,7 +23,8 @@ jobs:
       - name: No AI authorship markers
         run: |
           git fetch --quiet --unshallow
-          bash tools/check-ai-markers.sh all HEAD
+          (cd tools/bin && sha256sum --quiet -c ai-markers.sha256)
+          tools/bin/ai-markers all HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

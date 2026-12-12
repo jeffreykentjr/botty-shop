@@ -6,6 +6,8 @@ Before submitting, run `python3 tools/check.py`: fmt, clippy, the cargo tests, t
 
 Document maker-facing changes in the book in the same change. Run each documented command on a fresh project and paste its real output. Write American English (tire, center, catalog, license) and copy commands, identifiers, filenames and upstream notices exactly. If a caption is drawn into an image, update its generator and regenerate the figure.
 
-Keep build output under `target/`, keep new assets and notices redistributable, and leave AI attribution trailers out of commit messages.
+Keep build output under `target/`, keep new assets and notices redistributable, and leave AI attribution trailers out of commit messages. The commit-msg hook runs the shared `ai-markers` binary (PATH or `~/.local/bin`, else the pinned `tools/bin/` copy).
+
+No new shell scripts: port shell to Python or Rust with tests that pin its behavior; `tools/check_shell.py` (in `tools/check.py`) fails on shell outside `tools/shell-allowlist.txt`, which only shrinks.
 
 To release, run `python3 tools/check.py --only fitmap --full` (CI maps a short parts shelf), push the version bump to `main`, wait for Shop checks to pass on that commit, then push the `vX.Y.Z` tag. `release.yml` refuses a commit whose push to `main` has not passed and does not rerun the checks.

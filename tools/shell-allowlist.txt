@@ -1,0 +1,4 @@
+# Tracked shell scripts not yet ported. This list only shrinks: port a script
+# (tests pinning its behavior first), then delete its line. No new shell.
+.githooks/pre-commit
+demos/godot/inspections/run.sh
