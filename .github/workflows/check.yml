@@ -25,6 +25,10 @@ jobs:
           git fetch --quiet --unshallow
           (cd tools/bin && sha256sum --quiet -c ai-markers.sha256)
           tools/bin/ai-markers all HEAD
+      - name: Shell ratchet
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: tools/bin/ai-markers shell --base "origin/$BASE_REF"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
