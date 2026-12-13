@@ -8,6 +8,6 @@ Document maker-facing changes in the book in the same change. Run each documente
 
 Keep build output under `target/`, keep new assets and notices redistributable, and leave AI attribution trailers out of commit messages. The commit-msg hook runs the shared `ai-markers` binary (PATH or `~/.local/bin`, else the pinned `tools/bin/` copy).
 
-No new shell scripts: port shell to Python or Rust with tests that pin its behavior; `tools/check_shell.py` (in `tools/check.py`) fails on shell outside `tools/shell-allowlist.txt`, which only shrinks.
+No new shell scripts: port shell to Python or Rust with tests that pin its behavior; `tools/bin/ai-markers shell` (in `tools/check.py`, and in CI against the base branch) fails on shell outside `tools/shell-allowlist.txt`, which only shrinks, as does `tools/shell-allowlist.baseline`. The binary, the hook and `tools/test_ai_markers.py` are vendored by the ai-markers repository's `tools/vendor.py`; `tools/bin/ai-markers.sha256` locks all three and CI checks it.
 
 To release, run `python3 tools/check.py --only fitmap --full` (CI maps a short parts shelf), push the version bump to `main`, wait for Shop checks to pass on that commit, then push the `vX.Y.Z` tag. `release.yml` refuses a commit whose push to `main` has not passed and does not rerun the checks.

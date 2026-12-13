@@ -253,7 +253,7 @@ def checks(args):
             run(PY, "tests/test_commit_authorship.py"),
             run(PY, "tools/test_ai_markers.py"))[0]),
         ("shell", False, False, lambda: (
-            run(PY, "tools/check_shell.py"), run(PY, "tests/test_pre_commit.py"),
+            run("tools/bin/ai-markers", "shell"), run(PY, "tests/test_pre_commit.py"),
             run(PY, "tests/test_godot_inspections.py"))[0]),
         ("fmt", False, False, lambda: run("cargo", "fmt", "--check")),
         ("clippy", False, False, lambda: run(
