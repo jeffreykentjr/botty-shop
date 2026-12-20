@@ -15,16 +15,35 @@ env:
   CARGO_DENY_VERSION: 0.20.2
   CARGO_DENY_SHA256: 9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f
 jobs:
+  # Required for merge on main: the pinned ai-markers, checked against its lock.
+  markers:
+    name: No AI authorship markers
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: (cd tools/bin && sha256sum --quiet -c ai-markers.sha256)
+      - name: Commits in the PR range
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: tools/bin/ai-markers range "$BASE" "$HEAD"
+      - name: Full history
+        if: github.event_name != 'pull_request'
+        run: tools/bin/ai-markers all HEAD
+
   shop:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - name: No AI authorship markers
+      - name: Fetch history for the shell ratchet
         run: |
           git fetch --quiet --unshallow
           (cd tools/bin && sha256sum --quiet -c ai-markers.sha256)
-          tools/bin/ai-markers all HEAD
       - name: Shell ratchet
         env:
           BASE_REF: ${{ github.base_ref || 'main' }}
