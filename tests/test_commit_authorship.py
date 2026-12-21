@@ -52,8 +52,12 @@ class CommitAuthorshipTests(unittest.TestCase):
     def test_ci_rejects_bad_commit_even_without_the_hook(self):
         checker = ROOT / "tools" / "bin" / "ai-markers"
         with tempfile.TemporaryDirectory() as directory:
+            # Ignore global and system git config: a machine-wide commit-msg hook
+            # (git's hook.<name> config) would otherwise reject the marked commit.
+            env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
             def run(*command):
-                return subprocess.run(command, cwd=directory, capture_output=True, text=True)
+                return subprocess.run(command, cwd=directory, env=env, capture_output=True, text=True)
 
             self.assertEqual(0, run("git", "init", "-q").returncode)
             git = ("git", "-c", "core.hooksPath=/dev/null",
