@@ -1,0 +1,22 @@
+{
+  "name": "botty-shop",
+  "description": "Build, check and release game cars with Botty Shop.",
+  "owner": {
+    "name": "Jeffrey Kent",
+    "url": "https://jeffreykent.dev/software/botty-shop/"
+  },
+  "plugins": [
+    {
+      "name": "botty-shop",
+      "source": "./skills",
+      "description": "Build, check and release game cars with Botty Shop.",
+      "homepage": "https://jeffreykent.dev/software/botty-shop/",
+      "repository": "https://github.com/jeffreykentjr/botty-shop",
+      "license": "MIT",
+      "category": "game-development",
+      "skills": [
+        "./botty-shop"
+      ]
+    }
+  ]
+}

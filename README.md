@@ -36,10 +36,29 @@ BOTTY_SHOP_SIGNER=maker botty-shop --project my-cars init
 
 [Your first project](https://jeffreykent.dev/docs/botty-shop/first-project.html) goes from there to a released car, and [Bring a model from an art tool](https://jeffreykent.dev/docs/botty-shop/authoring.html#bring-a-model-from-an-art-tool) covers your own parts. The [demo](https://jeffreykent.dev/docs/botty-shop/demo.html) shows the whole workflow on sample cars.
 
-To give the project to Claude Code, register it as an MCP server and give the agent [SKILL.md](https://github.com/jeffreykentjr/botty-shop/blob/main/skills/botty-shop/SKILL.md):
+To give the project to Claude Code, register it as an MCP server:
 
 ```sh
 claude mcp add botty-shop -e BOTTY_SHOP_SIGNER=maker -- botty-shop --project /abs/path/to/my-cars mcp
+```
+
+The [Botty Shop skill](skills/botty-shop/SKILL.md) teaches an agent the whole workflow. In Claude Code:
+
+```sh
+claude plugin install botty-shop --marketplace jeffreykentjr/botty-shop
+```
+
+In Codex:
+
+```sh
+codex plugin marketplace add jeffreykentjr/botty-shop
+codex plugin add botty-shop@botty-shop
+```
+
+In any other agent:
+
+```sh
+npx skills add jeffreykentjr/botty-shop --skill botty-shop
 ```
 
 ## Documentation
